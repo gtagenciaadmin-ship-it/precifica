@@ -1,0 +1,541 @@
+'use client';
+
+import { useState } from 'react';
+import { Layout } from '@/components/layout';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button, Badge, Select, Table } from '@/components/ui';
+import { useEmpresa } from '@/hooks/useEmpresa';
+import { useCustosFixos } from '@/hooks/useCustosFixos';
+import { useFuncionarios } from '@/hooks/useFuncionarios';
+import { useProdutos } from '@/hooks/useProdutos';
+import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
+import { useConfiguracoes } from '@/hooks/useConfiguracoes';
+import {
+  formatarMoeda,
+  formatarPercentual,
+  formatarNumero,
+  gerarRelatorioCustosCategoria,
+  gerarRelatorioLucratividadeProduto,
+  gerarRelatorioFolhaPagamento,
+  gerarRelatorioTaxas,
+  gerarComparacaoMensal,
+} from '@/lib/calculos';
+import { exportarBackup } from '@/lib/utils';
+import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, BarChart3, AlertTriangle, Calendar, TrendingUp } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
+
+export default function RelatoriosPage() {
+  const { empresa } = useEmpresa();
+  const { custos: custosFixos } = useCustosFixos();
+  const { funcionarios, total: totalFolha } = useFuncionarios(useConfiguracoes().config);
+  const { custos: custosVariaveis } = useCustosVariaveis();
+  const { produtos } = useProdutos(custosVariaveis, custosFixos, funcionarios, useConfiguracoes().config);
+  const { config } = useConfiguracoes();
+
+  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas' | 'comparacao'>('custos');
+  const [exportFormat, setExportFormat] = useState<'pdf' | 'excel'>('pdf');
+
+  // Gerar relatórios
+  const relatorioCustos = gerarRelatorioCustosCategoria(custosFixos, funcionarios, config);
+  const relatorioLucratividade = gerarRelatorioLucratividadeProduto(
+    produtos, custosVariaveis, custosFixos, funcionarios, config
+  );
+  const relatorioFolha = gerarRelatorioFolhaPagamento(funcionarios, config);
+  const relatorioTaxas = gerarRelatorioTaxas(produtos, custosVariaveis);
+  const comparacaoMensal = gerarComparacaoMensal();
+
+  const handleExport = () => {
+    if (exportFormat === 'pdf') {
+      exportarPDF();
+    } else {
+      exportarExcel();
+    }
+  };
+
+  const exportarPDF = () => {
+    const doc = new jsPDF();
+    const dataAtual = new Date().toLocaleDateString('pt-BR');
+
+    // Cabeçalho
+    doc.setFontSize(20);
+    doc.setTextColor(30, 64, 175); // blue-600
+    doc.text('Relatório de Precificação', 14, 22);
+
+    doc.setFontSize(12);
+    doc.setTextColor(100, 116, 139); // gray-500
+    doc.text(`${empresa?.nome || 'Empresa não configurada'} - ${dataAtual}`, 14, 30);
+
+    let yPos = 40;
+
+    const addSection = (title: string, headers: string[], data: (string | number)[][], totals?: { label: string; value: string }) => {
+      if (yPos > 250) {
+        doc.addPage();
+        yPos = 20;
+      }
+
+      doc.setFontSize(14);
+      doc.setTextColor(30, 64, 175);
+      doc.text(title, 14, yPos);
+      yPos += 8;
+
+      (doc as any).autoTable({
+        startY: yPos,
+        head: [headers],
+        body: data,
+        theme: 'striped',
+        headStyles: { fillColor: [30, 64, 175] },
+        styles: { fontSize: 9, cellPadding: 3 },
+        margin: { left: 14, right: 14 },
+        didDrawPage: (data: any) => {
+          yPos = data.cursor.y;
+        },
+      });
+
+      if (totals) {
+        yPos += 4;
+        doc.setFontSize(10);
+        doc.setTextColor(0, 0, 0);
+        doc.text(`${totals.label}: ${totals.value}`, 14, yPos);
+      }
+
+      yPos += 10;
+    };
+
+    // Relatório de Custos por Categoria
+    addSection(
+      '1. Custos por Categoria',
+      ['Categoria', 'Total (R$)', 'Quantidade', '% do Total'],
+      relatorioCustos.map(c => [
+        c.categoria,
+        formatarMoeda(c.total),
+        formatarNumero(c.quantidade),
+        formatarPercentual(c.percentual),
+      ]),
+      { label: 'Total Geral', value: formatarMoeda(relatorioCustos.reduce((s, c) => s + c.total, 0)) }
+    );
+
+    // Relatório de Lucratividade
+    addSection(
+      '2. Lucratividade por Produto/Serviço',
+      ['Produto', 'Categoria', 'Qtd.', 'Faturamento', 'Custo Total', 'Lucro', 'Margem'],
+      relatorioLucratividade.map(p => [
+        p.nome,
+        p.categoria === 'produto' ? 'Produto' : 'Serviço',
+        formatarNumero(p.quantidadeVendida),
+        formatarMoeda(p.faturamento),
+        formatarMoeda(p.custoTotal),
+        formatarMoeda(p.lucro),
+        formatarPercentual(p.margemLucro),
+      ]),
+      { label: 'Lucro Total', value: formatarMoeda(relatorioLucratividade.reduce((s, p) => s + p.lucro, 0)) }
+    );
+
+    // Relatório de Folha
+    addSection(
+      '3. Folha de Pagamento',
+      ['Funcionário', 'Cargo', 'Salário Bruto', 'Encargos', 'Benefícios', 'Comissões', 'Custo Total'],
+      relatorioFolha.map(f => [
+        f.nome,
+        f.cargo,
+        formatarMoeda(f.salarioBruto),
+        formatarMoeda(f.encargos),
+        formatarMoeda(f.beneficios),
+        formatarMoeda(f.comissoes),
+        formatarMoeda(f.custoTotal),
+      ]),
+      { label: 'Total Folha', value: formatarMoeda(relatorioFolha.reduce((s, f) => s + f.custoTotal, 0)) }
+    );
+
+    // Relatório de Taxas
+    if (relatorioTaxas.length > 0) {
+      addSection(
+        '4. Taxas de Pagamento e Apps',
+        ['Tipo', 'Total (R$)', 'Transações', '% do Faturamento'],
+        relatorioTaxas.map(t => [
+          t.tipo,
+          formatarMoeda(t.total),
+          formatarNumero(t.quantidadeTransacoes),
+          formatarPercentual(t.percentualFaturamento),
+        ])
+      );
+    }
+
+    // Comparação Mensal
+    addSection(
+      '5. Comparação Mensal (Simulado)',
+      ['Mês', 'Faturamento', 'Custos Fixos', 'Custos Var.', 'Folha', 'Lucro', 'Margem'],
+      comparacaoMensal.map(m => [
+        m.mes,
+        formatarMoeda(m.faturamento),
+        formatarMoeda(m.custosFixos),
+        formatarMoeda(m.custosVariaveis),
+        formatarMoeda(m.folha),
+        formatarMoeda(m.lucro),
+        formatarPercentual(m.margem),
+      ])
+    );
+
+    doc.save(`relatorio-precificacao-${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
+  const exportarExcel = () => {
+    const wb = XLSX.utils.book_new();
+
+    // Aba 1: Custos por Categoria
+    const ws1 = XLSX.utils.json_to_sheet(relatorioCustos.map(c => ({
+      Categoria: c.categoria,
+      'Total (R$)': c.total,
+      Quantidade: c.quantidade,
+      '% do Total': c.percentual / 100,
+    })));
+    XLSX.utils.book_append_sheet(wb, ws1, 'Custos por Categoria');
+
+    // Aba 2: Lucratividade
+    const ws2 = XLSX.utils.json_to_sheet(relatorioLucratividade.map(p => ({
+      Produto: p.nome,
+      Categoria: p.categoria === 'produto' ? 'Produto' : 'Serviço',
+      Quantidade: p.quantidadeVendida,
+      Faturamento: p.faturamento,
+      'Custo Total': p.custoTotal,
+      Lucro: p.lucro,
+      'Margem (%)': p.margemLucro / 100,
+    })));
+    XLSX.utils.book_append_sheet(wb, ws2, 'Lucratividade');
+
+    // Aba 3: Folha
+    const ws3 = XLSX.utils.json_to_sheet(relatorioFolha.map(f => ({
+      Funcionário: f.nome,
+      Cargo: f.cargo,
+      'Salário Bruto': f.salarioBruto,
+      Encargos: f.encargos,
+      Benefícios: f.beneficios,
+      Comissões: f.comissoes,
+      'Custo Total': f.custoTotal,
+    })));
+    XLSX.utils.book_append_sheet(wb, ws3, 'Folha Pagamento');
+
+    // Aba 4: Taxas
+    if (relatorioTaxas.length > 0) {
+      const ws4 = XLSX.utils.json_to_sheet(relatorioTaxas.map(t => ({
+        Tipo: t.tipo,
+        'Total (R$)': t.total,
+        Transações: t.quantidadeTransacoes,
+        '% Faturamento': t.percentualFaturamento / 100,
+      })));
+      XLSX.utils.book_append_sheet(wb, ws4, 'Taxas');
+    }
+
+    // Aba 5: Comparação
+    const ws5 = XLSX.utils.json_to_sheet(comparacaoMensal.map(m => ({
+      Mês: m.mes,
+      Faturamento: m.faturamento,
+      'Custos Fixos': m.custosFixos,
+      'Custos Variáveis': m.custosVariaveis,
+      Folha: m.folha,
+      Lucro: m.lucro,
+      'Margem (%)': m.margem / 100,
+    })));
+    XLSX.utils.book_append_sheet(wb, ws5, 'Comparação Mensal');
+
+    XLSX.writeFile(wb, `relatorio-precificacao-${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  if (!empresa) {
+    return (
+      <Layout>
+        <div className="max-w-2xl mx-auto text-center py-16">
+          <AlertTriangle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+            Configure sua empresa primeiro
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            Para gerar relatórios, você precisa cadastrar as informações da empresa.
+          </p>
+          <a href="/empresa" className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Ir para Cadastro da Empresa
+          </a>
+        </div>
+      </Layout>
+    );
+  }
+
+  const tabs = [
+    { id: 'custos', label: 'Custos por Categoria', icon: DollarSign },
+    { id: 'lucratividade', label: 'Lucratividade', icon: TrendingUp },
+    { id: 'folha', label: 'Folha de Pagamento', icon: Users },
+    { id: 'taxas', label: 'Taxas e Apps', icon: Package },
+    { id: 'comparacao', label: 'Comparação Mensal', icon: BarChart3 },
+  ] as const;
+
+  return (
+    <Layout>
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <FileText className="w-6 h-6 text-blue-600" />
+              Relatórios
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
+              Visualize e exporte relatórios detalhados da sua precificação
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Select
+              value={exportFormat}
+              onChange={(e) => setExportFormat(e.target.value as 'pdf' | 'excel')}
+              options={[
+                { value: 'pdf', label: 'PDF' },
+                { value: 'excel', label: 'Excel' },
+              ]}
+              className="w-36"
+            />
+            <Button onClick={handleExport} className="whitespace-nowrap">
+              <Download className="w-4 h-4 mr-2" />
+              Exportar {exportFormat.toUpperCase()}
+            </Button>
+          </div>
+        </div>
+
+        {/* Abas */}
+        <div className="border-b border-gray-200 dark:border-gray-700">
+          <nav className="flex gap-1 overflow-x-auto" aria-label="Abas de relatórios">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={clsx(
+                  'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                  activeTab === tab.id
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                )}
+              >
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {/* Conteúdo das Abas */}
+        <div className="space-y-6">
+          {activeTab === 'custos' && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Custos por Categoria</CardTitle>
+                  <CardDescription>Visão geral de todos os custos fixos e folha agrupados por categoria</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'categoria', header: 'Categoria', className: 'font-medium' },
+                      { key: 'total', header: 'Total (R$)', align: 'right', render: (row) => formatarMoeda(row.total) },
+                      { key: 'quantidade', header: 'Itens', align: 'center', render: (row) => formatarNumero(row.quantidade) },
+                      { key: 'percentual', header: '% do Total', align: 'right', render: (row) => formatarPercentual(row.percentual) },
+                    ]}
+                    data={relatorioCustos}
+                    keyExtractor={(row) => row.categoria}
+                    striped
+                    hoverable
+                  />
+                  <div className="mt-4 flex justify-end">
+                    <div className="font-semibold text-gray-900 dark:text-white">
+                      Total: {formatarMoeda(relatorioCustos.reduce((s, c) => s + c.total, 0))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'lucratividade' && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Lucratividade por Produto/Serviço</CardTitle>
+                  <CardDescription>Análise detalhada de faturamento, custos, lucro e margem de cada item</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'nome', header: 'Produto/Serviço', className: 'font-medium', render: (row) => (
+                        <div>
+                          <p className="font-medium text-gray-900 dark:text-white">{row.nome}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{row.categoria}</p>
+                        </div>
+                      )},
+                      { key: 'quantidadeVendida', header: 'Qtd.', align: 'center', render: (row) => formatarNumero(row.quantidadeVendida) },
+                      { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
+                      { key: 'custoTotal', header: 'Custo Total', align: 'right', render: (row) => formatarMoeda(row.custoTotal) },
+                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => (
+                        <span className={row.lucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                          {formatarMoeda(row.lucro)}
+                        </span>
+                      )},
+                      { key: 'margemLucro', header: 'Margem', align: 'right', render: (row) => (
+                        <span className={row.margemLucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                          {formatarPercentual(row.margemLucro)}
+                        </span>
+                      )},
+                    ]}
+                    data={relatorioLucratividade}
+                    keyExtractor={(row) => row.id}
+                    striped
+                    hoverable
+                  />
+                  <div className="mt-4 flex justify-end">
+                    <div className="font-semibold text-gray-900 dark:text-white">
+                      Lucro Total: {formatarMoeda(relatorioLucratividade.reduce((s, p) => s + p.lucro, 0))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'folha' && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Folha de Pagamento</CardTitle>
+                  <CardDescription>Detalhamento do custo total de cada funcionário incluindo encargos e benefícios</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'nome', header: 'Funcionário', className: 'font-medium' },
+                      { key: 'cargo', header: 'Cargo' },
+                      { key: 'salarioBruto', header: 'Salário Bruto', align: 'right', render: (row) => formatarMoeda(row.salarioBruto) },
+                      { key: 'encargos', header: 'Encargos', align: 'right', render: (row) => formatarMoeda(row.encargos) },
+                      { key: 'beneficios', header: 'Benefícios', align: 'right', render: (row) => formatarMoeda(row.beneficios) },
+                      { key: 'comissoes', header: 'Comissões', align: 'right', render: (row) => formatarMoeda(row.comissoes) },
+                      { key: 'custoTotal', header: 'Custo Total', align: 'right', render: (row) => (
+                        <span className="font-semibold">{formatarMoeda(row.custoTotal)}</span>
+                      )},
+                    ]}
+                    data={relatorioFolha}
+                    keyExtractor={(row) => row.id}
+                    striped
+                    hoverable
+                  />
+                  <div className="mt-4 flex justify-end">
+                    <div className="font-semibold text-gray-900 dark:text-white">
+                      Total Folha: {formatarMoeda(relatorioFolha.reduce((s, f) => s + f.custoTotal, 0))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'taxas' && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Taxas de Pagamento e Apps de Delivery</CardTitle>
+                  <CardDescription>Impacto das taxas de cartão, Pix, delivery e pagamento online no faturamento</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {relatorioTaxas.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                      <p className="text-gray-500 dark:text-gray-400">
+                        Nenhuma taxa configurada ou nenhum produto com custos variáveis de taxa ativo.
+                      </p>
+                    </div>
+                  ) : (
+                    <Table
+                      columns={[
+                        { key: 'tipo', header: 'Tipo de Taxa', className: 'font-medium' },
+                        { key: 'total', header: 'Total (R$)', align: 'right', render: (row) => formatarMoeda(row.total) },
+                        { key: 'quantidadeTransacoes', header: 'Transações', align: 'center', render: (row) => formatarNumero(row.quantidadeTransacoes) },
+                        { key: 'percentualFaturamento', header: '% do Faturamento', align: 'right', render: (row) => formatarPercentual(row.percentualFaturamento) },
+                      ]}
+                      data={relatorioTaxas}
+                      keyExtractor={(row) => row.tipo}
+                      striped
+                      hoverable
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'comparacao' && (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Comparação Mensal (Simulado)</CardTitle>
+                  <CardDescription>Evolução simulada de faturamento, custos e lucro ao longo do ano</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'mes', header: 'Mês', className: 'font-medium' },
+                      { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
+                      { key: 'custosFixos', header: 'Custos Fixos', align: 'right', render: (row) => formatarMoeda(row.custosFixos) },
+                      { key: 'custosVariaveis', header: 'Custos Var.', align: 'right', render: (row) => formatarMoeda(row.custosVariaveis) },
+                      { key: 'folha', header: 'Folha', align: 'right', render: (row) => formatarMoeda(row.folha) },
+                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => (
+                        <span className={row.lucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                          {formatarMoeda(row.lucro)}
+                        </span>
+                      )},
+                      { key: 'margem', header: 'Margem', align: 'right', render: (row) => formatarPercentual(row.margem) },
+                    ]}
+                    data={comparacaoMensal}
+                    keyExtractor={(row) => row.mes}
+                    striped
+                    hoverable
+                  />
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
+
+        {/* Backup/Export completo */}
+        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Download className="w-5 h-5" />
+              Backup Completo dos Dados
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <p className="text-gray-700 dark:text-gray-300">
+                  Faça backup de todos os dados do sistema (empresa, custos, funcionários, produtos, configurações)
+                  em formato JSON para restaurar posteriormente ou migrar para outra instalação.
+                </p>
+              </div>
+              <Button onClick={() => {
+                const data = exportarBackup();
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup-completo-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}>
+                <Download className="w-4 h-4 mr-2" />
+                Baixar Backup JSON
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </Layout>
+  );
+}
+
+// Import necessário
+import { clsx } from 'clsx';

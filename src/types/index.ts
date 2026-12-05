@@ -1,0 +1,270 @@
+export type Segmento =
+  | 'restaurante'
+  | 'loja'
+  | 'salao'
+  | 'servico'
+  | 'delivery'
+  | 'ecommerce'
+  | 'outro';
+
+export type TipoPessoa = 'MEI' | 'ME' | 'LTDA' | 'outro';
+
+export type RegimeTributario = 'simples' | 'lucro_presumido' | 'lucro_real';
+
+export type CategoriaCustoFixo =
+  | 'aluguel'
+  | 'agua_luz_internet_telefone'
+  | 'internet_sistemas'
+  | 'contador'
+  | 'software_gestao'
+  | 'marketing_fixo'
+  | 'emprestimos'
+  | 'outros';
+
+export type CategoriaCustoVariavel =
+  | 'custo_mercadoria'
+  | 'embalagem'
+  | 'frete'
+  | 'comissao_vendedor'
+  | 'taxa_maquininha'
+  | 'taxa_pix'
+  | 'taxa_delivery'
+  | 'taxa_pagamento_online'
+  | 'impostos_venda'
+  | 'outros';
+
+export type TipoCalculoVariavel = 'fixo_por_venda' | 'percentual_preco' | 'percentual_faturamento';
+
+export type CategoriaProduto = 'produto' | 'servico';
+
+export interface Empresa {
+  id: string;
+  nome: string;
+  segmento: Segmento;
+  tipoPessoa: TipoPessoa;
+  regimeTributario: RegimeTributario;
+  estado: string;
+  cidade: string;
+  metaFaturamentoMensal: number;
+  margemLucroDesejada: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustoFixo {
+  id: string;
+  nome: string;
+  valor: number;
+  categoria: CategoriaCustoFixo;
+  dataVencimento: number; // dia do mês (1-31)
+  ativo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Funcionario {
+  id: string;
+  nome: string;
+  cargo: string;
+  salarioBruto: number;
+  horasTrabalhadas: number; // horas por mês
+  jornada: number; // horas por semana
+  beneficios: number;
+  encargosTrabalhistas: number; // percentual
+  comissoes: number;
+  valeTransporte: number;
+  valeAlimentacao: number;
+  inssPatronal: number; // percentual
+  fgts: number; // percentual
+  decimoTerceiro: number; // provisionado mensalmente
+  feriasProporcionais: number; // provisionado mensalmente
+  ativo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustoVariavel {
+  id: string;
+  nome: string;
+  valor: number; // valor fixo ou percentual
+  categoria: CategoriaCustoVariavel;
+  tipoCalculo: TipoCalculoVariavel;
+  ativo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProdutoServico {
+  id: string;
+  nome: string;
+  categoria: CategoriaProduto;
+  custoDireto: number; // custo de compra ou produção
+  custosVariaveisIds: string[]; // IDs dos custos variáveis aplicáveis
+  precoVendaAtual: number;
+  margemLucroDesejada: number;
+  quantidadeVendidaMes: number;
+  ativo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SimuladorInput {
+  precoVenda: number;
+  custoProduto: number;
+  taxaCartao: number; // percentual
+  taxaPix: number; // percentual
+  taxaDelivery: number; // percentual
+  impostos: number; // percentual
+  outrosCustos: number; // valor fixo
+}
+
+export interface SimuladorResult {
+  receitaLiquida: number;
+  lucroPorVenda: number;
+  margemLucro: number; // percentual
+  precoMinimo: number;
+  estaNoPrejuizo: boolean;
+}
+
+export interface PontoEquilibrioResult {
+  custosFixosTotais: number;
+  custosVariaveisMedios: number;
+  margemContribuicao: number; // valor por unidade
+  margemContribuicaoPercentual: number; // percentual
+  pontoEquilibrioReais: number;
+  pontoEquilibrioUnidades: number;
+  faltandoParaMeta: number;
+}
+
+export interface RelatorioCustoCategoria {
+  categoria: string;
+  total: number;
+  quantidade: number;
+  percentual: number;
+}
+
+export interface RelatorioLucratividadeProduto {
+  id: string;
+  nome: string;
+  categoria: string;
+  faturamento: number;
+  custoTotal: number;
+  lucro: number;
+  margemLucro: number;
+  quantidadeVendida: number;
+}
+
+export interface RelatorioFolhaPagamento {
+  id: string;
+  nome: string;
+  cargo: string;
+  custoTotal: number;
+  salarioBruto: number;
+  encargos: number;
+  beneficios: number;
+  comissoes: number;
+}
+
+export interface RelatorioTaxas {
+  tipo: string;
+  total: number;
+  quantidadeTransacoes: number;
+  percentualFaturamento: number;
+}
+
+export interface ComparacaoMensal {
+  mes: string;
+  faturamento: number;
+  custosFixos: number;
+  custosVariaveis: number;
+  folha: number;
+  lucro: number;
+  margem: number;
+}
+
+export interface Configuracoes {
+  moeda: 'BRL';
+  impostosPadrao: number; // percentual
+  taxaCartaoPadrao: number; // percentual
+  taxaPixPadrao: number; // percentual
+  taxaDeliveryPadrao: number; // percentual
+  encargosTrabalhistasPadrao: number; // percentual
+  tema: 'light' | 'dark' | 'system';
+  arredondamentoPsicologico: boolean;
+}
+
+export interface BackupData {
+  empresa: Empresa | null;
+  custosFixos: CustoFixo[];
+  funcionarios: Funcionario[];
+  custosVariaveis: CustoVariavel[];
+  produtosServicos: ProdutoServico[];
+  configuracoes: Configuracoes;
+  exportedAt: string;
+}
+
+export interface Toast {
+  id: string;
+  type: 'success' | 'error' | 'warning' | 'info';
+  message: string;
+  duration?: number;
+}
+
+// Constantes para labels
+export const SEGMENTO_LABELS: Record<Segmento, string> = {
+  restaurante: 'Restaurante',
+  loja: 'Loja',
+  salao: 'Salão',
+  servico: 'Serviço',
+  delivery: 'Delivery',
+  ecommerce: 'E-commerce',
+  outro: 'Outro',
+};
+
+export const TIPO_PESSOA_LABELS: Record<TipoPessoa, string> = {
+  MEI: 'MEI',
+  ME: 'ME',
+  LTDA: 'LTDA',
+  outro: 'Outro',
+};
+
+export const REGIME_TRIBUTARIO_LABELS: Record<RegimeTributario, string> = {
+  simples: 'Simples Nacional',
+  lucro_presumido: 'Lucro Presumido',
+  lucro_real: 'Lucro Real',
+};
+
+export const CATEGORIA_CUSTO_FIXO_LABELS: Record<CategoriaCustoFixo, string> = {
+  aluguel: 'Aluguel',
+  agua_luz_internet_telefone: 'Água, Luz, Internet e Telefone',
+  internet_sistemas: 'Internet e Sistemas',
+  contador: 'Contador',
+  software_gestao: 'Software de Gestão',
+  marketing_fixo: 'Marketing Fixo',
+  emprestimos: 'Empréstimos/Parcelas',
+  outros: 'Outros',
+};
+
+export const CATEGORIA_CUSTO_VARIAVEL_LABELS: Record<CategoriaCustoVariavel, string> = {
+  custo_mercadoria: 'Custo de Mercadoria/Matéria-Prima',
+  embalagem: 'Embalagem',
+  frete: 'Frete',
+  comissao_vendedor: 'Comissão de Vendedor',
+  taxa_maquininha: 'Taxa de Maquininha/Cartão',
+  taxa_pix: 'Taxa de Pix',
+  taxa_delivery: 'Taxa de App de Delivery (iFood, Rappi, 99)',
+  taxa_pagamento_online: 'Taxa de Pagamento Online (Mercado Pago, PagSeguro, Stripe, Asaas)',
+  impostos_venda: 'Impostos sobre Venda',
+  outros: 'Outros',
+};
+
+export const TIPO_CALCULO_VARIAVEL_LABELS: Record<TipoCalculoVariavel, string> = {
+  fixo_por_venda: 'Valor Fixo por Venda',
+  percentual_preco: 'Percentual sobre Preço de Venda',
+  percentual_faturamento: 'Percentual sobre Faturamento',
+};
+
+export const CATEGORIA_PRODUTO_LABELS: Record<CategoriaProduto, string> = {
+  produto: 'Produto',
+  servico: 'Serviço',
+};
