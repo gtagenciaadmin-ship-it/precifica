@@ -75,8 +75,8 @@ function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Email / Usuário"
-            type="email"
+            label="Usuário"
+            type="text"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="gustavo"
