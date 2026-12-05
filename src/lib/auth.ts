@@ -1,7 +1,11 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
-import { users } from './users';
+
+// Admin credentials from environment variables
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'gustavo';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
+const ADMIN_NAME = process.env.ADMIN_NAME || 'Gustavo Admin';
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   pages: {
@@ -11,7 +15,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       name: 'credentials',
       credentials: {
-        email: { label: 'Email', type: 'email' },
+        email: { label: 'Email/Usuário', type: 'text' },
         password: { label: 'Senha', type: 'password' },
       },
       async authorize(credentials) {
@@ -19,24 +23,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
-        const user = users.find(u => u.email === credentials.email);
+        // Check against admin from environment variables
+        if (credentials.email === ADMIN_EMAIL && ADMIN_PASSWORD_HASH) {
+          const isValid = await bcrypt.compare(credentials.password as string, ADMIN_PASSWORD_HASH);
 
-        if (!user) {
-          return null;
+          if (isValid) {
+            return {
+              id: '1',
+              name: ADMIN_NAME,
+              email: ADMIN_EMAIL,
+              role: 'admin',
+            };
+          }
         }
 
-        const isValid = await bcrypt.compare(credentials.password as string, user.passwordHash);
-
-        if (!isValid) {
-          return null;
-        }
-
-        return {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        };
+        return null;
       },
     }),
   ],
