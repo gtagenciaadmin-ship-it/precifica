@@ -108,20 +108,20 @@ export function Modal({
           ref={contentRef}
           tabIndex={-1}
           className={clsx(
-            'w-full bg-white dark:bg-gray-800 rounded-xl shadow-xl transform transition-all',
+            'w-full bg-white dark:bg-stone-800 rounded-xl shadow-xl transform transition-all',
             sizes[size]
           )}
         >
           {(title || showCloseButton) && (
-            <div className="flex items-start justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex items-start justify-between p-6 border-b border-stone-200 dark:border-stone-700">
               <div>
                 {title && (
-                  <h2 id="modal-title" className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  <h2 id="modal-title" className="text-lg font-semibold text-stone-950 dark:text-stone-50">
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p id="modal-description" className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  <p id="modal-description" className="mt-1 text-sm text-stone-500 dark:text-stone-400">
                     {description}
                   </p>
                 )}
@@ -132,7 +132,7 @@ export function Modal({
                   size="sm"
                   onClick={onClose}
                   aria-label="Fechar modal"
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                  className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
                 >
                   <X className="w-5 h-5" />
                 </Button>
@@ -177,7 +177,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
-      <p className="text-gray-600 dark:text-gray-300 mb-6">{message}</p>
+      <p className="text-stone-600 dark:text-stone-300 mb-6">{message}</p>
       <div className="flex justify-end gap-3">
         <Button variant="ghost" onClick={onClose} disabled={loading}>
           {cancelText}

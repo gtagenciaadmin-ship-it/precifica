@@ -18,13 +18,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+          <label htmlFor={inputId} className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5">
             {label}
           </label>
         )}
         <div className="relative">
           {iconLeft && (
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
               {iconLeft}
             </div>
           )}
@@ -32,13 +32,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={clsx(
-              'w-full rounded-lg border bg-white text-gray-900 placeholder:text-gray-400',
-              'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
-              'disabled:bg-gray-100 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600',
+              'w-full rounded-lg border bg-white text-stone-950 placeholder:text-stone-400',
+              'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+              'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-50 dark:border-stone-700',
               'transition-colors duration-150',
               error
                 ? 'border-red-500 focus:ring-red-500'
-                : 'border-gray-300 dark:border-gray-600',
+                : 'border-stone-200 dark:border-stone-700',
               iconLeft ? 'pl-10' : 'px-4',
               iconRight ? 'pr-10' : 'px-4',
               'py-2.5',
@@ -49,7 +49,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {iconRight && (
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
+            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-stone-400">
               {iconRight}
             </div>
           )}
@@ -60,7 +60,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           </p>
         )}
         {helperText && !error && (
-          <p id={`${inputId}-helper`} className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+          <p id={`${inputId}-helper`} className="mt-1.5 text-sm text-stone-500 dark:text-stone-400">
             {helperText}
           </p>
         )}
@@ -84,7 +84,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={textareaId} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+          <label htmlFor={textareaId} className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5">
             {label}
           </label>
         )}
@@ -92,13 +92,13 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={textareaId}
           className={clsx(
-            'w-full rounded-lg border bg-white text-gray-900 placeholder:text-gray-400 resize-y min-h-[100px]',
-            'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
-            'disabled:bg-gray-100 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600',
+            'w-full rounded-lg border bg-white text-stone-950 placeholder:text-stone-400 resize-y min-h-[100px]',
+            'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+            'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-50 dark:border-stone-700',
             'transition-colors duration-150 px-4 py-2.5',
             error
               ? 'border-red-500 focus:ring-red-500'
-              : 'border-gray-300 dark:border-gray-600',
+              : 'border-stone-200 dark:border-stone-700',
             className
           )}
           aria-invalid={error ? 'true' : 'false'}
@@ -111,7 +111,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           </p>
         )}
         {helperText && !error && (
-          <p id={`${textareaId}-helper`} className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+          <p id={`${textareaId}-helper`} className="mt-1.5 text-sm text-stone-500 dark:text-stone-400">
             {helperText}
           </p>
         )}
