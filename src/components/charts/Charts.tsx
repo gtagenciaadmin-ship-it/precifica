@@ -16,17 +16,10 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
-
-const COLORS = [
-  '#3B82F6', // blue
-  '#22C55E', // green
-  '#F59E0B', // amber
-  '#EF4444', // red
-  '#8B5CF6', // violet
-  '#EC4899', // pink
-  '#06B6D4', // cyan
-  '#84CC16', // lime
-];
+import {
+  categoricalPalette,
+  getCategoricalColor,
+} from '@/lib/design-tokens';
 
 interface BarChartData {
   name: string;
@@ -44,13 +37,26 @@ interface PieChartData {
   value: number;
 }
 
-// Use any to avoid complex Recharts Formatter types
+const BAR_RADIUS: [number, number, number, number] = [0, 4, 4, 0];
+
+const TOOLTIP_STYLE = {
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E7E5E4',
+  borderRadius: 8,
+  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+};
+
+const formatMoeda = (value: number | string | undefined): string => formatarMoeda(typeof value === 'number' ? value : 0);
+const formatPct = (value: number | string | undefined): string => formatarPercentual(typeof value === 'number' ? value : 0);
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const moedaFormatter: any = (value: any): [string, string] => [formatarMoeda(typeof value === 'number' ? value : 0), 'Total'];
+const moedaFormatter: any = (value: any): [string, string] => [formatMoeda(value), 'Total'];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const moedaFormatterWithName: any = (value: any, name: string): [string, string] => [formatarMoeda(typeof value === 'number' ? value : 0), name];
+const moedaFormatterWithName: any = (value: any, name: string): [string, string] => [formatMoeda(value), name];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const percentFormatter: any = (value: any): [string, string] => [formatarMoeda(typeof value === 'number' ? value : 0), 'Total'];
+const percentFormatter: any = (value: any): [string, string] => [formatarPercentual(typeof value === 'number' ? value * 100 : 0), 'Total'];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const percentFormatterValue: any = (value: any): [string, string] => [formatPct(value), 'Total'];
 
 export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
   if (!data.length) {
@@ -65,33 +71,31 @@ export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-          <XAxis type="number" tickFormatter={formatarMoeda} tick={{ fill: '#6B7280', fontSize: 12 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} />
+          <XAxis type="number" tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} axisLine={false} tickLine={false} />
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: '#6B7280', fontSize: 12 }}
-            width={120}
+            tick={{ fill: '#78716C', fontSize: 12 }}
+            width={140}
+            tickLine={false}
+            axisLine={false}
           />
           <Tooltip
             formatter={moedaFormatter}
-            contentStyle={{
-              backgroundColor: '#fff',
-              border: '1px solid #E5E7EB',
-              borderRadius: '8px',
-              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            }}
+            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            wrapperStyle={{ outline: 'none' }}
           />
           <Legend />
           <Bar
             dataKey="value"
             name="Total"
-            fill="#3B82F6"
-            radius={[0, 4, 4, 0]}
+            fill="var(--brand-primary-500)"
+            radius={BAR_RADIUS}
             maxBarSize={40}
           >
             {data.map((_, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+              <Cell key={`cell-${index}`} fill={getCategoricalColor(index)} />
             ))}
           </Bar>
         </BarChart>
@@ -110,34 +114,31 @@ export function EvolucaoFaturamentoChart({ data }: { data: LineChartData[] }) {
   }
 
   const keys = Object.keys(data[0]).filter(k => k !== 'name');
+  const displayKeys = keys.filter(k => ['Faturamento', 'Lucro'].includes(k));
 
   return (
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-          <XAxis dataKey="name" tick={{ fill: '#6B7280', fontSize: 12 }} />
-          <YAxis tickFormatter={formatarMoeda} tick={{ fill: '#6B7280', fontSize: 12 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} horizontal />
+          <XAxis dataKey="name" tick={{ fill: '#78716C', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#E7E5E4' }} />
+          <YAxis tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} tickLine={false} axisLine={false} />
           <Tooltip
             formatter={moedaFormatterWithName}
-            contentStyle={{
-              backgroundColor: '#fff',
-              border: '1px solid #E5E7EB',
-              borderRadius: '8px',
-              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            }}
+            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            wrapperStyle={{ outline: 'none' }}
           />
           <Legend />
-          {keys.map((key, index) => (
+          {displayKeys.map((key, index) => (
             <Line
               key={key}
               type="monotone"
               dataKey={key}
               name={key}
-              stroke={COLORS[index % COLORS.length]}
+              stroke={index === 0 ? 'var(--brand-primary-500)' : 'var(--brand-accent-500)'}
               strokeWidth={2}
-              dot={{ r: 4, fill: COLORS[index % COLORS.length] }}
-              activeDot={{ r: 6 }}
+              dot={false}
+              activeDot={{ r: 6, fill: index === 0 ? 'var(--brand-primary-500)' : 'var(--brand-accent-500)' }}
             />
           ))}
         </LineChart>
@@ -172,17 +173,13 @@ export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
             labelLine={false}
           >
             {data.map((_, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+              <Cell key={`cell-${index}`} fill={getCategoricalColor(index)} />
             ))}
           </Pie>
           <Tooltip
-            formatter={percentFormatter}
-            contentStyle={{
-              backgroundColor: '#fff',
-              border: '1px solid #E5E7EB',
-              borderRadius: '8px',
-              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            }}
+            formatter={percentFormatterValue}
+            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            wrapperStyle={{ outline: 'none' }}
           />
           <Legend />
         </PieChart>
@@ -204,37 +201,35 @@ export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-          <XAxis type="number" tickFormatter={formatarMoeda} tick={{ fill: '#6B7280', fontSize: 12 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} />
+          <XAxis type="number" tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} axisLine={false} tickLine={false} />
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: '#6B7280', fontSize: 12 }}
-            width={140}
+            tick={{ fill: '#78716C', fontSize: 12 }}
+            width={160}
+            tickLine={false}
+            axisLine={false}
           />
           <Tooltip
             formatter={moedaFormatterWithName}
-            contentStyle={{
-              backgroundColor: '#fff',
-              border: '1px solid #E5E7EB',
-              borderRadius: '8px',
-              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            }}
+            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            wrapperStyle={{ outline: 'none' }}
           />
           <Legend />
           <Bar
             dataKey="faturamento"
             name="Faturamento"
-            fill="#3B82F6"
-            radius={[0, 4, 4, 0]}
-            maxBarSize={30}
+            fill="var(--brand-primary-500)"
+            radius={BAR_RADIUS}
+            maxBarSize={40}
           />
           <Bar
             dataKey="lucro"
             name="Lucro"
-            fill="#22C55E"
-            radius={[0, 4, 4, 0]}
-            maxBarSize={30}
+            fill="var(--brand-accent-500)"
+            radius={BAR_RADIUS}
+            maxBarSize={40}
           />
         </BarChart>
       </ResponsiveContainer>

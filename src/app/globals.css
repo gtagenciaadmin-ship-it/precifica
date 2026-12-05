@@ -1,8 +1,115 @@
 @import "tailwindcss";
 
+/* ============================================
+   DESIGN TOKENS - Precifica
+   ============================================ */
+
 :root {
-  --background: #f9fafb;
-  --foreground: #111827;
+  /* Surfaces */
+  --surface-bg: #FAFAF9;
+  --surface-bg-elevated: #FFFFFF;
+  --surface-border: #E7E5E4;
+  --surface-border-strong: #D6D3D1;
+
+  /* Brand - Teal/Amber */
+  --brand-primary-50: #F0FDFA;
+  --brand-primary-100: #CCFBF1;
+  --brand-primary-200: #99F6E4;
+  --brand-primary-300: #5EEAD4;
+  --brand-primary-400: #2DD4BF;
+  --brand-primary-500: #14B8A6;
+  --brand-primary-600: #0D9488;
+  --brand-primary-700: #0F766E;
+  --brand-primary-800: #115E59;
+  --brand-primary-900: #134E4A;
+
+  --brand-accent-50: #FFFCED;
+  --brand-accent-100: #FFF9C4;
+  --brand-accent-200: #FFF08A;
+  --brand-accent-300: #FDE047;
+  --brand-accent-400: #FACC15;
+  --brand-accent-500: #EAB308;
+  --brand-accent-600: #CA8A04;
+  --brand-accent-700: #A16207;
+  --brand-accent-800: #854D0E;
+  --brand-accent-900: #713F12;
+
+  /* Status - reserved for status only */
+  --status-good-light: #059669;
+  --status-good-dark: #34D399;
+  --status-good-bg-light: #ECFDF5;
+  --status-good-bg-dark: #064E3B;
+
+  --status-warning-light: #D97706;
+  --status-warning-dark: #FBBF24;
+  --status-warning-bg-light: #FFFCED;
+  --status-warning-bg-dark: #78350F;
+
+  --status-serious-light: #EA580C;
+  --status-serious-dark: #FB923C;
+  --status-serious-bg-light: #FFF7ED;
+  --status-serious-bg-dark: #7C2D12;
+
+  --status-critical-light: #DC2626;
+  --status-critical-dark: #F87171;
+  --status-critical-bg-light: #FEF2F2;
+  --status-critical-bg-dark: #7F1D1D;
+
+  /* Categorical palette (fixed order) */
+  --cat-0: #14B8A6;
+  --cat-1: #EAB308;
+  --cat-2: #0D9488;
+  --cat-3: #CA8A04;
+  --cat-4: #0F766E;
+  --cat-5: #A16207;
+  --cat-6: #06B6D4;
+  --cat-7: #F59E0B;
+  --cat-other: #78716C;
+
+  /* Text */
+  --text-primary: #1C1917;
+  --text-secondary: #57534E;
+  --text-tertiary: #A8A29E;
+  --text-inverse: #FAFAF9;
+
+  /* Base */
+  --background: #FAFAF9;
+  --foreground: #1C1917;
+}
+
+.dark {
+  --surface-bg: #1C1917;
+  --surface-bg-elevated: #292524;
+  --surface-border: #44403C;
+  --surface-border-strong: #57534E;
+
+  --status-good-light: #34D399;
+  --status-good-dark: #059669;
+  --status-good-bg-light: #064E3B;
+  --status-good-bg-dark: #ECFDF5;
+
+  --status-warning-light: #FBBF24;
+  --status-warning-dark: #D97706;
+  --status-warning-bg-light: #78350F;
+  --status-warning-bg-dark: #FFFCED;
+
+  --status-serious-light: #FB923C;
+  --status-serious-dark: #EA580C;
+  --status-serious-bg-light: #7C2D12;
+  --status-serious-bg-dark: #FFF7ED;
+
+  --status-critical-light: #F87171;
+  --status-critical-dark: #DC2626;
+  --status-critical-bg-light: #7F1D1D;
+  --status-critical-bg-dark: #FEF2F2;
+
+  --text-primary: #FAFAF9;
+  --text-secondary: #A8A29E;
+  --text-tertiary: #78716C;
+  --text-inverse: #1C1917;
+
+  --background: #1C1917;
+  --foreground: #FAFAF9;
 }
 
 @theme inline {
@@ -10,13 +117,32 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #030712;
-    --foreground: #f9fafb;
-  }
+  /* Custom colors for Tailwind */
+  --color-surface-bg: var(--surface-bg);
+  --color-surface-elevated: var(--surface-bg-elevated);
+  --color-surface-border: var(--surface-border);
+  --color-surface-border-strong: var(--surface-border-strong);
+
+  --color-brand-500: var(--brand-primary-500);
+  --color-brand-600: var(--brand-primary-600);
+  --color-brand-700: var(--brand-primary-700);
+  --color-brand-100: var(--brand-primary-100);
+  --color-brand-900: var(--brand-primary-900);
+
+  --color-accent-500: var(--brand-accent-500);
+  --color-accent-600: var(--brand-accent-600);
+  --color-accent-100: var(--brand-accent-100);
+  --color-accent-900: var(--brand-accent-900);
+
+  --color-status-good: var(--status-good-light);
+  --color-status-warning: var(--status-warning-light);
+  --color-status-serious: var(--status-serious-light);
+  --color-status-critical: var(--status-critical-light);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
 }
 
 * {
@@ -27,9 +153,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbar personalizada */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -40,23 +168,15 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #9ca3af;
+  background: var(--surface-border-strong);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  background: var(--text-tertiary);
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: #4b5563;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
-}
-
-/* Animações */
+/* Animations */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -75,10 +195,22 @@ body {
   animation: slideIn 0.2s ease-out;
 }
 
-/* Focus visible para acessibilidade */
+/* Focus visible */
 :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--brand-primary-500);
   outline-offset: 2px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Print styles */
@@ -86,4 +218,15 @@ body {
   .no-print {
     display: none !important;
   }
+}
+
+/* Selection */
+::selection {
+  background-color: var(--brand-primary-200);
+  color: var(--brand-primary-900);
+}
+
+.dark ::selection {
+  background-color: var(--brand-primary-800);
+  color: var(--brand-primary-100);
 }

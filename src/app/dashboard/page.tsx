@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Layout } from '@/components/layout';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Badge } from '@/components/ui';
 import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
 import {
   CustosPorCategoriaChart,
@@ -24,7 +24,7 @@ import {
   gerarRelatorioLucratividadeProduto,
   gerarComparacaoMensal,
 } from '@/lib/calculos';
-import { AlertCircle, TrendingUp, TrendingDown, Target } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Target, ArrowUpRight, ArrowDownRight, AlertTriangle, CheckCircle } from 'lucide-react';
 
 export default function DashboardPage() {
   const { empresa, loading: loadingEmpresa } = useEmpresa();
@@ -117,7 +117,7 @@ export default function DashboardPage() {
           <p className="text-gray-600 dark:text-gray-400 mb-6">
             Para ver o dashboard, você precisa cadastrar as informações básicas da empresa.
           </p>
-          <a href="/empresa" className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <a href="/empresa" className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors">
             Ir para Cadastro da Empresa
           </a>
         </div>
@@ -125,25 +125,92 @@ export default function DashboardPage() {
     );
   }
 
+  // KPI Cards data
+  const kpiCards = [
+    {
+      label: 'Faturamento Estimado',
+      value: formatarMoeda(faturamentoTotal),
+      icon: TrendingUp,
+      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
+      trend: lucroLiquido >= 0 ? 'positive' : 'negative',
+    },
+    {
+      label: 'Custos Totais',
+      value: formatarMoeda(custosFixosTotais + custoVariavelTotal),
+      icon: TrendingDown,
+      color: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
+      trend: 'negative',
+    },
+    {
+      label: 'Lucro Líquido',
+      value: formatarMoeda(lucroLiquido),
+      icon: lucroLiquido >= 0 ? CheckCircle : AlertTriangle,
+      color: lucroLiquido >= 0
+        ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
+        : 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
+      trend: lucroLiquido >= 0 ? 'positive' : 'negative',
+    },
+    {
+      label: 'Margem de Lucro',
+      value: formatarPercentual(margemLucro),
+      icon: Target,
+      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
+      trend: margemLucro >= 30 ? 'positive' : margemLucro >= 0 ? 'neutral' : 'negative',
+    },
+  ];
+
+  const secondaryKpiCards = [
+    {
+      label: 'Ponto de Equilíbrio (R$)',
+      value: pontoEquilibrio ? formatarMoeda(pontoEquilibrio.pontoEquilibrioReais) : '—',
+      icon: Target,
+      color: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
+    },
+    {
+      label: 'Qtd. Mínima Vendas',
+      value: formatarNumero(qtdMinimaVendas),
+      icon: Target,
+      color: 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400',
+    },
+    {
+      label: 'Meta de Lucro',
+      value: formatarMoeda(empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100)),
+      icon: Target,
+      color: 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400',
+    },
+    {
+      label: 'Faltando p/ Meta',
+      value: pontoEquilibrio ? formatarMoeda(pontoEquilibrio.faltandoParaMeta) : '—',
+      icon: pontoEquilibrio && pontoEquilibrio.faltandoParaMeta > 0 ? ArrowDownRight : ArrowUpRight,
+      color: pontoEquilibrio && pontoEquilibrio.faltandoParaMeta > 0
+        ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'
+        : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',
+    },
+  ];
+
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-8">
         {/* Header do Dashboard */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-3xl font-bold text-stone-950 dark:text-stone-50 tracking-tight">
               Dashboard - {empresa.nome}
             </h1>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-stone-600 dark:text-stone-400 mt-1">
               Visão geral da precificação e saúde financeira do seu negócio
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <label className="text-sm text-gray-600 dark:text-gray-400">Período:</label>
+            <label className="text-sm text-stone-600 dark:text-stone-400">Período:</label>
             <select
               value={periodo}
               onChange={(e) => setPeriodo(e.target.value as typeof periodo)}
-              className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-2 border border-stone-200 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors appearance-none bg-no-repeat bg-right pr-8"
+              style={{
+                backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2378716C'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E\")",
+                backgroundSize: '1rem',
+              }}
             >
               <option value="atual">Mês Atual</option>
               <option value="3meses">Últimos 3 Meses</option>
@@ -152,168 +219,88 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Cards de Resumo */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Faturamento Estimado</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {formatarMoeda(faturamentoTotal)}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-              </div>
-            </CardContent>
-          </Card>
+        {/* KPI Cards - Primary */}
+        <section aria-label="Indicadores Principais">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {kpiCards.map((kpi, index) => (
+              <Card key={index} className="border-stone-200 dark:border-stone-700 hover:border-teal-300 dark:hover:border-teal-700 transition-colors">
+                <CardContent className="flex items-center justify-between p-6">
+                  <div>
+                    <p className="text-sm font-medium text-stone-600 dark:text-stone-400">{kpi.label}</p>
+                    <p className="text-3xl font-bold text-stone-950 dark:text-stone-50 mt-1">{kpi.value}</p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-2 capitalize">
+                      {kpi.trend === 'positive' && '● Meta atingida'}
+                      {kpi.trend === 'negative' && '● Atenção necessária'}
+                      {kpi.trend === 'neutral' && '● Próximo da meta'}
+                    </p>
+                  </div>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${kpi.color}`}>
+                    <kpi.icon className="w-6 h-6" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
 
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Custos Totais</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {formatarMoeda(custosFixosTotais + custoVariavelTotal)}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                <TrendingDown className="w-6 h-6 text-red-600 dark:text-red-400" />
-              </div>
-            </CardContent>
-          </Card>
+        {/* KPI Cards - Secondary */}
+        <section aria-label="Indicadores de Meta">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {secondaryKpiCards.map((kpi, index) => (
+              <Card key={index} className="border-stone-200 dark:border-stone-700 hover:border-teal-300 dark:hover:border-teal-700 transition-colors">
+                <CardContent className="flex items-center justify-between p-6">
+                  <div>
+                    <p className="text-sm font-medium text-stone-600 dark:text-stone-400">{kpi.label}</p>
+                    <p className="text-3xl font-bold text-stone-950 dark:text-stone-50 mt-1">{kpi.value}</p>
+                  </div>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${kpi.color}`}>
+                    <kpi.icon className="w-6 h-6" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
 
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Lucro Líquido</p>
-                <p className="text-3xl font-bold mt-1">
-                  {lucroLiquido >= 0
-                    ? `text-green-600 dark:text-green-400`
-                    : `text-red-600 dark:text-red-400`}
-                  {formatarMoeda(lucroLiquido)}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                <Target className="w-6 h-6 text-green-600 dark:text-green-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Margem de Lucro</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {formatarPercentual(margemLucro)}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Segunda linha de cards */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Ponto de Equilíbrio (R$)</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {pontoEquilibrio ? formatarMoeda(pontoEquilibrio.pontoEquilibrioReais) : '—'}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
-                <Target className="w-6 h-6 text-orange-600 dark:text-orange-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Qtd. Mínima Vendas</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {formatarNumero(qtdMinimaVendas)}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center">
-                <Target className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Meta de Lucro</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {formatarMoeda(empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100))}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-cyan-100 dark:bg-cyan-900/30 flex items-center justify-center">
-                <Target className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Faltando p/ Meta</p>
-                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                  {pontoEquilibrio ? formatarMoeda(pontoEquilibrio.faltandoParaMeta) : '—'}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-pink-100 dark:bg-pink-900/30 flex items-center justify-center">
-                <TrendingDown className="w-6 h-6 text-pink-600 dark:text-pink-400" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Gráficos */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Custos por Categoria</CardTitle>
+        {/* Gráficos - First Row */}
+        <section aria-label="Análise de Custos" className="grid gap-6 lg:grid-cols-2">
+          <Card className="border-stone-200 dark:border-stone-700">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Custos por Categoria</CardTitle>
             </CardHeader>
             <CardContent>
               <CustosPorCategoriaChart data={custosPorCategoria.map(c => ({ name: c.categoria, value: c.total }))} />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Distribuição dos Custos</CardTitle>
+          <Card className="border-stone-200 dark:border-stone-700">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Distribuição dos Custos</CardTitle>
             </CardHeader>
             <CardContent>
               <DistribuicaoCustosChart data={custosPorCategoria.map(c => ({ name: c.categoria, value: c.total }))} />
             </CardContent>
           </Card>
-        </div>
+        </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Evolução do Faturamento (Simulado)</CardTitle>
+        {/* Gráficos - Second Row */}
+        <section aria-label="Performance" className="grid gap-6 lg:grid-cols-2">
+          <Card className="border-stone-200 dark:border-stone-700">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Evolução do Faturamento</CardTitle>
             </CardHeader>
             <CardContent>
               <EvolucaoFaturamentoChart data={comparacaoMensal.map(m => ({
                 name: m.mes,
                 Faturamento: m.faturamento,
-                'Custos Fixos': m.custosFixos,
-                'Custos Variáveis': m.custosVariaveis,
-                Folha: m.folha,
                 Lucro: m.lucro,
               }))} />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Lucratividade por Produto/Serviço</CardTitle>
+          <Card className="border-stone-200 dark:border-stone-700">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Lucratividade por Produto/Serviço</CardTitle>
             </CardHeader>
             <CardContent>
               <LucratividadeProdutosChart data={lucratividadeProdutos.map(p => ({
@@ -323,28 +310,28 @@ export default function DashboardPage() {
               }))} />
             </CardContent>
           </Card>
-        </div>
+        </section>
 
         {/* Tabela de resumo dos produtos */}
-        <Card>
+        <Card className="border-stone-200 dark:border-stone-700">
           <CardHeader>
-            <CardTitle>Resumo dos Produtos/Serviços</CardTitle>
+            <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Resumo dos Produtos/Serviços</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full" role="table">
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700">
-                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Produto</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Qtd.</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Preço</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Faturamento</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Custo Total</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Lucro</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Margem</th>
+                  <tr className="border-b border-stone-200 dark:border-stone-700">
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Produto</th>
+                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Qtd.</th>
+                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Preço</th>
+                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Faturamento</th>
+                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Custo Total</th>
+                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Lucro</th>
+                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Margem</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
                   {produtos.filter(p => p.ativo).map((produto) => {
                     const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
                     const custoVariavel = produto.custosVariaveisIds
@@ -364,18 +351,22 @@ export default function DashboardPage() {
                     const margem = faturamento > 0 ? (lucro / faturamento) * 100 : 0;
 
                     return (
-                      <tr key={produto.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                        <td className="py-3 px-4 font-medium text-gray-900 dark:text-white">{produto.nome}</td>
-                        <td className="py-3 px-4 text-right text-gray-600 dark:text-gray-400">{formatarNumero(produto.quantidadeVendidaMes)}</td>
-                        <td className="py-3 px-4 text-right text-gray-900 dark:text-white">{formatarMoeda(produto.precoVendaAtual)}</td>
-                        <td className="py-3 px-4 text-right text-gray-900 dark:text-white">{formatarMoeda(faturamento)}</td>
-                        <td className="py-3 px-4 text-right text-gray-600 dark:text-gray-400">{formatarMoeda(custoTotal)}</td>
+                      <tr key={produto.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors">
+                        <td className="py-3 px-4 font-medium text-stone-950 dark:text-stone-50">{produto.nome}</td>
+                        <td className="py-3 px-4 text-right text-stone-600 dark:text-stone-400">{formatarNumero(produto.quantidadeVendidaMes)}</td>
+                        <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(produto.precoVendaAtual)}</td>
+                        <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(faturamento)}</td>
+                        <td className="py-3 px-4 text-right text-stone-600 dark:text-stone-400">{formatarMoeda(custoTotal)}</td>
                         <td className="py-3 px-4 text-right font-medium">
-                          {lucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}
+                          {lucro >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-red-600 dark:text-red-400'}
                           {formatarMoeda(lucro)}
                         </td>
-                        <td className="py-3 px-4 text-right">
-                          {margem >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}
+                        <td className="py-3 px-4 text-right font-medium">
+                          {margem >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-red-600 dark:text-red-400'}
                           {formatarPercentual(margem)}
                         </td>
                       </tr>
