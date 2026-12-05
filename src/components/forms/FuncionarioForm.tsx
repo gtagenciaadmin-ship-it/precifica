@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Funcionario, Configuracoes } from '@/types';
 import { Input, Select, Button } from '@/components/ui';
 import { formatarMoeda, calcularCustoFuncionario } from '@/lib/calculos';
@@ -32,6 +32,47 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof Funcionario, string>>>({});
+
+// Populate form when editing
+  useEffect(() => {
+    if (funcionario) {
+      setFormData({
+        nome: funcionario.nome,
+        cargo: funcionario.cargo,
+        salarioBruto: funcionario.salarioBruto,
+        horasTrabalhadas: funcionario.horasTrabalhadas,
+        jornada: funcionario.jornada,
+        beneficios: funcionario.beneficios,
+        encargosTrabalhistas: funcionario.encargosTrabalhistas,
+        comissoes: funcionario.comissoes,
+        valeTransporte: funcionario.valeTransporte,
+        valeAlimentacao: funcionario.valeAlimentacao,
+        inssPatronal: funcionario.inssPatronal,
+        fgts: funcionario.fgts,
+        decimoTerceiro: funcionario.decimoTerceiro,
+        feriasProporcionais: funcionario.feriasProporcionais,
+        ativo: funcionario.ativo,
+      });
+    } else {
+      setFormData({
+        nome: '',
+        cargo: '',
+        salarioBruto: 0,
+        horasTrabalhadas: 220,
+        jornada: 44,
+        beneficios: 0,
+        encargosTrabalhistas: configuracoes.encargosTrabalhistasPadrao,
+        comissoes: 0,
+        valeTransporte: 0,
+        valeAlimentacao: 0,
+        inssPatronal: 20,
+        fgts: 8,
+        decimoTerceiro: 0,
+        feriasProporcionais: 0,
+        ativo: true,
+      });
+    }
+  }, [funcionario, configuracoes.encargosTrabalhistasPadrao]);
 
   // Calcular custo total em tempo real
   const custoTotal = calcularCustoFuncionario(

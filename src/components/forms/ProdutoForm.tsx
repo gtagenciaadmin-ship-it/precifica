@@ -29,6 +29,33 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading }: Produ
 
   const [errors, setErrors] = useState<Partial<Record<keyof ProdutoServico, string>>>({});
 
+  // Populate form when editing
+  useEffect(() => {
+    if (produto) {
+      setFormData({
+        nome: produto.nome,
+        categoria: produto.categoria,
+        custoDireto: produto.custoDireto,
+        custosVariaveisIds: produto.custosVariaveisIds,
+        precoVendaAtual: produto.precoVendaAtual,
+        margemLucroDesejada: produto.margemLucroDesejada,
+        quantidadeVendidaMes: produto.quantidadeVendidaMes,
+        ativo: produto.ativo,
+      });
+    } else {
+      setFormData({
+        nome: '',
+        categoria: 'produto',
+        custoDireto: 0,
+        custosVariaveisIds: [],
+        precoVendaAtual: 0,
+        margemLucroDesejada: 30,
+        quantidadeVendidaMes: 0,
+        ativo: true,
+      });
+    }
+  }, [produto]);
+
   // Filtrar apenas custos variáveis ativos
   const custosAtivos = custosVariaveis.filter(c => c.ativo);
 

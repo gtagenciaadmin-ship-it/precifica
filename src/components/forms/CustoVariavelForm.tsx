@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { CustoVariavel, CategoriaCustoVariavel, TipoCalculoVariavel } from '@/types';
 import {
   CATEGORIA_CUSTO_VARIAVEL_LABELS,
@@ -27,6 +27,27 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof CustoVariavel, string>>>({});
+
+  // Populate form when editing
+  useEffect(() => {
+    if (custo) {
+      setFormData({
+        nome: custo.nome,
+        valor: custo.valor,
+        categoria: custo.categoria,
+        tipoCalculo: custo.tipoCalculo,
+        ativo: custo.ativo,
+      });
+    } else {
+      setFormData({
+        nome: '',
+        valor: 0,
+        categoria: 'taxa_maquininha',
+        tipoCalculo: 'percentual_preco',
+        ativo: true,
+      });
+    }
+  }, [custo]);
 
   const validate = () => {
     const newErrors: Partial<Record<keyof CustoVariavel, string>> = {};

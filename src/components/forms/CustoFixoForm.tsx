@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { CustoFixo, CategoriaCustoFixo } from '@/types';
 import { CATEGORIA_CUSTO_FIXO_LABELS } from '@/types';
 import { Input, Select, Button } from '@/components/ui';
@@ -24,6 +24,27 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof CustoFixo, string>>>({});
+
+  // Populate form when editing
+  useEffect(() => {
+    if (custo) {
+      setFormData({
+        nome: custo.nome,
+        valor: custo.valor,
+        categoria: custo.categoria,
+        dataVencimento: custo.dataVencimento,
+        ativo: custo.ativo,
+      });
+    } else {
+      setFormData({
+        nome: '',
+        valor: 0,
+        categoria: 'aluguel',
+        dataVencimento: 1,
+        ativo: true,
+      });
+    }
+  }, [custo]);
 
   const validate = () => {
     const newErrors: Partial<Record<keyof CustoFixo, string>> = {};
@@ -103,7 +124,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
             id="ativo"
             checked={formData.ativo}
             onChange={(e) => handleChange('ativo', e.target.checked)}
-            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+            className="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
           />
           <label htmlFor="ativo" className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
             Custo ativo
