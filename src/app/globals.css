@@ -187,12 +187,30 @@ body {
   to { transform: translateX(0); opacity: 1; }
 }
 
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); max-height: 0; }
+  to { opacity: 1; transform: translateY(0); max-height: 1000px; }
+}
+
+@keyframes slideUp {
+  from { opacity: 1; transform: translateY(0); max-height: 1000px; }
+  to { opacity: 0; transform: translateY(-10px); max-height: 0; }
+}
+
 .animate-fade-in {
   animation: fadeIn 0.2s ease-out;
 }
 
 .animate-slide-in {
   animation: slideIn 0.2s ease-out;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.2s ease-in;
 }
 
 /* Focus visible */

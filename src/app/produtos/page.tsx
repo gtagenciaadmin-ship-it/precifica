@@ -10,26 +10,29 @@ import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useToast } from '@/hooks/useToast';
 import { CATEGORIA_PRODUTO_LABELS } from '@/types';
-import { formatarMoeda, formatarPercentual, formatarNumero, calcularCustoVariavelPorVenda, calcularPrecoSugerido, calcularMargemLucro, calcularTotalCustosFixos, calcularTotalFolha, calcularRateioCustosFixosFolha } from '@/lib/calculos';
-import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, AlertTriangle, Target } from 'lucide-react';
+import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
+import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, Target, AlertTriangle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function ProdutosPage() {
   const { custos: custosVariaveis } = useCustosVariaveis();
   const { custos: custosFixos } = useCustosFixos();
-  const { funcionarios, total: totalFolha } = useFuncionarios(useConfiguracoes().config);
   const { config } = useConfiguracoes();
+  const { funcionarios, total: totalFolha } = useFuncionarios(config);
   const { empresa } = useEmpresa();
-  const { produtos, loading, adicionar, editar, remover, alternarAtivo, calcularCustoTotal, calcularPrecoSugeridoProduto, calcularMargemAtual, getProdutoComCalculos } = useProdutos(
+  const { produtos, loading, adicionar, editar, remover, alternarAtivo, getProdutoComCalculos } = useProdutos(
     custosVariaveis,
     custosFixos,
     funcionarios,
     config
   );
+  const { showToast } = useToast();
 
   const [showModal, setShowModal] = useState(false);
   const [editingProduto, setEditingProduto] = useState<typeof produtos[0] | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
   const handleOpenModal = (produto?: typeof produtos[0]) => {
     setEditingProduto(produto || null);
@@ -42,12 +45,18 @@ export default function ProdutosPage() {
   };
 
   const handleSave = (dados: Parameters<typeof adicionar>[0]) => {
-    if (editingProduto) {
-      editar(editingProduto.id, dados);
-    } else {
-      adicionar(dados);
+    try {
+      if (editingProduto) {
+        editar(editingProduto.id, dados);
+        showToast('success', 'Produto atualizado com sucesso!');
+      } else {
+        adicionar(dados);
+        showToast('success', 'Produto cadastrado com sucesso!');
+      }
+      handleCloseModal();
+    } catch (error) {
+      showToast('error', 'Erro ao salvar produto. Tente novamente.');
     }
-    handleCloseModal();
   };
 
   const handleDelete = (id: string) => {
@@ -57,8 +66,21 @@ export default function ProdutosPage() {
   const confirmDelete = () => {
     if (deleteConfirm) {
       remover(deleteConfirm);
+      showToast('success', 'Produto excluído com sucesso!');
       setDeleteConfirm(null);
     }
+  };
+
+  const toggleExpand = (id: string) => {
+    setExpandedRows(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   };
 
   const produtosAtivos = produtos.filter(p => p.ativo);
@@ -67,11 +89,15 @@ export default function ProdutosPage() {
   // Calcular totais
   const totalFaturamento = produtosAtivos.reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
   const totalCustoDireto = produtosAtivos.reduce((sum, p) => sum + p.custoDireto * p.quantidadeVendidaMes, 0);
+  const totalLucro = produtosAtivos.reduce((sum, p) => {
+    const item = getProdutoComCalculos(p);
+    return sum + (item.lucro || 0);
+  }, 0);
 
   if (loading) {
     return (
       <Layout>
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
           <Card className="animate-pulse">
             <CardContent className="h-96" />
           </Card>
@@ -82,15 +108,16 @@ export default function ProdutosPage() {
 
   return (
     <Layout>
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
+        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <Box className="w-6 h-6 text-blue-600" />
+            <h1 className="text-2xl font-bold text-stone-950 dark:text-stone-50 flex items-center gap-2">
+              <Box className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               Produtos e Serviços
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Cadastre seus itens, defina custos e veja o preço sugerido baseado na margem desejada
+            <p className="text-stone-600 dark:text-stone-400 mt-1">
+              Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
           <Button onClick={() => handleOpenModal()} className="w-full sm:w-auto">
@@ -99,16 +126,16 @@ export default function ProdutosPage() {
           </Button>
         </div>
 
-        {/* Resumo */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {/* KPIs */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
               <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
                 <Box className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Itens Ativos</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{produtosAtivos.length}</p>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Itens Ativos</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{produtosAtivos.length}</p>
               </div>
             </CardContent>
           </Card>
@@ -119,8 +146,8 @@ export default function ProdutosPage() {
                 <TrendingUp className="w-6 h-6 text-green-600 dark:text-green-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Faturamento Total</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatarMoeda(totalFaturamento)}</p>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Faturamento Total</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{formatarMoeda(totalFaturamento)}</p>
               </div>
             </CardContent>
           </Card>
@@ -131,8 +158,22 @@ export default function ProdutosPage() {
                 <Calculator className="w-6 h-6 text-orange-600 dark:text-orange-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Custo Direto Total</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatarMoeda(totalCustoDireto)}</p>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Custo Direto Total</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{formatarMoeda(totalCustoDireto)}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex items-center gap-4 p-4">
+              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
+                <CheckCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Lucro Total/Mês</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">
+                  {totalLucro >= 0 ? formatarMoeda(totalLucro) : `- ${formatarMoeda(Math.abs(totalLucro))}`}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -143,8 +184,8 @@ export default function ProdutosPage() {
                 <Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Margem Desejada Média</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                <p className="text-sm text-stone-600 dark:text-stone-400">Margem Desejada Média</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">
                   {produtosAtivos.length > 0
                     ? formatarPercentual(produtosAtivos.reduce((s, p) => s + p.margemLucroDesejada, 0) / produtosAtivos.length)
                     : '—'}
@@ -159,8 +200,8 @@ export default function ProdutosPage() {
                 <Box className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Qtd. Total Vendida</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                <p className="text-sm text-stone-600 dark:text-stone-400">Qtd. Total Vendida</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">
                   {formatarNumero(produtosAtivos.reduce((s, p) => s + p.quantidadeVendidaMes, 0))}
                 </p>
               </div>
@@ -168,16 +209,16 @@ export default function ProdutosPage() {
           </Card>
         </div>
 
-        {/* Tabela de Produtos */}
-        <Card>
+        {/* Tabela de Produtos - Desktop */}
+        <Card className="hidden lg:block">
           <CardContent>
             {produtos.length === 0 ? (
               <div className="text-center py-12">
-                <Box className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">
+                <Box className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-stone-950 dark:text-stone-50 mb-1">
                   Nenhum produto/serviço cadastrado
                 </h3>
-                <p className="text-gray-500 dark:text-gray-400 mb-4">
+                <p className="text-stone-500 dark:text-stone-400 mb-4">
                   Cadastre seus produtos ou serviços para calcular custos totais, preços sugeridos e lucratividade.
                 </p>
                 <Button onClick={() => handleOpenModal()}>
@@ -186,82 +227,325 @@ export default function ProdutosPage() {
                 </Button>
               </div>
             ) : (
-              <Table
-                columns={[
-                  { key: 'nome', header: 'Produto/Serviço', className: 'font-medium', render: (row) => (
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">{row.nome}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{CATEGORIA_PRODUTO_LABELS[row.categoria as keyof typeof CATEGORIA_PRODUTO_LABELS]}</p>
-                    </div>
-                  )},
-                  { key: 'custoDireto', header: 'Custo Direto', align: 'right', render: (row) => formatarMoeda(row.custoDireto) },
-                  { key: 'precoVendaAtual', header: 'Preço Atual', align: 'right', render: (row) => formatarMoeda(row.precoVendaAtual) },
-                  { key: 'precoSugerido', header: 'Preço Sugerido', align: 'right', render: (row) => {
-                    const item = getProdutoComCalculos(row);
-                    return (
-                      <span className="font-medium text-blue-600 dark:text-blue-400">
-                        {formatarMoeda(item.precoSugerido)}
-                      </span>
-                    );
-                  }},
-                  { key: 'quantidadeVendidaMes', header: 'Qtd./Mês', align: 'center', render: (row) => formatarNumero(row.quantidadeVendidaMes) },
-                  { key: 'margemAtual', header: 'Margem Atual', align: 'center', render: (row) => {
-                    const item = getProdutoComCalculos(row);
-                    const cor = item.margemAtual >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
-                    return (
-                      <span className={`font-medium ${cor}`}>
-                        {formatarPercentual(item.margemAtual)}
-                      </span>
-                    );
-                  }},
-                  { key: 'margemDesejada', header: 'Margem Desejada', align: 'center', render: (row) => formatarPercentual(row.margemLucroDesejada) },
-                  { key: 'lucro', header: 'Lucro/Unid.', align: 'right', render: (row) => {
-                    const item = getProdutoComCalculos(row);
-                    const lucroUnid = item.precoVendaAtual - item.custoTotal;
-                    const cor = lucroUnid >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
-                    return <span className={`font-medium ${cor}`}>{formatarMoeda(lucroUnid)}</span>;
-                  }},
-                  { key: 'ativo', header: 'Status', align: 'center', render: (row) => (
-                    <Badge variant={row.ativo ? 'success' : 'default'} size="sm">
-                      {row.ativo ? 'Ativo' : 'Inativo'}
-                    </Badge>
-                  )},
-                  { key: 'actions', header: '', align: 'center', render: (row) => (
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => handleOpenModal(row)}
-                        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                        aria-label="Editar"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(row.id)}
-                        className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                        aria-label="Excluir"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )},
-                ]}
-                data={produtos}
-                keyExtractor={(row) => row.id}
-                striped
-                hoverable
-              />
+              <div className="overflow-x-auto">
+                <Table
+                  columns={[
+                    {
+                      key: 'nome',
+                      header: 'Produto/Serviço',
+                      className: 'font-medium w-48',
+                      render: (row) => {
+                        const item = getProdutoComCalculos(row);
+                        const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
+                        const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
+                        return (
+                          <div>
+                            <p className="font-medium text-stone-950 dark:text-stone-50">{row.nome}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Badge variant="outline" size="sm" className="text-xs">
+                                {CATEGORIA_PRODUTO_LABELS[row.categoria as keyof typeof CATEGORIA_PRODUTO_LABELS]}
+                              </Badge>
+                              {hasIngredientes && (
+                                <Badge variant="info" size="sm" className="text-xs">
+                                  Ficha Técnica
+                                </Badge>
+                              )}
+                              {hasCanais && (
+                                <Badge variant="success" size="sm" className="text-xs">
+                                  {row.canaisVenda.length} Canal(is)
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+                    },
+                    { key: 'custoDireto', header: 'Custo Direto', align: 'right', render: (row) => formatarMoeda(row.custoDireto) },
+                    { key: 'precoVendaAtual', header: 'Preço Atual', align: 'right', render: (row) => formatarMoeda(row.precoVendaAtual) },
+                    { key: 'precoSugerido', header: 'Preço Sugerido', align: 'right', render: (row) => {
+                      const item = getProdutoComCalculos(row);
+                      return (
+                        <span className="font-medium text-blue-600 dark:text-blue-400">
+                          {formatarMoeda(item.precoSugerido)}
+                        </span>
+                      );
+                    }},
+                    { key: 'quantidadeVendidaMes', header: 'Qtd./Mês', align: 'center', render: (row) => formatarNumero(row.quantidadeVendidaMes) },
+                    { key: 'margemAtual', header: 'Margem Atual', align: 'center', render: (row) => {
+                      const item = getProdutoComCalculos(row);
+                      const cor = item.margemAtual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
+                      return (
+                        <span className={`font-medium ${cor}`}>
+                          {formatarPercentual(item.margemAtual)}
+                        </span>
+                      );
+                    }},
+                    { key: 'margemDesejada', header: 'Margem Desejada', align: 'center', render: (row) => formatarPercentual(row.margemLucroDesejada) },
+                    { key: 'lucro', header: 'Lucro/Unid.', align: 'right', render: (row) => {
+                      const item = getProdutoComCalculos(row);
+                      const lucroUnid = item.lucro || (row.precoVendaAtual - item.custoTotal);
+                      const cor = lucroUnid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
+                      return <span className={`font-medium ${cor}`}>{formatarMoeda(lucroUnid)}</span>;
+                    }},
+                    { key: 'ativo', header: 'Status', align: 'center', render: (row) => (
+                      <Badge variant={row.ativo ? 'success' : 'default'} size="sm">
+                        {row.ativo ? 'Ativo' : 'Inativo'}
+                      </Badge>
+                    )},
+                    { key: 'actions', header: '', align: 'center', render: (row) => (
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => handleOpenModal(row)}
+                          className="p-2 text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                          aria-label="Editar"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(row.id)}
+                          className="p-2 text-stone-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          aria-label="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )},
+                  ]}
+                  data={produtos}
+                  keyExtractor={(row) => row.id}
+                  striped
+                  hoverable
+                />
+              </div>
             )}
           </CardContent>
         </Card>
+
+        {/* Cards Mobile */}
+        <div className="lg:hidden space-y-4">
+          {produtos.length === 0 ? (
+            <Card>
+              <CardContent className="text-center py-12">
+                <Box className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-stone-950 dark:text-stone-50 mb-1">
+                  Nenhum produto/serviço cadastrado
+                </h3>
+                <p className="text-stone-500 dark:text-stone-400 mb-4">
+                  Cadastre seus produtos ou serviços para calcular custos totais, preços sugeridos e lucratividade.
+                </p>
+                <Button onClick={() => handleOpenModal()} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Adicionar Primeiro Item
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            produtos.map((row) => {
+              const item = getProdutoComCalculos(row);
+              const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
+              const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
+              const isExpanded = expandedRows.has(row.id);
+              const lucroUnid = item.lucro || (row.precoVendaAtual - item.custoTotal);
+              const corLucro = lucroUnid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
+              const corMargem = item.margemAtual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
+
+              return (
+                <Card key={row.id} className="overflow-hidden">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-2">
+                          <h3 className="font-semibold text-stone-950 dark:text-stone-50 truncate">{row.nome}</h3>
+                          <Badge variant="outline" size="sm" className="text-xs shrink-0">
+                            {CATEGORIA_PRODUTO_LABELS[row.categoria as keyof typeof CATEGORIA_PRODUTO_LABELS]}
+                          </Badge>
+                          {hasIngredientes && (
+                            <Badge variant="info" size="sm" className="text-xs shrink-0">Ficha Técnica</Badge>
+                          )}
+                          {hasCanais && (
+                            <Badge variant="success" size="sm" className="text-xs shrink-0">{row.canaisVenda.length} Canal(is)</Badge>
+                          )}
+                          <Badge variant={row.ativo ? 'success' : 'default'} size="sm" className="text-xs shrink-0">
+                            {row.ativo ? 'Ativo' : 'Inativo'}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleOpenModal(row)}
+                          className="p-2 text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                          aria-label="Editar"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(row.id)}
+                          className="p-2 text-stone-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          aria-label="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => toggleExpand(row.id)}
+                          className="p-2 text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors"
+                          aria-label={isExpanded ? 'Recolher' : 'Expandir'}
+                        >
+                          {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Resumo Principal */}
+                    <div className="grid grid-cols-2 gap-3 mb-4 text-sm">
+                      <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                        <p className="text-stone-500 dark:text-stone-400 text-xs">Preço Atual</p>
+                        <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(row.precoVendaAtual)}</p>
+                      </div>
+                      <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                        <p className="text-stone-500 dark:text-stone-400 text-xs">Preço Sugerido</p>
+                        <p className="font-semibold text-blue-600 dark:text-blue-400">{formatarMoeda(item.precoSugerido)}</p>
+                      </div>
+                      <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                        <p className="text-stone-500 dark:text-stone-400 text-xs">Margem Atual</p>
+                        <p className={`font-semibold ${corMargem}`}>{formatarPercentual(item.margemAtual)}</p>
+                      </div>
+                      <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                        <p className="text-stone-500 dark:text-stone-400 text-xs">Lucro/Unid.</p>
+                        <p className={`font-semibold ${corLucro}`}>{formatarMoeda(lucroUnid)}</p>
+                      </div>
+                    </div>
+
+                    {/* Expansão - Detalhes e Canais */}
+                    {isExpanded && (
+                      <div className="border-t border-stone-200 dark:border-stone-700 pt-4 space-y-4 animate-slide-down">
+                        {/* Detalhes */}
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                            <p className="text-stone-500 dark:text-stone-400 text-xs">Custo Direto</p>
+                            <p className="font-medium text-stone-950 dark:text-stone-50">{formatarMoeda(item.custoDiretoCalculado || row.custoDireto)}</p>
+                          </div>
+                          <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                            <p className="text-stone-500 dark:text-stone-400 text-xs">Custo Total</p>
+                            <p className="font-medium text-stone-950 dark:text-stone-50">{formatarMoeda(item.custoTotal)}</p>
+                          </div>
+                          <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                            <p className="text-stone-500 dark:text-stone-400 text-xs">Margem Desejada</p>
+                            <p className="font-medium text-stone-950 dark:text-stone-50">{formatarPercentual(row.margemLucroDesejada)}</p>
+                          </div>
+                          <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                            <p className="text-stone-500 dark:text-stone-400 text-xs">Qtd./Mês</p>
+                            <p className="font-medium text-stone-950 dark:text-stone-50">{formatarNumero(row.quantidadeVendidaMes)}</p>
+                          </div>
+                          <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 col-span-2">
+                            <p className="text-stone-500 dark:text-stone-400 text-xs">Faturamento Mensal</p>
+                            <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(row.precoVendaAtual * row.quantidadeVendidaMes)}</p>
+                          </div>
+                          <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 col-span-2">
+                            <p className="text-stone-500 dark:text-stone-400 text-xs">Lucro Mensal</p>
+                            <p className={`font-semibold ${corLucro}`}>{formatarMoeda(lucroUnid * row.quantidadeVendidaMes)}</p>
+                          </div>
+                        </div>
+
+                        {/* Canais de Venda */}
+                        {hasCanais && (
+                          <div>
+                            <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-2 flex items-center gap-2">
+                              <Target className="w-4 h-4 text-purple-600" />
+                              Canais de Venda
+                            </h4>
+                            <div className="space-y-2">
+                              {row.canaisVenda.map((canal) => {
+                                const alerta = canal.alerta || 'OK';
+                                const custoTotal = canal.custoTotal || 0;
+                                const margemContribuicaoPercentual = canal.margemContribuicaoPercentual || 0;
+                                const lucro = canal.lucro || 0;
+                                return (
+                                <div key={canal.id} className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <Badge variant="outline" size="sm">
+                                      {canal.nomePersonalizado || canal.canal}
+                                    </Badge>
+                                    {alerta !== 'OK' && (
+                                      <Badge variant={alerta === 'PREJUÍZO' ? 'danger' : 'warning'} size="sm">
+                                        {alerta}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="grid grid-cols-4 gap-2 text-xs">
+                                    <div>
+                                      <p className="text-stone-500 dark:text-stone-400">Preço</p>
+                                      <p className="font-medium text-stone-950 dark:text-stone-50">{formatarMoeda(canal.precoVenda)}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-stone-500 dark:text-stone-400">Margem C.</p>
+                                      <p className="font-medium text-stone-950 dark:text-stone-50">{formatarPercentual(margemContribuicaoPercentual)}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-stone-500 dark:text-stone-400">Custo</p>
+                                      <p className="font-medium text-stone-950 dark:text-stone-50">{formatarMoeda(custoTotal)}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-stone-500 dark:text-stone-400">Lucro</p>
+                                      <p className={`font-semibold ${lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                                        {formatarMoeda(lucro)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Ingredientes */}
+                        {hasIngredientes && (
+                          <div>
+                            <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-2 flex items-center gap-2">
+                              <Calculator className="w-4 h-4 text-orange-600" />
+                              Ficha Técnica ({row.ingredientes.length} itens)
+                            </h4>
+                            <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 text-sm">
+                              <div className="space-y-1">
+                                {row.ingredientes.map((ing) => (
+                                  <div key={ing.id} className="flex items-center justify-between text-xs">
+                                    <span className="text-stone-600 dark:text-stone-300">{ing.nome} ({ing.quantidade} {ing.unidade})</span>
+                                    <span className="font-medium text-stone-950 dark:text-stone-50">{formatarMoeda(ing.custoTotal)}</span>
+                                  </div>
+                                ))}
+                                <div className="border-t border-stone-200 dark:border-stone-700 pt-2 flex items-center justify-between font-semibold">
+                                  <span className="text-stone-950 dark:text-stone-50">Total CMV</span>
+                                  <span className="text-stone-950 dark:text-stone-50">{formatarMoeda(item.custoDiretoCalculado || 0)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
+        </div>
 
         {/* Modal de Cadastro/Edição */}
         <Modal
           isOpen={showModal}
           onClose={handleCloseModal}
           title={editingProduto ? 'Editar Produto/Serviço' : 'Novo Produto/Serviço'}
-          size="xl"
+          size="full"
+          closeOnOverlayClick={true}
+          closeOnEscape={true}
         >
-          <ProdutoForm produto={editingProduto} custosVariaveis={custosVariaveis} onSave={handleSave} loading={false} />
+          <ProdutoForm
+            produto={editingProduto}
+            custosVariaveis={custosVariaveis}
+            onSave={handleSave}
+            loading={false}
+            onCancel={handleCloseModal}
+          />
         </Modal>
 
         {/* Modal de Confirmação de Exclusão */}
@@ -271,7 +555,7 @@ export default function ProdutosPage() {
           title="Excluir Produto/Serviço"
           size="sm"
         >
-          <p className="text-gray-600 dark:text-gray-300 mb-6">
+          <p className="text-stone-600 dark:text-stone-300 mb-6">
             Tem certeza que deseja excluir este item? Esta ação não pode ser desfeita.
           </p>
           <div className="flex justify-end gap-3">
@@ -289,30 +573,34 @@ export default function ProdutosPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">1. Custo Direto</p>
-                <p className="text-gray-600 dark:text-gray-400">Custo de compra ou produção do item</p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 text-sm">
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-950 dark:text-stone-50">1. CMV (Ficha Técnica)</p>
+                <p className="text-stone-600 dark:text-stone-400">Soma dos ingredientes × custo × (1 + perda%)</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">2. Custos Variáveis</p>
-                <p className="text-gray-600 dark:text-gray-400">Taxas, embalagens, comissões aplicáveis ao item</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-950 dark:text-stone-50">2. Custos Variáveis</p>
+                <p className="text-stone-600 dark:text-stone-400">Taxas, embalagens, comissões por venda</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">3. Rateio Fixos/Folha</p>
-                <p className="text-gray-600 dark:text-gray-400">Proporcional ao faturamento do item</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-950 dark:text-stone-50">3. Rateio Fixos/Folha</p>
+                <p className="text-stone-600 dark:text-stone-400">Proporcional ao faturamento do item</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">4. Custo Total</p>
-                <p className="text-gray-600 dark:text-gray-400">Soma de todos os custos acima</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-950 dark:text-stone-50">4. Custo Total</p>
+                <p className="text-stone-600 dark:text-stone-400">CMV + Variáveis + Rateio</p>
+              </div>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-950 dark:text-stone-50">5. Por Canal</p>
+                <p className="text-stone-600 dark:text-stone-400">Preço, taxas e lucro específicos</p>
               </div>
             </div>
-            <div className="mt-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-              <p className="font-medium text-gray-900 dark:text-white mb-2">Fórmula do Preço Sugerido:</p>
+            <div className="mt-4 p-4 bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
+              <p className="font-medium text-stone-950 dark:text-stone-50 mb-2">Fórmula do Preço Sugerido:</p>
               <p className="font-mono text-lg text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded">
                 Preço Sugerido = Custo Total ÷ (1 - Margem Desejada %)
               </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+              <p className="text-sm text-stone-500 dark:text-stone-400 mt-2">
                 Exemplo: Custo Total R$ 20,00 + Margem Desejada 30% = R$ 20,00 ÷ 0,70 = R$ 28,57
               </p>
             </div>

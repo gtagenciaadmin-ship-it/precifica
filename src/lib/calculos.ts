@@ -172,21 +172,151 @@ export function calcularRateioCustosFixosFolha(
 }
 
 /**
- * Calcula custo total do produto/serviço
+ * Calcula custo total do produto/serviço (por unidade)
  */
 export function calcularCustoTotalProduto(
   produto: ProdutoServico,
   custosVariaveis: CustoVariavel[],
   custosFixos: CustoFixo[],
   funcionarios: Funcionario[],
-  configuracoes: Configuracoes
+  configuracoes: Configuracoes,
+  todosProdutos: ProdutoServico[] = []
 ): number {
   const totalCustosFixos = calcularTotalCustosFixos(custosFixos);
   const totalFolha = calcularTotalFolha(funcionarios, configuracoes);
-  const custoVariavel = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual);
-  const rateio = calcularRateioCustosFixosFolha(produto, [], totalCustosFixos, totalFolha);
 
-  return produto.custoDireto + custoVariavel + rateio;
+  // CMV = custo direto + embalagem + perdas (já incluído no custoDireto se preenchido na ficha técnica)
+  const custoDireto = produto.custoDireto || 0;
+
+  // Custos variáveis por unidade
+  const custoVariavel = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual || 0);
+
+  // Rateio de custos fixos e folha (por unidade, baseado na participação no faturamento)
+  const rateio = calcularRateioCustosFixosFolha(produto, todosProdutos, totalCustosFixos, totalFolha);
+
+  const custoTotal = custoDireto + custoVariavel + rateio;
+
+  // Validação: custo total não pode ser negativo
+  return Math.max(0, custoTotal);
+}
+
+/**
+ * Calcula CMV (Custo de Mercadoria Vendida) por unidade
+ * CMV = custo direto + embalagem + perdas
+ */
+export function calcularCMV(
+  custoDireto: number,
+  embalagem: number = 0,
+  perdaPercentual: number = 0
+): number {
+  const perda = custoDireto * (perdaPercentual / 100);
+  return custoDireto + embalagem + perda;
+}
+
+/**
+ * Calcula custos variáveis por unidade
+ * Taxas + embalagem + entrega + comissões + impostos
+ */
+export function calcularCustosVariaveisUnitarios(
+  precoVenda: number,
+  taxas: {
+    maquininha?: number;
+    pix?: number;
+    delivery?: number;
+    pagamentoOnline?: number;
+    impostos?: number;
+    comissaoVendedor?: number;
+  } = {},
+  embalagem: number = 0,
+  entrega: number = 0
+): number {
+  const totalTaxasPercentual = (taxas.maquininha || 0) + (taxas.pix || 0) +
+                               (taxas.delivery || 0) + (taxas.pagamentoOnline || 0) +
+                               (taxas.impostos || 0) + (taxas.comissaoVendedor || 0);
+
+  const taxasValor = precoVenda * (totalTaxasPercentual / 100);
+  return taxasValor + embalagem + entrega;
+}
+
+/**
+ * Calcula margem de contribuição por unidade
+ * MC = Preço de venda - Custos variáveis
+ */
+export function calcularMargemContribuicao(
+  precoVenda: number,
+  custosVariaveis: number
+): number {
+  return precoVenda - custosVariaveis;
+}
+
+/**
+ * Calcula margem de contribuição percentual
+ */
+export function calcularMargemContribuicaoPercentual(
+  precoVenda: number,
+  custosVariaveis: number
+): number {
+  if (precoVenda <= 0) return 0;
+  return ((precoVenda - custosVariaveis) / precoVenda) * 100;
+}
+
+/**
+ * Calcula lucro por unidade
+ * Lucro = Margem de contribuição - Rateio custos fixos/folha
+ */
+export function calcularLucroUnitario(
+  precoVenda: number,
+  custoTotal: number
+): number {
+  return precoVenda - custoTotal;
+}
+
+/**
+ * Calcula preço mínimo para atingir margem desejada
+ * Preço mínimo = Custo total / (1 - margem desejada)
+ */
+export function calcularPrecoMinimo(
+  custoTotal: number,
+  margemDesejada: number
+): number {
+  if (margemDesejada >= 100) return custoTotal * 10;
+  if (margemDesejada <= 0) return custoTotal;
+  return custoTotal / (1 - margemDesejada / 100);
+}
+
+/**
+ * Calcula preço sugerido
+ * Preço sugerido = Custo total / (1 - margem desejada)
+ */
+export function calcularPrecoSugeridoCompleto(
+  custoTotal: number,
+  margemDesejada: number
+): number {
+  if (margemDesejada >= 100) return custoTotal * 10;
+  if (margemDesejada <= 0) return custoTotal;
+  return custoTotal / (1 - margemDesejada / 100);
+}
+
+/**
+ * Calcula lucro total mensal
+ */
+export function calcularLucroMensal(
+  precoVenda: number,
+  custoTotal: number,
+  quantidadeMes: number
+): number {
+  return (precoVenda - custoTotal) * quantidadeMes;
+}
+
+/**
+ * Validações de segurança para cálculos
+ */
+export function validarCalculo(valor: number, nome: string): number {
+  if (isNaN(valor) || !isFinite(valor)) {
+    console.warn(`Cálculo inválido para ${nome}: ${valor}, retornando 0`);
+    return 0;
+  }
+  return Math.max(0, valor);
 }
 
 /**

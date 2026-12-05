@@ -4,6 +4,7 @@ import { ReactNode, useEffect } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useTema } from '@/hooks';
+import { ToastProvider } from '@/hooks/useToast';
 
 interface LayoutProps {
   children: ReactNode;
@@ -34,14 +35,16 @@ export function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-      <div className="lg:pl-64">
-        <Header />
-        <main className="p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">{children}</div>
-        </main>
+    <ToastProvider>
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950">
+        <Sidebar />
+        <div className="lg:pl-64">
+          <Header />
+          <main className="p-4 lg:p-6">
+            <div className="mx-auto max-w-7xl">{children}</div>
+          </main>
+        </div>
       </div>
-    </div>
+    </ToastProvider>
   );
 }

@@ -94,15 +94,54 @@ export interface CustoVariavel {
   updatedAt: string;
 }
 
+export interface Ingrediente {
+  id: string;
+  nome: string;
+  quantidade: number;
+  unidade: string; // kg, g, ml, l, un, pc
+  custoUnitario: number; // custo por unidade (ex: R$/kg)
+  perdaPercentual: number; // % de perda no preparo
+  custoTotal: number; // calculado: quantidade * custoUnitario * (1 + perdaPercentual/100)
+}
+
+export type CanalVenda = 'proprio' | 'ifood' | '99' | 'whatsapp' | 'rappi' | 'uber' | 'outro';
+
+export interface CanalVendaConfig {
+  id: string;
+  canal: CanalVenda;
+  nomePersonalizado?: string; // para 'outro'
+  precoVenda: number;
+  comissaoPlataforma: number; // %
+  taxaPublicidade: number; // %
+  desconto: number; // %
+  taxaMaquininha: number; // %
+  taxaPix: number; // %
+  taxaPagamentoOnline: number; // %
+  embalagem: number; // valor fixo por venda
+  custoEntrega: number; // valor fixo por venda
+  custoMotoboy: number; // valor fixo por venda
+  impostos: number; // %
+  comissaoVendedor: number; // %
+  // Campos calculados (opcionais, preenchidos pelo hook)
+  custoTotal?: number;
+  margemContribuicao?: number;
+  margemContribuicaoPercentual?: number;
+  lucro?: number;
+  precoMinimo?: number;
+  alerta?: 'OK' | 'BAIXA MARGEM' | 'PREJUÍZO';
+}
+
 export interface ProdutoServico {
   id: string;
   nome: string;
   categoria: CategoriaProduto;
-  custoDireto: number; // custo de compra ou produção
+  custoDireto: number; // custo de compra ou produção (pode ser calculado da ficha técnica)
+  ingredientes: Ingrediente[]; // Ficha técnica
   custosVariaveisIds: string[]; // IDs dos custos variáveis aplicáveis
   precoVendaAtual: number;
   margemLucroDesejada: number;
   quantidadeVendidaMes: number;
+  canaisVenda: CanalVendaConfig[]; // Preço por canal
   ativo: boolean;
   createdAt: string;
   updatedAt: string;
@@ -267,4 +306,23 @@ export const TIPO_CALCULO_VARIAVEL_LABELS: Record<TipoCalculoVariavel, string> =
 export const CATEGORIA_PRODUTO_LABELS: Record<CategoriaProduto, string> = {
   produto: 'Produto',
   servico: 'Serviço',
+};
+
+export const UNIDADE_LABELS: Record<string, string> = {
+  kg: 'kg',
+  g: 'g',
+  ml: 'ml',
+  l: 'l',
+  un: 'un',
+  pc: 'pc',
+};
+
+export const CANAL_VENDA_LABELS: Record<CanalVenda, string> = {
+  proprio: 'Próprio (Balcão/Site)',
+  ifood: 'iFood',
+  '99': '99Food',
+  whatsapp: 'WhatsApp',
+  rappi: 'Rappi',
+  uber: 'Uber Eats',
+  outro: 'Outro',
 };

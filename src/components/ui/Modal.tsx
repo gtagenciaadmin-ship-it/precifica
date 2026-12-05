@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, ReactNode, useEffect, useRef } from 'react';
+import { Fragment, ReactNode, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { X } from 'lucide-react';
@@ -33,15 +33,24 @@ export function Modal({
   const contentRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
+  // Memoize onClose to prevent stale closures
+  const handleClose = useCallback(() => {
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement;
       document.body.style.overflow = 'hidden';
-      contentRef.current?.focus();
+      // Focus the modal content after a brief delay to ensure it's rendered
+      setTimeout(() => {
+        contentRef.current?.focus();
+      }, 0);
 
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape' && closeOnEscape) {
-          onClose();
+          e.preventDefault();
+          handleClose();
         }
         if (e.key === 'Tab') {
           trapFocus(e);
@@ -55,7 +64,7 @@ export function Modal({
         previousActiveElement.current?.focus();
       };
     }
-  }, [isOpen, closeOnEscape, onClose]);
+  }, [isOpen, closeOnEscape, handleClose]);
 
   const trapFocus = (e: KeyboardEvent) => {
     if (!contentRef.current) return;
@@ -76,11 +85,15 @@ export function Modal({
     }
   };
 
-  const handleOverlayClick = (e: React.MouseEvent) => {
+  const handleOverlayClick = useCallback((e: React.MouseEvent) => {
     if (closeOnOverlayClick && e.target === overlayRef.current) {
-      onClose();
+      handleClose();
     }
-  };
+  }, [closeOnOverlayClick, handleClose]);
+
+  const handleCloseButtonClick = useCallback(() => {
+    handleClose();
+  }, [handleClose]);
 
   if (!isOpen) return null;
 
@@ -91,6 +104,11 @@ export function Modal({
     xl: 'max-w-xl',
     full: 'max-w-4xl',
   };
+
+  // Mobile responsive: full screen on mobile for larger sizes
+  const responsiveSize = size === 'full' || size === 'xl'
+    ? 'max-w-full sm:' + sizes[size]
+    : sizes[size];
 
   const modalContent = (
     <div
@@ -109,7 +127,7 @@ export function Modal({
           tabIndex={-1}
           className={clsx(
             'w-full bg-white dark:bg-stone-800 rounded-xl shadow-xl transform transition-all',
-            sizes[size]
+            responsiveSize
           )}
         >
           {(title || showCloseButton) && (
@@ -130,16 +148,16 @@ export function Modal({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={onClose}
+                  onClick={handleCloseButtonClick}
                   aria-label="Fechar modal"
-                  className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
+                  className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded-lg p-1"
                 >
                   <X className="w-5 h-5" />
                 </Button>
               )}
             </div>
           )}
-          <div className="p-6">{children}</div>
+          <div className="p-6 max-h-[70vh] overflow-y-auto">{children}</div>
         </div>
       </div>
     </div>
