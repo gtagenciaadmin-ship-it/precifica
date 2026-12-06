@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { NotaFiscal, ItemNotaFiscal, AlertaPreco, FiltroPeriodo, ResumoDespesasPeriodo, ProdutoServico } from '@/types';
-import { getFromStorage, saveToStorage, gerarId } from '@/lib/utils';
+import { getFromStorage, saveToStorage, gerarId, EVENTO_DADOS_ATUALIZADOS } from '@/lib/utils';
 
 const STORAGE_KEY = 'precifica_notas_fiscais';
 const ALERTAS_KEY = 'precifica_alertas_preco';
@@ -26,13 +26,30 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   });
 
   // Carregar do localStorage
-  useEffect(() => {
-    const notasSalvas = getFromStorage<NotaFiscal[]>(STORAGE_KEY, []);
-    const alertasSalvos = getFromStorage<AlertaPreco[]>(ALERTAS_KEY, []);
-    setNotas(notasSalvas);
-    setAlertas(alertasSalvos);
-    setLoading(false);
+  const recarregarDoStorage = useCallback(() => {
+    setNotas(getFromStorage<NotaFiscal[]>(STORAGE_KEY, []));
+    setAlertas(getFromStorage<AlertaPreco[]>(ALERTAS_KEY, []));
   }, []);
+
+  useEffect(() => {
+    recarregarDoStorage();
+    setLoading(false);
+  }, [recarregarDoStorage]);
+
+  // Mantém a página sincronizada quando outra parte do app grava notas
+  // (ex.: o modal de upload usa uma instância própria deste hook).
+  useEffect(() => {
+    const aoAtualizar = (evento: Event) => {
+      const chave = (evento as CustomEvent<{ key?: string }>).detail?.key;
+      if (!chave || chave === STORAGE_KEY || chave === ALERTAS_KEY) recarregarDoStorage();
+    };
+    window.addEventListener(EVENTO_DADOS_ATUALIZADOS, aoAtualizar);
+    window.addEventListener('storage', recarregarDoStorage);
+    return () => {
+      window.removeEventListener(EVENTO_DADOS_ATUALIZADOS, aoAtualizar);
+      window.removeEventListener('storage', recarregarDoStorage);
+    };
+  }, [recarregarDoStorage]);
 
   // Salvar notas
   const salvarNotas = useCallback((novasNotas: NotaFiscal[]) => {

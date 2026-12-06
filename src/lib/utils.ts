@@ -217,10 +217,15 @@ export function getFromStorage<T>(key: string, defaultValue: T): T {
   }
 }
 
+export const EVENTO_DADOS_ATUALIZADOS = 'precifica:dados-atualizados';
+
 export function saveToStorage<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    // Avisa os outros componentes/hooks que leem o mesmo dado (ex.: modal de
+    // upload grava notas e o resumo da página precisa se atualizar na hora).
+    window.dispatchEvent(new CustomEvent(EVENTO_DADOS_ATUALIZADOS, { detail: { key } }));
   } catch (error) {
     console.error('Erro ao salvar no localStorage:', error);
   }
