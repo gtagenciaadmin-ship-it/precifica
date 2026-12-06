@@ -28,18 +28,58 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
     nota?: any;
     erro?: string;
   }>>([]);
+  const [dragActive, setDragActive] = useState(false);
+
+  const validarArquivo = (file: File) => {
+    const tiposValidos = [
+      'application/xml',
+      'text/xml',
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif'
+    ];
+    return tiposValidos.includes(file.type) || file.name.endsWith('.xml');
+  };
+
+  const adicionarArquivos = useCallback((files: FileList | File[]) => {
+    const filesArray = Array.from(files);
+    const validos = filesArray.filter(validarArquivo);
+    const invalidos = filesArray.filter(f => !validarArquivo(f));
+
+    if (invalidos.length > 0) {
+      console.warn('Arquivos ignorados (tipo não suportado):', invalidos.map(f => f.name));
+    }
+
+    if (validos.length > 0) {
+      setArquivos(prev => [...prev, ...validos]);
+      setResultados(prev => [...prev, ...validos.map(f => ({ file: f, status: 'pendente' as const }))]);
+    }
+  }, []);
 
   const handleArquivosChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    const novosArquivos = files.filter(f =>
-      f.type === 'application/xml' ||
-      f.type === 'text/xml' ||
-      f.type === 'application/pdf' ||
-      f.type.startsWith('image/')
-    );
-    setArquivos(prev => [...prev, ...novosArquivos]);
-    setResultados(prev => [...prev, ...novosArquivos.map(f => ({ file: f, status: 'pendente' as const }))]);
+    adicionarArquivos(e.target.files || []);
     e.target.value = '';
+  };
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      adicionarArquivos(e.dataTransfer.files);
+    }
   };
 
   const removerArquivo = (index: number) => {
@@ -102,7 +142,17 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
   return (
     <div className="space-y-6">
       {/* Upload Area */}
-      <div className="border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-xl p-8 text-center hover:border-blue-400 dark:hover:border-blue-600 transition-colors">
+      <div
+        className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+          dragActive
+            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+            : 'border-stone-300 dark:border-stone-700 hover:border-blue-400 dark:hover:border-blue-600'
+        }`}
+        onDragEnter={handleDrag}
+        onDragLeave={handleDrag}
+        onDragOver={handleDrag}
+        onDrop={handleDrop}
+      >
         <input
           type="file"
           id="nota-upload"
@@ -113,12 +163,12 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
           disabled={processando}
         />
         <label htmlFor="nota-upload" className="cursor-pointer">
-          <Upload className="w-12 h-12 text-stone-400 mx-auto mb-4" />
+          <Upload className={`w-12 h-12 mx-auto mb-4 ${dragActive ? 'text-blue-500' : 'text-stone-400'}`} />
           <p className="text-lg font-medium text-stone-900 dark:text-stone-100 mb-2">
-            Enviar Nota Fiscal (XML, PDF ou Imagem)
+            {dragActive ? 'Solte os arquivos aqui' : 'Enviar Nota Fiscal (XML, PDF ou Imagem)'}
           </p>
           <p className="text-stone-500 dark:text-stone-400 mb-4">
-            Arraste e solte ou clique para selecionar múltiplos arquivos
+            {dragActive ? 'Ou clique para selecionar' : 'Arraste e solte ou clique para selecionar múltiplos arquivos'}
           </p>
           <Button variant="outline" size="lg" disabled={processando}>
             <Upload className="w-4 h-4 mr-2" />
