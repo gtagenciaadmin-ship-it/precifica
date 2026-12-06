@@ -600,7 +600,7 @@ export default function DespesasPage() {
                 </div>
               )}
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+              <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-col gap-3 border-t border-stone-200 bg-white px-4 py-3 dark:border-stone-700 dark:bg-stone-800 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
                 <Button variant="secondary" onClick={() => setNotaEditando(null)} className="min-h-[48px] touch-manipulation">
                   Cancelar
                 </Button>
