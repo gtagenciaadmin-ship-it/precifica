@@ -691,8 +691,8 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-stone-200 dark:border-stone-700" role="tablist">
+      {/* Navigation Tabs - horizontally scrollable on mobile */}
+      <div className="flex overflow-x-auto border-b border-stone-200 dark:border-stone-700 -mx-2 px-2" role="tablist">
         {[
           { id: 'basico', label: 'Básico', icon: null },
           { id: 'ingredientes', label: 'Ficha Técnica', icon: null },
@@ -703,7 +703,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
             role="tab"
             aria-selected={activeSection === tab.id}
             onClick={() => setActiveSection(tab.id as typeof activeSection)}
-            className={`flex-1 py-3 px-4 text-sm font-medium text-center transition-colors border-b-2 ${
+            className={`flex-shrink-0 py-3 px-4 text-sm font-medium text-center transition-colors border-b-2 whitespace-nowrap ${
               activeSection === tab.id
                 ? 'border-blue-600 text-blue-600 dark:text-blue-400'
                 : 'border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200'
@@ -721,8 +721,8 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
         {activeSection === 'canais' && renderSecaoCanais()}
       </div>
 
-      {/* Actions */}
-      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3">
+      {/* Actions - sticky on mobile */}
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3 sticky bottom-0 bg-white dark:bg-stone-800 pb-4">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>

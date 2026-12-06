@@ -5,6 +5,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useTema } from '@/hooks';
 import { ToastProvider } from '@/hooks/useToast';
+import { MobileMenuProvider } from '@/context/MobileMenuContext';
 
 interface LayoutProps {
   children: ReactNode;
@@ -35,16 +36,18 @@ export function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <ToastProvider>
-      <div className="min-h-screen bg-stone-50 dark:bg-stone-950">
-        <Sidebar />
-        <div className="lg:pl-64">
-          <Header />
-          <main className="p-4 lg:p-6">
-            <div className="mx-auto max-w-7xl">{children}</div>
-          </main>
+    <MobileMenuProvider>
+      <ToastProvider>
+        <div className="min-h-screen bg-stone-50 dark:bg-stone-950">
+          <Sidebar />
+          <div className="lg:pl-64">
+            <Header />
+            <main className="p-4 lg:p-6">
+              <div className="mx-auto max-w-7xl">{children}</div>
+            </main>
+          </div>
         </div>
-      </div>
-    </ToastProvider>
+      </ToastProvider>
+    </MobileMenuProvider>
   );
 }
