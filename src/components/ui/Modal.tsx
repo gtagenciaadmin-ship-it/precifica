@@ -86,8 +86,12 @@ export function Modal({
   };
 
   const handleOverlayClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    if (closeOnOverlayClick && e.target === overlayRef.current) {
+    if (!closeOnOverlayClick) return;
+    // Check if click/touch is on the overlay itself (not the modal content)
+    const target = e.target as HTMLElement;
+    if (target === overlayRef.current || target.classList.contains('modal-overlay')) {
       e.preventDefault();
+      e.stopPropagation();
       handleClose();
     }
   }, [closeOnOverlayClick, handleClose]);
@@ -116,12 +120,13 @@ export function Modal({
       ref={overlayRef}
       className="fixed inset-0 z-50"
       onClick={handleOverlayClick}
+      onTouchStart={handleOverlayClick}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
       aria-describedby={description ? 'modal-description' : undefined}
     >
-      <div className="fixed inset-0 bg-black/50 transition-opacity" aria-hidden="true" />
+      <div className="fixed inset-0 bg-black/50 transition-opacity modal-overlay" aria-hidden="true" onTouchStart={(e) => e.stopPropagation()} />
       <div className="flex min-h-full items-start justify-center p-4 pb-20">
         <div
           ref={contentRef}
