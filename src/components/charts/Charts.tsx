@@ -116,6 +116,7 @@ export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
             fill="var(--brand-primary-500)"
             radius={BAR_RADIUS}
             maxBarSize={40}
+            isAnimationActive={false}
           >
             {data.map((_, index) => (
               <Cell key={`cell-${index}`} fill={getCategoricalColor(index)} />
@@ -248,6 +249,7 @@ export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
             fill="var(--brand-primary-500)"
             radius={BAR_RADIUS}
             maxBarSize={40}
+            isAnimationActive={false}
           />
           <Bar
             dataKey="lucro"
@@ -255,6 +257,7 @@ export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
             fill="var(--brand-accent-500)"
             radius={BAR_RADIUS}
             maxBarSize={40}
+            isAnimationActive={false}
           />
         </BarChart>
       </ResponsiveContainer>
