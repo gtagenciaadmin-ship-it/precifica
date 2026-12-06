@@ -48,6 +48,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
   const [activeSection, setActiveSection] = useState<'basico' | 'ingredientes' | 'canais'>('basico');
   const [editandoIngrediente, setEditandoIngrediente] = useState<Ingrediente | null>(null);
   const [editandoCanal, setEditandoCanal] = useState<CanalVendaConfig | null>(null);
+  const [touched, setTouched] = useState<Partial<Record<string, boolean>>>({});
 
   // Populate form when editing
   useEffect(() => {
@@ -139,12 +140,56 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
     }
   };
 
+  const handleInputChange = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (field === 'custoDireto' || field === 'precoVendaAtual' || field === 'margemLucroDesejada') {
+      const numValue = parseFloat(value.replace(',', '.') || '0');
+      handleChange(field, isNaN(numValue) ? 0 : numValue);
+    } else if (field === 'quantidadeVendidaMes') {
+      const numValue = parseInt(value || '0', 10);
+      handleChange(field, isNaN(numValue) ? 0 : numValue);
+    } else {
+      handleChange(field, value);
+    }
+  };
+
   const handleCustoVariavelChange = (custoId: string, checked: boolean) => {
     const novosIds = checked
       ? [...formData.custosVariaveisIds, custoId]
       : formData.custosVariaveisIds.filter(id => id !== custoId);
     handleChange('custosVariaveisIds', novosIds);
   };
+
+  const limparFormulario = () => {
+    setFormData({
+      nome: '',
+      categoria: 'produto',
+      custoDireto: 0,
+      ingredientes: [],
+      custosVariaveisIds: [],
+      precoVendaAtual: 0,
+      margemLucroDesejada: 30,
+      quantidadeVendidaMes: 0,
+      canaisVenda: [],
+      ativo: true,
+    });
+    setErrors({});
+    setTouched({});
+    setEditandoIngrediente(null);
+    setEditandoCanal(null);
+    setActiveSection('basico');
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+  };
+
+  const formValido = formData.nome?.trim() &&
+    custoDiretoCalculado >= 0 &&
+    formData.precoVendaAtual >= 0 &&
+    formData.margemLucroDesejada >= 0 &&
+    formData.margemLucroDesejada <= 100 &&
+    formData.quantidadeVendidaMes >= 0;
 
   // ===== INGREDIENTES =====
   const handleIngredienteSubmit = (e: React.FormEvent) => {
@@ -233,8 +278,9 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
         <Input
           label="Nome *"
           value={formData.nome}
-          onChange={(e) => handleChange('nome', e.target.value)}
-          error={errors.nome}
+          onChange={handleInputChange('nome')}
+          onBlur={() => handleBlur('nome')}
+          error={touched.nome ? errors.nome : undefined}
           placeholder="Ex: Prato Executivo, Hambúrguer Artesanal"
         />
 
@@ -251,8 +297,9 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           step="0.01"
           min="0"
           value={custoDiretoCalculado}
-          onChange={(e) => handleChange('custoDireto', parseFloat(e.target.value.replace(',', '.') || '0'))}
-          error={errors.custoDireto}
+          onChange={handleInputChange('custoDireto')}
+          onBlur={() => handleBlur('custoDireto')}
+          error={touched.custoDireto ? errors.custoDireto : undefined}
           placeholder="Ex: 15.00"
           helperText={formData.ingredientes.length > 0
             ? `Calculado da ficha técnica: ${formatarMoeda(custoDiretoCalculado)}`
@@ -266,8 +313,9 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           step="0.01"
           min="0"
           value={formData.precoVendaAtual}
-          onChange={(e) => handleChange('precoVendaAtual', parseFloat(e.target.value.replace(',', '.') || '0'))}
-          error={errors.precoVendaAtual}
+          onChange={handleInputChange('precoVendaAtual')}
+          onBlur={() => handleBlur('precoVendaAtual')}
+          error={touched.precoVendaAtual ? errors.precoVendaAtual : undefined}
           placeholder="Ex: 35.00"
         />
 
@@ -278,8 +326,9 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           min="0"
           max="100"
           value={formData.margemLucroDesejada}
-          onChange={(e) => handleChange('margemLucroDesejada', parseFloat(e.target.value.replace(',', '.') || '0'))}
-          error={errors.margemLucroDesejada}
+          onChange={handleInputChange('margemLucroDesejada')}
+          onBlur={() => handleBlur('margemLucroDesejada')}
+          error={touched.margemLucroDesejada ? errors.margemLucroDesejada : undefined}
           placeholder="Ex: 30"
         />
 
@@ -288,8 +337,9 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           type="number"
           min="0"
           value={formData.quantidadeVendidaMes}
-          onChange={(e) => handleChange('quantidadeVendidaMes', parseInt(e.target.value || '0', 10))}
-          error={errors.quantidadeVendidaMes}
+          onChange={handleInputChange('quantidadeVendidaMes')}
+          onBlur={() => handleBlur('quantidadeVendidaMes')}
+          error={touched.quantidadeVendidaMes ? errors.quantidadeVendidaMes : undefined}
           placeholder="Ex: 100"
         />
       </div>
@@ -722,11 +772,14 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
       </div>
 
       {/* Actions - sticky on mobile */}
-      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3 sticky bottom-0 bg-white dark:bg-stone-800 pb-4">
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex flex-wrap justify-end gap-3 sticky bottom-0 bg-white dark:bg-stone-800 pb-4">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" loading={loading}>
+        <Button type="button" variant="outline" onClick={limparFormulario}>
+          <X className="w-4 h-4 mr-1" /> Limpar tudo
+        </Button>
+        <Button type="submit" loading={loading} disabled={!formValido}>
           {produto ? 'Atualizar Produto/Serviço' : 'Adicionar Produto/Serviço'}
         </Button>
       </div>
