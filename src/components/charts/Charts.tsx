@@ -61,7 +61,7 @@ const percentFormatterValue: any = (value: any): [string, string] => [formatPct(
 export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
   if (!data.length) {
     return (
-      <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+      <div className="h-64 flex items-center justify-center text-stone-500 dark:text-stone-400">
         Sem dados para exibir
       </div>
     );
@@ -76,17 +76,23 @@ export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: '#78716C', fontSize: 12 }}
-            width={140}
+            tick={{ fill: '#78716C', fontSize: 11 }}
+            width={128}
+            tickFormatter={(value: string) => (value.length > 16 ? `${value.slice(0, 15)}…` : value)}
             tickLine={false}
             axisLine={false}
           />
           <Tooltip
             formatter={moedaFormatter}
-            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            contentStyle={{
+              backgroundColor: 'var(--surface-bg-elevated)',
+              border: '1px solid var(--surface-border)',
+              borderRadius: 12,
+              color: 'var(--foreground)',
+              boxShadow: '0 8px 24px -12px rgb(28 25 23 / 0.25)',
+            }}
             wrapperStyle={{ outline: 'none' }}
           />
-          <Legend />
           <Bar
             dataKey="value"
             name="Total"
@@ -107,7 +113,7 @@ export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
 export function EvolucaoFaturamentoChart({ data }: { data: LineChartData[] }) {
   if (!data.length) {
     return (
-      <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+      <div className="h-64 flex items-center justify-center text-stone-500 dark:text-stone-400">
         Sem dados para exibir
       </div>
     );
@@ -125,7 +131,7 @@ export function EvolucaoFaturamentoChart({ data }: { data: LineChartData[] }) {
           <YAxis tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} tickLine={false} axisLine={false} />
           <Tooltip
             formatter={moedaFormatterWithName}
-            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            contentStyle={{ backgroundColor: 'var(--surface-bg-elevated)', border: '1px solid var(--surface-border)', borderRadius: 12, color: 'var(--foreground)', boxShadow: '0 8px 24px -12px rgb(28 25 23 / 0.25)' }}
             wrapperStyle={{ outline: 'none' }}
           />
           <Legend />
@@ -150,7 +156,7 @@ export function EvolucaoFaturamentoChart({ data }: { data: LineChartData[] }) {
 export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
   if (!data.length) {
     return (
-      <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+      <div className="h-64 flex items-center justify-center text-stone-500 dark:text-stone-400">
         Sem dados para exibir
       </div>
     );
@@ -178,7 +184,7 @@ export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
           </Pie>
           <Tooltip
             formatter={percentFormatterValue}
-            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            contentStyle={{ backgroundColor: 'var(--surface-bg-elevated)', border: '1px solid var(--surface-border)', borderRadius: 12, color: 'var(--foreground)', boxShadow: '0 8px 24px -12px rgb(28 25 23 / 0.25)' }}
             wrapperStyle={{ outline: 'none' }}
           />
           <Legend />
@@ -191,7 +197,7 @@ export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
 export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
   if (!data.length) {
     return (
-      <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+      <div className="h-64 flex items-center justify-center text-stone-500 dark:text-stone-400">
         Sem dados para exibir
       </div>
     );
@@ -213,7 +219,7 @@ export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
           />
           <Tooltip
             formatter={moedaFormatterWithName}
-            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E7E5E4', borderRadius: 8, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            contentStyle={{ backgroundColor: 'var(--surface-bg-elevated)', border: '1px solid var(--surface-border)', borderRadius: 12, color: 'var(--foreground)', boxShadow: '0 8px 24px -12px rgb(28 25 23 / 0.25)' }}
             wrapperStyle={{ outline: 'none' }}
           />
           <Legend />

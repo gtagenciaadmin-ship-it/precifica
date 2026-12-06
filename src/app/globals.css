@@ -156,8 +156,28 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Números financeiros alinhados em tabelas e cartões */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: color-mix(in oklab, var(--brand-primary-500) 28%, transparent);
+}
+
+/* Rolagem mais discreta em listas internas */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(214 211 209) transparent;
+}
+
+.dark * {
+  scrollbar-color: rgb(68 64 60) transparent;
 }
 
 /* Scrollbar */

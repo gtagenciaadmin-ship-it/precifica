@@ -95,7 +95,7 @@ function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
   const iconWarning = createElement('svg', { className: 'w-5 h-5 text-amber-500', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
     createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' })
   );
-  const iconInfo = createElement('svg', { className: 'w-5 h-5 text-blue-500', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+  const iconInfo = createElement('svg', { className: 'w-5 h-5 text-teal-500', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
     createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' })
   );
 
@@ -105,14 +105,14 @@ function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
     success: 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800',
     error: 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800',
     warning: 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800',
-    info: 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800',
+    info: 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800',
   };
 
   const textColors = {
     success: 'text-emerald-800 dark:text-emerald-200',
     error: 'text-red-800 dark:text-red-200',
     warning: 'text-amber-800 dark:text-amber-200',
-    info: 'text-blue-800 dark:text-blue-200',
+    info: 'text-teal-800 dark:text-teal-200',
   };
 
   if (toasts.length === 0) return null;

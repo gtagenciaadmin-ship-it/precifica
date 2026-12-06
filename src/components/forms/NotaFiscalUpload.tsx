@@ -154,7 +154,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'processando': return <Loader2 className="w-5 h-5 animate-spin text-blue-600" />;
+      case 'processando': return <Loader2 className="w-5 h-5 animate-spin text-teal-600" />;
       case 'sucesso': return <CheckCircle className="w-5 h-5 text-emerald-600" />;
       case 'erro': return <AlertTriangle className="w-5 h-5 text-red-600" />;
       default: return <FileText className="w-5 h-5 text-stone-400" />;
@@ -195,8 +195,8 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
             htmlFor="nota-upload"
             className={`block border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition-colors cursor-pointer ${
               dragActive
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                : 'border-stone-300 dark:border-stone-700 active:border-blue-500 active:bg-blue-50/50 dark:active:bg-blue-900/10'
+                ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
+                : 'border-stone-300 dark:border-stone-700 active:border-teal-500 active:bg-teal-50/50 dark:active:bg-teal-900/10'
             }`}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
@@ -214,7 +214,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
               disabled={processando}
             />
             <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
-              dragActive ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+              dragActive ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-600' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
             }`}>
               <Upload className="w-8 h-8" />
             </div>
@@ -225,7 +225,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
               Toque para escolher arquivos ou arraste XML, PDF, JPG, PNG
             </p>
             <span
-              className="mt-4 inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-blue-600 text-white font-medium w-full sm:w-auto"
+              className="mt-4 inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-teal-600 text-white font-medium w-full sm:w-auto"
               aria-hidden="true"
             >
               <Upload className="w-4 h-4 mr-2" />
@@ -254,7 +254,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
           />
           <label
             htmlFor="nota-camera"
-            className="block rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 p-6 text-center cursor-pointer active:border-blue-500 active:bg-blue-50/50 dark:active:bg-blue-900/10"
+            className="block rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 p-6 text-center cursor-pointer active:border-teal-500 active:bg-teal-50/50 dark:active:bg-teal-900/10"
           >
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 flex items-center justify-center">
               <Camera className="w-8 h-8" />
@@ -262,7 +262,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
             <p className="text-base font-medium text-stone-900 dark:text-stone-100 mb-1">Tirar foto da nota</p>
             <p className="text-stone-500 dark:text-stone-400 text-sm mb-4">Abre a câmera do celular direto para fotografar</p>
             <span
-              className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-blue-600 text-white font-medium w-full sm:w-auto"
+              className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-teal-600 text-white font-medium w-full sm:w-auto"
               aria-hidden="true"
             >
               <Camera className="w-4 h-4 mr-2" />
@@ -296,7 +296,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
             {arquivos.map((file, index) => (
               <div key={index} className="flex items-center gap-3 p-3 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
                 <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-stone-100 dark:bg-stone-700 flex items-center justify-center">
-                  {file.type.startsWith('image/') ? <Image className="w-5 h-5 text-stone-600" /> : file.name.endsWith('.xml') ? <FileText className="w-5 h-5 text-blue-600" /> : <FileText className="w-5 h-5 text-red-600" />}
+                  {file.type.startsWith('image/') ? <Image className="w-5 h-5 text-stone-600" /> : file.name.endsWith('.xml') ? <FileText className="w-5 h-5 text-teal-600" /> : <FileText className="w-5 h-5 text-red-600" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-stone-900 dark:text-stone-100 truncate">{file.name}</p>
@@ -345,7 +345,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
                 </div>
                 <div className="flex items-center gap-2">
                   {resultado.nota && (
-                    <Button variant="ghost" size="md" className="text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 min-h-[44px] touch-manipulation">
+                    <Button variant="ghost" size="md" className="text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 min-h-[44px] touch-manipulation">
                       <Eye className="w-4 h-4" />
                     </Button>
                   )}
@@ -375,7 +375,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
           {processando && (
             <div className="space-y-3 pt-4 border-t border-stone-200 dark:border-stone-700">
               <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-stone-400">
-                <Loader2 className="w-4 h-4 animate-spin text-blue-600 flex-shrink-0" />
+                <Loader2 className="w-4 h-4 animate-spin text-teal-600 flex-shrink-0" />
                 <span aria-live="polite" className="flex-1">
                   Processando arquivo {progresso.atual} de {progresso.total}...
                 </span>
@@ -391,7 +391,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: Not
                 aria-valuenow={progresso.total > 0 ? Math.round(((progresso.atual - 1) / progresso.total) * 100) : 0}
               >
                 <div
-                  className="h-full bg-blue-600 transition-all duration-300"
+                  className="h-full bg-teal-600 transition-all duration-300"
                   style={{ width: `${progresso.total > 0 ? ((progresso.atual - 1) / progresso.total) * 100 : 0}%` }}
                 />
               </div>

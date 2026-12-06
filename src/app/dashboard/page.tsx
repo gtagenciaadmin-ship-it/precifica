@@ -110,11 +110,11 @@ export default function DashboardPage() {
     return (
       <Layout>
         <div className="text-center py-16">
-          <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          <AlertCircle className="w-12 h-12 text-stone-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white mb-2">
             Configure sua empresa primeiro
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-stone-600 dark:text-stone-400 mb-6">
             Para ver o dashboard, você precisa cadastrar as informações básicas da empresa.
           </p>
           <a href="/empresa" className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors">
@@ -170,13 +170,13 @@ export default function DashboardPage() {
       label: 'Qtd. Mínima Vendas',
       value: formatarNumero(qtdMinimaVendas),
       icon: Target,
-      color: 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400',
+      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
     },
     {
       label: 'Meta de Lucro',
       value: formatarMoeda(empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100)),
       icon: Target,
-      color: 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400',
+      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
     },
     {
       label: 'Faltando p/ Meta',
@@ -192,13 +192,16 @@ export default function DashboardPage() {
     <Layout>
       <div className="space-y-8">
         {/* Header do Dashboard */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-stone-950 dark:text-stone-50 tracking-tight">
-              Dashboard - {empresa.nome}
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
+              Painel
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-950 dark:text-stone-50 sm:text-3xl">
+              {empresa.nome}
             </h1>
-            <p className="text-stone-600 dark:text-stone-400 mt-1">
-              Visão geral da precificação e saúde financeira do seu negócio
+            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+              Visão geral da precificação e da saúde financeira do negócio
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -221,22 +224,35 @@ export default function DashboardPage() {
 
         {/* KPI Cards - Primary */}
         <section aria-label="Indicadores Principais">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {kpiCards.map((kpi, index) => (
-              <Card key={index} className="border-stone-200 dark:border-stone-700 hover:border-teal-300 dark:hover:border-teal-700 transition-colors">
-                <CardContent className="flex items-center justify-between p-6">
-                  <div>
-                    <p className="text-sm font-medium text-stone-600 dark:text-stone-400">{kpi.label}</p>
-                    <p className="text-3xl font-bold text-stone-950 dark:text-stone-50 mt-1">{kpi.value}</p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-2 capitalize">
-                      {kpi.trend === 'positive' && '● Meta atingida'}
-                      {kpi.trend === 'negative' && '● Atenção necessária'}
-                      {kpi.trend === 'neutral' && '● Próximo da meta'}
+              <Card key={index} className="transition-shadow hover:shadow-[0_8px_24px_-14px_rgba(28,25,23,0.35)]">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] font-medium uppercase leading-snug tracking-wide text-stone-500 dark:text-stone-400 sm:text-[11px]">
+                      {kpi.label}
                     </p>
+                    <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 sm:rounded-xl ${kpi.color}`}>
+                      <kpi.icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+                    </span>
                   </div>
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${kpi.color}`}>
-                    <kpi.icon className="w-6 h-6" />
-                  </div>
+                  <p className="mt-3 text-xl font-semibold tabular-nums tracking-tight text-stone-950 dark:text-stone-50 sm:text-2xl">
+                    {kpi.value}
+                  </p>
+                  <span
+                    className={`mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      kpi.trend === 'positive'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                        : kpi.trend === 'negative'
+                          ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400'
+                          : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
+                    }`}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                    {kpi.trend === 'positive' && 'Na meta'}
+                    {kpi.trend === 'negative' && 'Atenção'}
+                    {kpi.trend === 'neutral' && 'Quase lá'}
+                  </span>
                 </CardContent>
               </Card>
             ))}
@@ -245,17 +261,19 @@ export default function DashboardPage() {
 
         {/* KPI Cards - Secondary */}
         <section aria-label="Indicadores de Meta">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {secondaryKpiCards.map((kpi, index) => (
-              <Card key={index} className="border-stone-200 dark:border-stone-700 hover:border-teal-300 dark:hover:border-teal-700 transition-colors">
-                <CardContent className="flex items-center justify-between p-6">
-                  <div>
-                    <p className="text-sm font-medium text-stone-600 dark:text-stone-400">{kpi.label}</p>
-                    <p className="text-3xl font-bold text-stone-950 dark:text-stone-50 mt-1">{kpi.value}</p>
+              <Card key={index} variant="outlined" className="bg-stone-50/60 dark:bg-stone-900/60">
+                <CardContent className="flex items-center justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-stone-500 dark:text-stone-400">{kpi.label}</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-stone-900 dark:text-stone-50">
+                      {kpi.value}
+                    </p>
                   </div>
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${kpi.color}`}>
-                    <kpi.icon className="w-6 h-6" />
-                  </div>
+                  <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${kpi.color}`}>
+                    <kpi.icon className="h-4 w-4" />
+                  </span>
                 </CardContent>
               </Card>
             ))}

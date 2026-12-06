@@ -32,13 +32,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={clsx(
-              'w-full rounded-lg border bg-white text-stone-950 placeholder:text-stone-400',
-              'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+              'w-full rounded-xl border bg-white text-stone-950 placeholder:text-stone-400',
+              'focus:outline-none focus:ring-2 focus:ring-teal-500/70 focus:border-teal-500',
               'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-50 dark:border-stone-700',
               'transition-colors duration-150',
               error
                 ? 'border-red-500 focus:ring-red-500'
-                : 'border-stone-200 dark:border-stone-700',
+                : 'border-stone-300/80 hover:border-stone-400 dark:border-stone-700 dark:hover:border-stone-600',
               iconLeft ? 'pl-10' : 'px-4',
               iconRight ? 'pr-10' : 'px-4',
               'py-2.5',
@@ -93,12 +93,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           className={clsx(
             'w-full rounded-lg border bg-white text-stone-950 placeholder:text-stone-400 resize-y min-h-[100px]',
-            'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+            'focus:outline-none focus:ring-2 focus:ring-teal-500/70 focus:border-teal-500',
             'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-50 dark:border-stone-700',
             'transition-colors duration-150 px-4 py-2.5',
             error
               ? 'border-red-500 focus:ring-red-500'
-              : 'border-stone-200 dark:border-stone-700',
+              : 'border-stone-300/80 hover:border-stone-400 dark:border-stone-700 dark:hover:border-stone-600',
             className
           )}
           aria-invalid={error ? 'true' : 'false'}

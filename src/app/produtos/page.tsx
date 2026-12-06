@@ -113,7 +113,7 @@ export default function ProdutosPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-stone-950 dark:text-stone-50 flex items-center gap-2">
-              <Box className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+              <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               Produtos e Serviços
             </h1>
             <p className="text-stone-600 dark:text-stone-400 mt-1">
@@ -130,8 +130,8 @@ export default function ProdutosPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                <Box className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+              <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
+                <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
               <div>
                 <p className="text-sm text-stone-600 dark:text-stone-400">Itens Ativos</p>
@@ -142,8 +142,8 @@ export default function ProdutosPage() {
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                <TrendingUp className="w-6 h-6 text-green-600 dark:text-green-400" />
+              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
+                <TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
                 <p className="text-sm text-stone-600 dark:text-stone-400">Faturamento Total</p>
@@ -154,8 +154,8 @@ export default function ProdutosPage() {
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
-                <Calculator className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+                <Calculator className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
                 <p className="text-sm text-stone-600 dark:text-stone-400">Custo Direto Total</p>
@@ -180,8 +180,8 @@ export default function ProdutosPage() {
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                <Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+                <Target className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
                 <p className="text-sm text-stone-600 dark:text-stone-400">Margem Desejada Média</p>
@@ -196,8 +196,8 @@ export default function ProdutosPage() {
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg">
-                <Box className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
+              <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
+                <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
               <div>
                 <p className="text-sm text-stone-600 dark:text-stone-400">Qtd. Total Vendida</p>
@@ -265,7 +265,7 @@ export default function ProdutosPage() {
                     { key: 'precoSugerido', header: 'Preço Sugerido', align: 'right', render: (row) => {
                       const item = getProdutoComCalculos(row);
                       return (
-                        <span className="font-medium text-blue-600 dark:text-blue-400">
+                        <span className="font-medium text-teal-600 dark:text-teal-400">
                           {formatarMoeda(item.precoSugerido)}
                         </span>
                       );
@@ -296,7 +296,7 @@ export default function ProdutosPage() {
                       <div className="flex items-center justify-center gap-2">
                         <button
                           onClick={() => handleOpenModal(row)}
-                          className="p-2 text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                          className="p-2 text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors"
                           aria-label="Editar"
                         >
                           <Edit className="w-4 h-4" />
@@ -373,7 +373,7 @@ export default function ProdutosPage() {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => handleOpenModal(row)}
-                          className="p-2 text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                          className="p-2 text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors"
                           aria-label="Editar"
                         >
                           <Edit className="w-4 h-4" />
@@ -403,7 +403,7 @@ export default function ProdutosPage() {
                       </div>
                       <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
                         <p className="text-stone-500 dark:text-stone-400 text-xs">Preço Sugerido</p>
-                        <p className="font-semibold text-blue-600 dark:text-blue-400">{formatarMoeda(item.precoSugerido)}</p>
+                        <p className="font-semibold text-teal-600 dark:text-teal-400">{formatarMoeda(item.precoSugerido)}</p>
                       </div>
                       <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3">
                         <p className="text-stone-500 dark:text-stone-400 text-xs">Margem Atual</p>
@@ -450,7 +450,7 @@ export default function ProdutosPage() {
                         {hasCanais && (
                           <div>
                             <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-2 flex items-center gap-2">
-                              <Target className="w-4 h-4 text-purple-600" />
+                              <Target className="w-4 h-4 text-amber-600" />
                               Canais de Venda
                             </h4>
                             <div className="space-y-2">
@@ -502,7 +502,7 @@ export default function ProdutosPage() {
                         {hasIngredientes && (
                           <div>
                             <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-2 flex items-center gap-2">
-                              <Calculator className="w-4 h-4 text-orange-600" />
+                              <Calculator className="w-4 h-4 text-amber-600" />
                               Ficha Técnica ({row.ingredientes.length} itens)
                             </h4>
                             <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 text-sm">
@@ -565,7 +565,7 @@ export default function ProdutosPage() {
         </Modal>
 
         {/* Explicação dos cálculos */}
-        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+        <Card className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Calculator className="w-5 h-5" />
@@ -597,7 +597,7 @@ export default function ProdutosPage() {
             </div>
             <div className="mt-4 p-4 bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
               <p className="font-medium text-stone-950 dark:text-stone-50 mb-2">Fórmula do Preço Sugerido:</p>
-              <p className="font-mono text-lg text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded">
+              <p className="font-mono text-lg text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/20 px-3 py-2 rounded">
                 Preço Sugerido = Custo Total ÷ (1 - Margem Desejada %)
               </p>
               <p className="text-sm text-stone-500 dark:text-stone-400 mt-2">

@@ -61,11 +61,11 @@ export default function ConfiguracoesPage() {
     <Layout>
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Settings className="w-6 h-6 text-blue-600" />
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <Settings className="w-6 h-6 text-teal-600" />
             Configurações
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-stone-600 dark:text-stone-400 mt-1">
             Personalize o comportamento do sistema, taxas padrão, tema e gerencie backups
           </p>
         </div>
@@ -91,17 +91,17 @@ export default function ConfiguracoesPage() {
                     className={clsx(
                       'flex flex-col items-center gap-3 p-6 rounded-lg border-2 transition-all',
                       isActive
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/20'
-                        : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                        ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/20'
+                        : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 dark:hover:border-stone-600'
                     )}
                   >
                     <div className={clsx(
                       'w-12 h-12 rounded-lg flex items-center justify-center',
-                      isActive ? 'bg-blue-600' : 'bg-gray-100 dark:bg-gray-800'
+                      isActive ? 'bg-teal-600' : 'bg-stone-100 dark:bg-stone-800'
                     )}>
-                      <Icon className={clsx('w-6 h-6', isActive ? 'text-white' : 'text-gray-600 dark:text-gray-400')} />
+                      <Icon className={clsx('w-6 h-6', isActive ? 'text-white' : 'text-stone-600 dark:text-stone-400')} />
                     </div>
-                    <span className={clsx('font-medium', isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white')}>
+                    <span className={clsx('font-medium', isActive ? 'text-teal-600 dark:text-teal-400' : 'text-stone-900 dark:text-white')}>
                       {tema.label}
                     </span>
                   </button>
@@ -179,13 +179,13 @@ export default function ConfiguracoesPage() {
                   type="checkbox"
                   checked={config.arredondamentoPsicologico}
                   onChange={(e) => atualizar({ arredondamentoPsicologico: e.target.checked })}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-teal-600 border-stone-300 rounded focus:ring-teal-500"
                 />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                <span className="text-sm font-medium text-stone-700 dark:text-stone-300">
                   Arredondamento Psicológico Automático
                 </span>
               </label>
-              <span className="text-sm text-gray-500 dark:text-gray-400">
+              <span className="text-sm text-stone-500 dark:text-stone-400">
                 (Ex: 29,57 → 29,90 | 45,12 → 45,90)
               </span>
             </div>
@@ -203,13 +203,13 @@ export default function ConfiguracoesPage() {
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                   Moeda
                 </label>
-                <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                  <span className="font-mono text-gray-900 dark:text-white">BRL (Real Brasileiro - R$)</span>
+                <div className="px-4 py-3 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
+                  <span className="font-mono text-stone-900 dark:text-white">BRL (Real Brasileiro - R$)</span>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                   Formato: R$ 1.234,56 | Percentual: 12,5%
                 </p>
               </div>
@@ -240,8 +240,8 @@ export default function ConfiguracoesPage() {
               </Button>
             </div>
 
-            <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-              <p className="text-sm text-gray-700 dark:text-gray-300">
+            <div className="p-4 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
+              <p className="text-sm text-stone-700 dark:text-stone-300">
                 <strong>O backup inclui:</strong> Dados da empresa, custos fixos, funcionários, custos variáveis,
                 produtos/serviços e configurações. O arquivo JSON pode ser usado para restaurar os dados
                 em outra instalação ou após reinstalação.
@@ -258,12 +258,12 @@ export default function ConfiguracoesPage() {
           size="md"
         >
           <div className="space-y-4">
-            <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+            <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                 <div>
-                  <p className="font-medium text-yellow-800 dark:text-yellow-300">Atenção</p>
-                  <p className="text-sm text-yellow-700 dark:text-yellow-400 mt-1">
+                  <p className="font-medium text-amber-800 dark:text-amber-300">Atenção</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
                     A importação substituirá TODOS os dados atuais. Faça um backup antes de continuar se quiser preservar os dados atuais.
                   </p>
                 </div>
@@ -271,23 +271,23 @@ export default function ConfiguracoesPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-2">
                 Selecione o arquivo JSON de backup
               </label>
               <input
                 type="file"
                 accept=".json"
                 onChange={handleFileChange}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-stone-300 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-teal-500"
               />
               {importFile && (
-                <p className="mt-2 text-sm text-green-600 dark:text-green-400">
+                <p className="mt-2 text-sm text-emerald-600 dark:text-emerald-400">
                   Selecionado: {importFile.name} ({formatarNumero(importFile.size)} bytes)
                 </p>
               )}
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
               <Button variant="ghost" onClick={() => { setShowImportModal(false); setImportFile(null); }}>
                 Cancelar
               </Button>
@@ -335,27 +335,27 @@ export default function ConfiguracoesPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-gray-500 dark:text-gray-400">Versão</p>
-                <p className="font-medium text-gray-900 dark:text-white">1.0.0</p>
+              <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
+                <p className="text-stone-500 dark:text-stone-400">Versão</p>
+                <p className="font-medium text-stone-900 dark:text-white">1.0.0</p>
               </div>
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-gray-500 dark:text-gray-400">Tecnologia</p>
-                <p className="font-medium text-gray-900 dark:text-white">Next.js 16 + React 19 + TypeScript</p>
+              <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
+                <p className="text-stone-500 dark:text-stone-400">Tecnologia</p>
+                <p className="font-medium text-stone-900 dark:text-white">Next.js 16 + React 19 + TypeScript</p>
               </div>
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-gray-500 dark:text-gray-400">Armazenamento</p>
-                <p className="font-medium text-gray-900 dark:text-white">localStorage (navegador)</p>
+              <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
+                <p className="text-stone-500 dark:text-stone-400">Armazenamento</p>
+                <p className="font-medium text-stone-900 dark:text-white">localStorage (navegador)</p>
               </div>
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-gray-500 dark:text-gray-400">Idioma</p>
-                <p className="font-medium text-gray-900 dark:text-white">Português (Brasil)</p>
+              <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
+                <p className="text-stone-500 dark:text-stone-400">Idioma</p>
+                <p className="font-medium text-stone-900 dark:text-white">Português (Brasil)</p>
               </div>
             </div>
 
-            <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-              <h4 className="font-medium text-blue-800 dark:text-blue-300 mb-2">Sobre o Precifica</h4>
-              <p className="text-sm text-blue-700 dark:text-blue-400">
+            <div className="mt-6 p-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-lg">
+              <h4 className="font-medium text-teal-800 dark:text-teal-300 mb-2">Sobre o Precifica</h4>
+              <p className="text-sm text-teal-700 dark:text-teal-400">
                 Sistema de precificação completo para pequenas empresas brasileiras.
                 Calcula custos fixos, variáveis, folha de pagamento, ponto de equilíbrio e preços sugeridos.
                 Todos os dados ficam salvos localmente no seu navegador (localStorage).

@@ -77,6 +77,8 @@ export function Header() {
                   : 'text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100'
               )}
               aria-pressed={tema === value}
+              aria-label={`Tema ${label.toLowerCase()}`}
+              title={`Tema ${label.toLowerCase()}`}
             >
               <Icon className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">{label}</span>

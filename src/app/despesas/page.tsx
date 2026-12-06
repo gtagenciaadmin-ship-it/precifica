@@ -65,12 +65,15 @@ export default function DespesasPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-stone-950 dark:text-stone-50 flex items-center gap-2">
-              <CreditCard className="w-6 h-6 text-amber-600" />
-              Despesas & Notas Fiscais
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+              Finanças
+            </p>
+            <h1 className="mt-1 flex items-start gap-2 text-2xl font-semibold tracking-tight text-stone-950 dark:text-stone-50">
+              <CreditCard className="mt-1 h-5 w-5 flex-shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <span>Despesas &amp; Notas</span>
             </h1>
-            <p className="text-stone-600 dark:text-stone-400 mt-1">
-              Importe XML/PDF, compare preços e controle gastos por período
+            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+              Importe notas em XML, PDF ou foto, compare preços e acompanhe os gastos por período
             </p>
           </div>
           <Button onClick={() => setShowUploadModal(true)} className="w-full sm:w-auto">
@@ -135,66 +138,30 @@ export default function DespesasPage() {
           {tabAtiva === 'resumo' && (
             <div className="space-y-6">
               {/* KPIs */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
-                      <DollarSign className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-stone-600 dark:text-stone-400">Total Gasto no Período</p>
-                      <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{formatarMoeda(resumo.totalGasto)}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                      <Package className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-stone-600 dark:text-stone-400">Total de Itens</p>
-                      <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{resumo.totalItens}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
-                      <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-stone-600 dark:text-stone-400">Alertas de Preço</p>
-                      <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{alertasNaoResolvidos}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                      <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-stone-600 dark:text-stone-400">Notas no Período</p>
-                      <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{notasFiltradas.length}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                      <Truck className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-stone-600 dark:text-stone-400">Fornecedores Únicos</p>
-                      <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{resumo.gastosPorFornecedor.length}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+                {[
+                  { label: 'Total gasto no período', value: formatarMoeda(resumo.totalGasto), icon: DollarSign, color: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' },
+                  { label: 'Total de itens', value: String(resumo.totalItens), icon: Package, color: 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400' },
+                  { label: 'Alertas de preço', value: String(alertasNaoResolvidos), icon: AlertTriangle, color: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400' },
+                  { label: 'Notas no período', value: String(notasFiltradas.length), icon: CheckCircle, color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' },
+                  { label: 'Fornecedores únicos', value: String(resumo.gastosPorFornecedor.length), icon: Truck, color: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300' },
+                ].map((kpi) => (
+                  <Card key={kpi.label} className={kpi.label === 'Fornecedores únicos' ? 'col-span-2 lg:col-span-1' : undefined}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[11px] font-medium uppercase leading-snug tracking-wide text-stone-500 dark:text-stone-400">
+                          {kpi.label}
+                        </p>
+                        <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${kpi.color}`}>
+                          <kpi.icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                      <p className="mt-2 text-xl font-semibold tabular-nums tracking-tight text-stone-950 dark:text-stone-50">
+                        {kpi.value}
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
 
               {/* Gastos por Categoria */}

@@ -147,7 +147,7 @@ export function EmpresaForm({ empresa, onSave, loading }: EmpresaFormProps) {
         />
       </div>
 
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3">
         <Button type="button" variant="secondary" onClick={() => setFormData({})}>
           Limpar
         </Button>

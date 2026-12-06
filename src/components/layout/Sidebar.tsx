@@ -55,7 +55,7 @@ export function Sidebar() {
           onClick={close}
           className="flex items-center gap-2 w-full min-h-[44px] touch-manipulation"
         >
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center">
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -73,23 +73,26 @@ export function Sidebar() {
               href={item.href}
               onClick={close}
               className={clsx(
-                'flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors w-full text-left min-h-[44px] touch-manipulation',
+                'group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors w-full text-left min-h-[44px] touch-manipulation',
                 isActive
-                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                  : 'text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800'
+                  ? 'bg-teal-50 text-teal-800 dark:bg-teal-500/10 dark:text-teal-300'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-900 dark:hover:text-stone-100'
               )}
               aria-current={isActive ? 'page' : undefined}
             >
-              <item.icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-              {item.name}
+              {isActive && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-teal-600 dark:bg-teal-400" aria-hidden="true" />
+              )}
+              <item.icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+              <span className="truncate">{item.name}</span>
             </Link>
           );
         })}
       </nav>
 
       <div className="p-4 border-t border-stone-200 dark:border-stone-800">
-        <p className="text-xs text-center text-stone-500 dark:text-stone-400">
-          v1.0.0 — Precificação para pequenas empresas
+        <p className="text-[11px] text-center text-stone-400 dark:text-stone-500">
+          Precifica v1.0 — precificação para pequenas empresas
         </p>
       </div>
       </aside>

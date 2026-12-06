@@ -357,13 +357,13 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
             {custosAtivos.map((cv) => (
               <label
                 key={cv.id}
-                className="flex items-center gap-2 p-3 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 hover:border-blue-300 dark:hover:border-blue-600 transition-colors cursor-pointer"
+                className="flex items-center gap-2 p-3 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 hover:border-teal-300 dark:hover:border-teal-600 transition-colors cursor-pointer"
               >
                 <input
                   type="checkbox"
                   checked={formData.custosVariaveisIds.includes(cv.id)}
                   onChange={(e) => handleCustoVariavelChange(cv.id, e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-stone-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-teal-600 border-stone-300 rounded focus:ring-teal-500"
                 />
                 <div className="flex-1 min-w-0">
                   <span className="text-sm font-medium text-stone-900 dark:text-stone-100 truncate block">
@@ -392,7 +392,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           id="ativo"
           checked={formData.ativo}
           onChange={(e) => handleChange('ativo', e.target.checked)}
-          className="w-4 h-4 text-blue-600 border-stone-300 rounded focus:ring-blue-500"
+          className="w-4 h-4 text-teal-600 border-stone-300 rounded focus:ring-teal-500"
         />
         <label htmlFor="ativo" className="text-sm font-medium text-stone-700 dark:text-stone-300 cursor-pointer">
           Produto/Serviço ativo
@@ -786,7 +786,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
             onClick={() => setActiveSection(tab.id as typeof activeSection)}
             className={`flex-shrink-0 py-3 px-4 text-sm font-medium text-center transition-colors border-b-2 whitespace-nowrap touch-manipulation min-h-[44px] ${
               activeSection === tab.id
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
                 : 'border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200'
             }`}
           >

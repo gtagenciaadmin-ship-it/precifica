@@ -68,11 +68,11 @@ export default function FolhaPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <Users className="w-6 h-6 text-blue-600" />
+            <h1 className="text-2xl font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <Users className="w-6 h-6 text-teal-600" />
               Folha de Pagamento
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
+            <p className="text-stone-600 dark:text-stone-400 mt-1">
               Cadastre seus funcionários e veja o custo real de cada um (incluindo encargos e benefícios)
             </p>
           </div>
@@ -86,48 +86,48 @@ export default function FolhaPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+              <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
+                <Users className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Funcionários Ativos</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{funcionariosAtivos.length}</p>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Funcionários Ativos</p>
+                <p className="text-2xl font-bold text-stone-900 dark:text-white">{funcionariosAtivos.length}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                <Calculator className="w-6 h-6 text-green-600 dark:text-green-400" />
+              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
+                <Calculator className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Total da Folha (com encargos)</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatarMoeda(total)}</p>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Total da Folha (com encargos)</p>
+                <p className="text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(total)}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                <CreditCard className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+                <CreditCard className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Encargos Padrão</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatarPercentual(config.encargosTrabalhistasPadrao)}</p>
+                <p className="text-sm text-stone-600 dark:text-stone-400">Encargos Padrão</p>
+                <p className="text-2xl font-bold text-stone-900 dark:text-white">{formatarPercentual(config.encargosTrabalhistasPadrao)}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
-                <CreditCard className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+                <CreditCard className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Média por Funcionário</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                <p className="text-sm text-stone-600 dark:text-stone-400">Média por Funcionário</p>
+                <p className="text-2xl font-bold text-stone-900 dark:text-white">
                   {funcionariosAtivos.length > 0 ? formatarMoeda(total / funcionariosAtivos.length) : '—'}
                 </p>
               </div>
@@ -140,11 +140,11 @@ export default function FolhaPage() {
           <CardContent>
             {funcionarios.length === 0 ? (
               <div className="text-center py-12">
-                <Users className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">
+                <Users className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-stone-900 dark:text-white mb-1">
                   Nenhum funcionário cadastrado
                 </h3>
-                <p className="text-gray-500 dark:text-gray-400 mb-4">
+                <p className="text-stone-500 dark:text-stone-400 mb-4">
                   Adicione seus funcionários para calcular o custo real da folha incluindo encargos, benefícios e provisões.
                 </p>
                 <Button onClick={() => handleOpenModal()}>
@@ -174,14 +174,14 @@ export default function FolhaPage() {
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => handleOpenModal(row)}
-                        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                        className="p-2 text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors"
                         aria-label="Editar"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(row.id)}
-                        className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                        className="p-2 text-stone-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                         aria-label="Excluir"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -215,7 +215,7 @@ export default function FolhaPage() {
           title="Excluir Funcionário"
           size="sm"
         >
-          <p className="text-gray-600 dark:text-gray-300 mb-6">
+          <p className="text-stone-600 dark:text-stone-300 mb-6">
             Tem certeza que deseja excluir este funcionário? Esta ação não pode ser desfeita.
           </p>
           <div className="flex justify-end gap-3">
@@ -225,7 +225,7 @@ export default function FolhaPage() {
         </Modal>
 
         {/* Detalhamento de encargos */}
-        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+        <Card className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Calculator className="w-5 h-5" />
@@ -234,21 +234,21 @@ export default function FolhaPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">Salário Bruto</p>
-                <p className="text-gray-600 dark:text-gray-400">Base para cálculo de todos os encargos</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white">Salário Bruto</p>
+                <p className="text-stone-600 dark:text-stone-400">Base para cálculo de todos os encargos</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">Encargos Trabalhistas</p>
-                <p className="text-gray-600 dark:text-gray-400">INSS Patronal + FGTS + Outros ({formatarPercentual(config.encargosTrabalhistasPadrao)}%)</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white">Encargos Trabalhistas</p>
+                <p className="text-stone-600 dark:text-stone-400">INSS Patronal + FGTS + Outros ({formatarPercentual(config.encargosTrabalhistasPadrao)}%)</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">Benefícios</p>
-                <p className="text-gray-600 dark:text-gray-400">Vale-transporte, Vale-alimentação, Plano de saúde, etc.</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white">Benefícios</p>
+                <p className="text-stone-600 dark:text-stone-400">Vale-transporte, Vale-alimentação, Plano de saúde, etc.</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white">Provisões</p>
-                <p className="text-gray-600 dark:text-gray-400">13º salário (1/12) + Férias + 1/3 (1.33/12)</p>
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white">Provisões</p>
+                <p className="text-stone-600 dark:text-stone-400">13º salário (1/12) + Férias + 1/3 (1.33/12)</p>
               </div>
             </div>
           </CardContent>

@@ -124,15 +124,15 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
             id="ativo"
             checked={formData.ativo}
             onChange={(e) => handleChange('ativo', e.target.checked)}
-            className="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
+            className="w-4 h-4 text-teal-600 border-stone-300 rounded focus:ring-teal-500"
           />
-          <label htmlFor="ativo" className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+          <label htmlFor="ativo" className="text-sm font-medium text-stone-700 dark:text-stone-300 cursor-pointer">
             Custo ativo
           </label>
         </div>
       </div>
 
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3">
         <Button type="button" variant="secondary" onClick={() => setFormData({ nome: '', valor: 0, categoria: 'aluguel', dataVencimento: 1, ativo: true })}>
           Limpar
         </Button>

@@ -66,11 +66,11 @@ export default function SimuladorPage() {
     <Layout>
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Calculator className="w-6 h-6 text-blue-600" />
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <Calculator className="w-6 h-6 text-teal-600" />
             Simulador de Preço
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-stone-600 dark:text-stone-400 mt-1">
             Simule rapidamente o lucro e a margem de qualquer produto ou serviço informando preço, custos e taxas
           </p>
         </div>
@@ -116,9 +116,9 @@ export default function SimuladorPage() {
                 />
               </div>
 
-              <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                <h4 className="font-medium text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                  <Info className="w-4 h-4 text-blue-600" />
+              <div className="border-t border-stone-200 dark:border-stone-700 pt-6">
+                <h4 className="font-medium text-stone-900 dark:text-white mb-4 flex items-center gap-2">
+                  <Info className="w-4 h-4 text-teal-600" />
                   Taxas e Impostos (% sobre preço de venda)
                 </h4>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -185,7 +185,7 @@ export default function SimuladorPage() {
                 helperText="Embalagem, frete fixo, etc. (valor fixo por venda)"
               />
 
-              <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex flex-wrap gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
                 <Button variant="secondary" onClick={usarPadroes}>
                   Usar Taxas Padrão
                 </Button>
@@ -219,89 +219,89 @@ export default function SimuladorPage() {
                       'p-4 rounded-lg',
                       resultado.estaNoPrejuizo
                         ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-                        : 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                        : 'bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800'
                     )}>
                       <div className="flex items-center gap-2 mb-2">
                         {resultado.estaNoPrejuizo ? (
                           <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                         ) : (
-                          <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
+                          <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                         )}
                         <span className="font-medium">
                           {resultado.estaNoPrejuizo ? 'PREJUÍZO' : 'LUCRATIVO'}
                         </span>
                       </div>
                       <p className="text-3xl font-bold">
-                        {resultado.estaNoPrejuizo ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}
+                        {resultado.estaNoPrejuizo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}
                         {formatarMoeda(resultado.lucroPorVenda)}
                       </p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">Lucro por Venda</p>
+                      <p className="text-sm text-stone-600 dark:text-stone-400">Lucro por Venda</p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Margem de Lucro</p>
-                      <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+                    <div className="p-4 rounded-lg bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800">
+                      <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Margem de Lucro</p>
+                      <p className="text-3xl font-bold text-teal-600 dark:text-teal-400">
                         {formatarPercentual(resultado.margemLucro)}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800">
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Receita Líquida</p>
-                      <p className="text-3xl font-bold text-purple-600 dark:text-purple-400">
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                      <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Receita Líquida</p>
+                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
                         {formatarMoeda(resultado.receitaLiquida)}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Preço Mínimo (30% margem)</p>
-                      <p className="text-3xl font-bold text-orange-600 dark:text-orange-400">
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                      <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Preço Mínimo (30% margem)</p>
+                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
                         {formatarMoeda(resultado.precoMinimo)}
                       </p>
                     </div>
                   </div>
 
                   {/* Detalhamento */}
-                  <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                    <h4 className="font-medium text-gray-900 dark:text-white mb-4">Detalhamento da Venda</h4>
+                  <div className="border-t border-stone-200 dark:border-stone-700 pt-6">
+                    <h4 className="font-medium text-stone-900 dark:text-white mb-4">Detalhamento da Venda</h4>
                     <div className="space-y-3">
-                      <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800">
-                        <span className="text-gray-600 dark:text-gray-400">Preço de Venda</span>
-                        <span className="font-medium text-gray-900 dark:text-white">{formatarMoeda(input.precoVenda)}</span>
+                      <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800">
+                        <span className="text-stone-600 dark:text-stone-400">Preço de Venda</span>
+                        <span className="font-medium text-stone-900 dark:text-white">{formatarMoeda(input.precoVenda)}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800">
-                        <span className="text-gray-600 dark:text-gray-400">(-) Custo do Produto</span>
-                        <span className="font-medium text-gray-900 dark:text-white">{formatarMoeda(input.custoProduto)}</span>
+                      <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800">
+                        <span className="text-stone-600 dark:text-stone-400">(-) Custo do Produto</span>
+                        <span className="font-medium text-stone-900 dark:text-white">{formatarMoeda(input.custoProduto)}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800 text-red-600 dark:text-red-400">
-                        <span className="text-gray-600 dark:text-gray-400">(-) Taxa Cartão ({formatarPercentual(input.taxaCartao)})</span>
+                      <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800 text-red-600 dark:text-red-400">
+                        <span className="text-stone-600 dark:text-stone-400">(-) Taxa Cartão ({formatarPercentual(input.taxaCartao)})</span>
                         <span className="font-medium">{formatarMoeda(input.precoVenda * input.taxaCartao / 100)}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800 text-red-600 dark:text-red-400">
-                        <span className="text-gray-600 dark:text-gray-400">(-) Taxa Pix ({formatarPercentual(input.taxaPix)})</span>
+                      <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800 text-red-600 dark:text-red-400">
+                        <span className="text-stone-600 dark:text-stone-400">(-) Taxa Pix ({formatarPercentual(input.taxaPix)})</span>
                         <span className="font-medium">{formatarMoeda(input.precoVenda * input.taxaPix / 100)}</span>
                       </div>
                       {input.taxaDelivery > 0 && (
-                        <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800 text-red-600 dark:text-red-400">
-                          <span className="text-gray-600 dark:text-gray-400">(-) Taxa Delivery ({formatarPercentual(input.taxaDelivery)})</span>
+                        <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800 text-red-600 dark:text-red-400">
+                          <span className="text-stone-600 dark:text-stone-400">(-) Taxa Delivery ({formatarPercentual(input.taxaDelivery)})</span>
                           <span className="font-medium">{formatarMoeda(input.precoVenda * input.taxaDelivery / 100)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800 text-red-600 dark:text-red-400">
-                        <span className="text-gray-600 dark:text-gray-400">(-) Impostos ({formatarPercentual(input.impostos)})</span>
+                      <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800 text-red-600 dark:text-red-400">
+                        <span className="text-stone-600 dark:text-stone-400">(-) Impostos ({formatarPercentual(input.impostos)})</span>
                         <span className="font-medium">{formatarMoeda(input.precoVenda * input.impostos / 100)}</span>
                       </div>
                       {input.outrosCustos > 0 && (
-                        <div className="flex justify-between py-2 border-b border-gray-100 dark:border-gray-800 text-red-600 dark:text-red-400">
-                          <span className="text-gray-600 dark:text-gray-400">(-) Outros Custos Fixos</span>
+                        <div className="flex justify-between py-2 border-b border-stone-100 dark:border-stone-800 text-red-600 dark:text-red-400">
+                          <span className="text-stone-600 dark:text-stone-400">(-) Outros Custos Fixos</span>
                           <span className="font-medium">{formatarMoeda(input.outrosCustos)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between py-2 text-green-600 dark:text-green-400 font-bold">
+                      <div className="flex justify-between py-2 text-emerald-600 dark:text-emerald-400 font-bold">
                         <span>Receita Líquida</span>
                         <span>{formatarMoeda(resultado.receitaLiquida)}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-t-2 border-gray-200 dark:border-gray-700">
-                        <span className="text-gray-600 dark:text-gray-400">(-) Custo do Produto</span>
+                      <div className="flex justify-between py-2 border-t-2 border-stone-200 dark:border-stone-700">
+                        <span className="text-stone-600 dark:text-stone-400">(-) Custo do Produto</span>
                         <span>{formatarMoeda(input.custoProduto)}</span>
                       </div>
                       <div className="flex justify-between py-2 font-bold" style={{ color: resultado.lucroPorVenda >= 0 ? '#16a34a' : '#dc2626' }}>
@@ -328,12 +328,12 @@ export default function SimuladorPage() {
                   )}
 
                   {resultado.margemLucro < 30 && !resultado.estaNoPrejuizo && (
-                    <div className="p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
                       <div className="flex items-start gap-3">
-                        <Target className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />
+                        <Target className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                         <div>
-                          <p className="font-medium text-yellow-800 dark:text-yellow-300">Margem abaixo da meta (30%)</p>
-                          <p className="text-sm text-yellow-700 dark:text-yellow-400 mt-1">
+                          <p className="font-medium text-amber-800 dark:text-amber-300">Margem abaixo da meta (30%)</p>
+                          <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
                             A margem atual é de <strong>{formatarPercentual(resultado.margemLucro)}</strong>.
                             Para atingir 30%, o preço mínimo seria <strong>{formatarMoeda(resultado.precoMinimo)}</strong>.
                           </p>
@@ -344,11 +344,11 @@ export default function SimuladorPage() {
                 </div>
               ) : (
                 <div className="text-center py-12">
-                  <Calculator className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">
+                  <Calculator className="w-16 h-16 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-stone-900 dark:text-white mb-1">
                     Preencha os dados ao lado
                   </h3>
-                  <p className="text-gray-500 dark:text-gray-400">
+                  <p className="text-stone-500 dark:text-stone-400">
                     O resultado será calculado automaticamente conforme você digita.
                   </p>
                 </div>
@@ -358,7 +358,7 @@ export default function SimuladorPage() {
         </div>
 
         {/* Dicas */}
-        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+        <Card className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Info className="w-5 h-5" />
@@ -367,33 +367,33 @@ export default function SimuladorPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white flex items-center gap-2">
-                  <Target className="w-4 h-4 text-blue-600" />
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white flex items-center gap-2">
+                  <Target className="w-4 h-4 text-teal-600" />
                   Margem Mínima
                 </p>
-                <p className="text-gray-600 dark:text-gray-400 mt-1">Mantenha pelo menos 30% de margem para cobrir imprevistos e investimentos.</p>
+                <p className="text-stone-600 dark:text-stone-400 mt-1">Mantenha pelo menos 30% de margem para cobrir imprevistos e investimentos.</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-green-600" />
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white flex items-center gap-2">
+                  <Calculator className="w-4 h-4 text-emerald-600" />
                   Custos Ocultos
                 </p>
-                <p className="text-gray-600 dark:text-gray-400 mt-1">Não esqueça: embalagem, frete, comissão de vendedor, taxa de marketplace, impostos.</p>
+                <p className="text-stone-600 dark:text-stone-400 mt-1">Não esqueça: embalagem, frete, comissão de vendedor, taxa de marketplace, impostos.</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-purple-600" />
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-amber-600" />
                   Revisão Periódica
                 </p>
-                <p className="text-gray-600 dark:text-gray-400 mt-1">Revise preços mensalmente. Custos de insumos e taxas mudam frequentemente.</p>
+                <p className="text-stone-600 dark:text-stone-400 mt-1">Revise preços mensalmente. Custos de insumos e taxas mudam frequentemente.</p>
               </div>
-              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <p className="font-medium text-gray-900 dark:text-white flex items-center gap-2">
-                  <Info className="w-4 h-4 text-orange-600" />
+              <div className="p-3 bg-white dark:bg-stone-800 rounded-lg">
+                <p className="font-medium text-stone-900 dark:text-white flex items-center gap-2">
+                  <Info className="w-4 h-4 text-amber-600" />
                   Arredondamento
                 </p>
-                <p className="text-gray-600 dark:text-gray-400 mt-1">Use preços psicológicos: R$ 29,90 em vez de R$ 30,00; R$ 49,90 em vez de R$ 50,00.</p>
+                <p className="text-stone-600 dark:text-stone-400 mt-1">Use preços psicológicos: R$ 29,90 em vez de R$ 30,00; R$ 49,90 em vez de R$ 50,00.</p>
               </div>
             </div>
           </CardContent>
