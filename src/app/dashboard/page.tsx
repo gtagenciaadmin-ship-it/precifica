@@ -241,7 +241,7 @@ export default function DashboardPage() {
                       <kpi.icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                     </span>
                   </div>
-                  <p className="mt-3 text-xl font-semibold tabular-nums tracking-tight text-stone-950 dark:text-stone-50 sm:text-2xl">
+                  <p className="mt-2 break-words text-lg font-semibold tabular-nums leading-tight tracking-tight text-stone-950 dark:text-stone-50 sm:mt-3 sm:text-2xl">
                     {kpi.value}
                   </p>
                   <span
@@ -271,8 +271,8 @@ export default function DashboardPage() {
               <Card key={index} variant="outlined" className="bg-stone-50/60 dark:bg-stone-900/60">
                 <CardContent className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-stone-500 dark:text-stone-400">{kpi.label}</p>
-                    <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-stone-900 dark:text-stone-50">
+                    <p className="text-[11px] font-medium leading-snug text-stone-500 dark:text-stone-400 sm:truncate sm:text-xs">{kpi.label}</p>
+                    <p className="mt-1 break-words text-base font-semibold tabular-nums leading-tight tracking-tight text-stone-900 dark:text-stone-50 sm:text-lg">
                       {kpi.value}
                     </p>
                   </div>
