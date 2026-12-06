@@ -125,10 +125,12 @@ Regras:
 
     let response: Response | null = null;
     let ultimoErro = '';
+    const diagnostico: string[] = [];
     for (let indice = 0; indice < MODELOS.length; indice++) {
       const modelo = MODELOS[indice];
       // O primeiro modelo tem mais tempo; os fallbacks servem para falhar rápido (404).
       const limiteMs = indice === 0 ? 42000 : 12000;
+      const inicio = Date.now();
       try {
         response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64, true, limiteMs);
       } catch (erro) {
@@ -136,11 +138,13 @@ Regras:
           ? `Tempo esgotado ao consultar o Google (${Math.round(limiteMs / 1000)}s).`
           : `Falha de conexão com o Google: ${erro instanceof Error ? erro.message : String(erro)}`;
         console.error(`Falha ao chamar ${modelo}:`, ultimoErro);
+        diagnostico.push(`${modelo}: ${Date.now() - inicio}ms ${ultimoErro.slice(0, 160)}`);
         continue;
       }
       if (response.ok) break;
       ultimoErro = await response.text();
       console.error(`Erro Gemini API (${modelo}):`, ultimoErro);
+      diagnostico.push(`${modelo}: ${response.status} ${Date.now() - inicio}ms ${ultimoErro.slice(0, 160)}`);
       // Alguns modelos recusam thinkingBudget: tenta de novo com o padrão
       if (response.status === 400 && ultimoErro.includes('thinking')) {
         response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64, false);
@@ -160,7 +164,7 @@ Regras:
             : ultimoErro.startsWith('Tempo esgotado')
               ? 'A leitura da nota demorou mais que o limite de tempo. Tente novamente ou envie uma foto mais leve.'
               : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
-          details: ultimoErro.slice(0, 500),
+          details: `${ultimoErro.slice(0, 300)} | tentativas: ${diagnostico.join(' || ')}`.slice(0, 1200),
         },
         { status: 502 }
       );
