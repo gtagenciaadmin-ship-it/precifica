@@ -4,12 +4,15 @@ export const maxDuration = 60;
 
 // Modelos ativos do Gemini. O Google aposentou o gemini-1.5-flash e o
 // gemini-2.0-flash, por isso tentamos uma lista em ordem de preferência.
+// Modelos ativos do Gemini. Testado em produção: os modelos 3.7/3.8-flash
+// demoram mais de 20s (ou travam) e os 3.5/3.6-flash alternam com erro 503.
+// O gemini-3.1-flash-lite responde em ~0,5s e lê imagens com boa precisão.
 const MODELOS = Array.from(new Set([
-  'gemini-3.8-flash',
   process.env.GOOGLE_AI_MODEL,
-  'gemini-2.5-flash',
-  'gemini-flash-latest',
-  'gemini-3-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
 ].filter(Boolean) as string[]));
 
 async function chamarGemini(modelo: string, apiKey: string, prompt: string, mimeType: string, base64: string, desligarRaciocinio = true, timeoutMs = 45000) {
@@ -129,7 +132,7 @@ Regras:
     for (let indice = 0; indice < MODELOS.length; indice++) {
       const modelo = MODELOS[indice];
       // O primeiro modelo tem mais tempo; os fallbacks servem para falhar rápido (404).
-      const limiteMs = indice === 0 ? 42000 : 12000;
+      const limiteMs = indice === 0 ? 30000 : 15000;
       const inicio = Date.now();
       try {
         response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64, true, limiteMs);
@@ -151,8 +154,8 @@ Regras:
         if (response.ok) break;
         ultimoErro = await response.text();
       }
-      // 404 = modelo inexistente/descontinuado: tenta o próximo
-      if (response.status !== 404) break;
+      // 404 = modelo descontinuado; 503 = Google sobrecarregado: tenta o próximo
+      if (response.status !== 404 && response.status !== 503) break;
     }
 
     if (!response || !response.ok) {
@@ -163,6 +166,8 @@ Regras:
             ? 'O modelo de IA configurado não está mais disponível no Google. Defina GOOGLE_AI_MODEL com um modelo ativo (ex.: gemini-3.8-flash).'
             : ultimoErro.startsWith('Tempo esgotado')
               ? 'A leitura da nota demorou mais que o limite de tempo. Tente novamente ou envie uma foto mais leve.'
+              : ultimoErro.includes('high demand')
+              ? 'Os servidores da IA do Google estão sobrecarregados agora. Tente novamente em alguns minutos.'
               : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
           details: `${ultimoErro.slice(0, 300)} | tentativas: ${diagnostico.join(' || ')}`.slice(0, 1200),
         },
