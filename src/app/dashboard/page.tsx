@@ -26,6 +26,11 @@ import {
 } from '@/lib/calculos';
 import { AlertCircle, TrendingUp, TrendingDown, Target, ArrowUpRight, ArrowDownRight, AlertTriangle, CheckCircle } from 'lucide-react';
 
+function formatarRotulo(nome: string): string {
+  const texto = nome.replace(/_/g, ' ').trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export default function DashboardPage() {
   const { empresa, loading: loadingEmpresa } = useEmpresa();
   const { custos: custosFixos, loading: loadingCustosFixos } = useCustosFixos();
@@ -287,7 +292,7 @@ export default function DashboardPage() {
               <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Custos por Categoria</CardTitle>
             </CardHeader>
             <CardContent>
-              <CustosPorCategoriaChart data={custosPorCategoria.map(c => ({ name: c.categoria, value: c.total }))} />
+              <CustosPorCategoriaChart data={custosPorCategoria.map(c => ({ name: formatarRotulo(c.categoria), value: c.total }))} />
             </CardContent>
           </Card>
 
@@ -296,7 +301,7 @@ export default function DashboardPage() {
               <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Distribuição dos Custos</CardTitle>
             </CardHeader>
             <CardContent>
-              <DistribuicaoCustosChart data={custosPorCategoria.map(c => ({ name: c.categoria, value: c.total }))} />
+              <DistribuicaoCustosChart data={custosPorCategoria.map(c => ({ name: formatarRotulo(c.categoria), value: c.total }))} />
             </CardContent>
           </Card>
         </section>

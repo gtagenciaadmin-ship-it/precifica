@@ -47,6 +47,23 @@ const TOOLTIP_STYLE = {
 };
 
 const formatMoeda = (value: number | string | undefined): string => formatarMoeda(typeof value === 'number' ? value : 0);
+
+// Rótulo compacto para eixos: "R$ 22 mil" em vez de "R$ 22.000,00" (não corta o texto).
+const formatEixoMoeda = (value: number | string | undefined): string => {
+  const numero = typeof value === 'number' ? value : Number(value) || 0;
+  const abs = Math.abs(numero);
+  if (abs >= 1000) {
+    const mil = numero / 1000;
+    return `R$ ${mil.toLocaleString('pt-BR', { maximumFractionDigits: mil >= 100 ? 0 : 1 })} mil`;
+  }
+  return `R$ ${numero.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+};
+
+// Nomes de categoria vêm como "agua_luz_internet_telefone": deixamos legíveis.
+const formatarNome = (nome: string): string => {
+  const texto = nome.replace(/_/g, ' ').trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 const formatPct = (value: number | string | undefined): string => formatarPercentual(typeof value === 'number' ? value : 0);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,13 +89,13 @@ export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} />
-          <XAxis type="number" tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} axisLine={false} tickLine={false} />
+          <XAxis type="number" tickFormatter={formatEixoMoeda} tick={{ fill: '#78716C', fontSize: 12 }} axisLine={false} tickLine={false} />
           <YAxis
             type="category"
             dataKey="name"
             tick={{ fill: '#78716C', fontSize: 11 }}
-            width={128}
-            tickFormatter={(value: string) => (value.length > 16 ? `${value.slice(0, 15)}…` : value)}
+            width={150}
+            tickFormatter={(value: string) => (value.length > 20 ? `${value.slice(0, 19)}…` : value)}
             tickLine={false}
             axisLine={false}
           />
@@ -128,7 +145,7 @@ export function EvolucaoFaturamentoChart({ data }: { data: LineChartData[] }) {
         <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} horizontal />
           <XAxis dataKey="name" tick={{ fill: '#78716C', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#E7E5E4' }} />
-          <YAxis tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} tickLine={false} axisLine={false} />
+          <YAxis tickFormatter={formatEixoMoeda} tick={{ fill: '#78716C', fontSize: 12 }} tickLine={false} axisLine={false} width={78} />
           <Tooltip
             formatter={moedaFormatterWithName}
             contentStyle={{ backgroundColor: 'var(--surface-bg-elevated)', border: '1px solid var(--surface-border)', borderRadius: 12, color: 'var(--foreground)', boxShadow: '0 8px 24px -12px rgb(28 25 23 / 0.25)' }}
@@ -170,12 +187,11 @@ export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
             data={data}
             cx="50%"
             cy="50%"
-            innerRadius={60}
-            outerRadius={100}
+            innerRadius={58}
+            outerRadius={92}
             paddingAngle={2}
             dataKey="value"
             nameKey="name"
-            label={({ name, percent }) => `${name} ${formatarPercentual((percent ?? 0) * 100)}`}
             labelLine={false}
           >
             {data.map((_, index) => (
@@ -187,7 +203,10 @@ export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
             contentStyle={{ backgroundColor: 'var(--surface-bg-elevated)', border: '1px solid var(--surface-border)', borderRadius: 12, color: 'var(--foreground)', boxShadow: '0 8px 24px -12px rgb(28 25 23 / 0.25)' }}
             wrapperStyle={{ outline: 'none' }}
           />
-          <Legend />
+          <Legend
+            wrapperStyle={{ fontSize: 12 }}
+            formatter={(value: string) => formatarNome(value)}
+          />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -208,12 +227,12 @@ export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} />
-          <XAxis type="number" tickFormatter={formatMoeda} tick={{ fill: '#78716C', fontSize: 12 }} axisLine={false} tickLine={false} />
+          <XAxis type="number" tickFormatter={formatEixoMoeda} tick={{ fill: '#78716C', fontSize: 12 }} axisLine={false} tickLine={false} />
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: '#78716C', fontSize: 12 }}
-            width={160}
+            tick={{ fill: '#78716C', fontSize: 11 }}
+            width={150}
             tickLine={false}
             axisLine={false}
           />
