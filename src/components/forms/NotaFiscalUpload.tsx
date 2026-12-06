@@ -217,14 +217,14 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
                 </div>
                 <div className="flex items-center gap-2">
                   {resultado.nota && (
-                    <Button variant="ghost" size="sm" className="text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                    <Button variant="ghost" size="md" className="text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 min-h-[44px] touch-manipulation">
                       <Eye className="w-4 h-4" />
                     </Button>
                   )}
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    size="md"
+                    className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 min-h-[44px] touch-manipulation"
                     onClick={() => removerArquivo(index)}
                     disabled={processando}
                   >
@@ -237,7 +237,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
 
           {resultados.some(r => r.status === 'pendente') && !processando && (
             <div className="flex justify-end pt-4 border-t border-stone-200 dark:border-stone-700">
-              <Button size="lg" onClick={processarTodos} disabled={processando}>
+              <Button size="lg" onClick={processarTodos} disabled={processando} className="min-h-[44px] touch-manipulation">
                 <Loader2 className="w-4 h-4 mr-2" />
                 Processar Todos ({resultados.filter(r => r.status === 'pendente').length})
               </Button>
@@ -262,7 +262,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
               <div key={nota.id} className="flex items-center justify-between p-3 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <Badge variant={nota.status === 'processada' ? 'success' : 'warning'} size="sm">
+                    <Badge variant={nota.status === 'processada' ? 'success' : 'warning'} size="md" className="min-h-[44px] touch-manipulation">
                       {nota.status}
                     </Badge>
                     <span className="font-medium text-stone-900 dark:text-stone-100 truncate">
@@ -273,7 +273,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
                     {formatarData(nota.dataEmissao)} • {nota.itens.length} itens • {formatarMoeda(nota.valorTotal)}
                   </p>
                 </div>
-                <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" onClick={() => {}}>
+                <Button variant="ghost" size="md" className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 min-h-[44px] touch-manipulation" onClick={() => {}}>
                   <Trash2 className="w-4 h-4" />
                 </Button>
               </div>

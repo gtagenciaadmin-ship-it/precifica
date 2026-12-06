@@ -401,10 +401,10 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
 
       {/* Navegação entre seções */}
       <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
-        <Button type="button" variant="ghost" size="sm" disabled={true} className="opacity-50">
+        <Button type="button" variant="ghost" size="md" disabled={true} className="opacity-50 min-h-[44px]">
           Anterior
         </Button>
-        <Button type="button" variant="primary" size="sm" onClick={() => setActiveSection('ingredientes')}>
+        <Button type="button" variant="primary" size="md" onClick={() => setActiveSection('ingredientes')} className="min-h-[44px] touch-manipulation">
           Próximo: Ficha Técnica <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
@@ -483,10 +483,10 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
 
       {/* Navegação entre seções */}
       <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
-        <Button type="button" variant="secondary" size="sm" onClick={() => setActiveSection('basico')}>
+        <Button type="button" variant="secondary" size="md" onClick={() => setActiveSection('basico')} className="min-h-[44px] touch-manipulation">
           <ChevronLeft className="w-4 h-4 mr-1" /> Anterior: Básico
         </Button>
-        <Button type="button" variant="primary" size="sm" onClick={() => setActiveSection('canais')}>
+        <Button type="button" variant="primary" size="md" onClick={() => setActiveSection('canais')} className="min-h-[44px] touch-manipulation">
           Próximo: Canais de Venda <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
@@ -759,7 +759,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
 
       {/* Navegação entre seções */}
       <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
-        <Button type="button" variant="secondary" size="sm" onClick={() => setActiveSection('ingredientes')}>
+        <Button type="button" variant="secondary" size="md" onClick={() => setActiveSection('ingredientes')} className="min-h-[44px] touch-manipulation">
           <ChevronLeft className="w-4 h-4 mr-1" /> Anterior: Ficha Técnica
         </Button>
         <span className="flex items-center text-sm text-stone-500 dark:text-stone-400">
@@ -783,7 +783,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
             role="tab"
             aria-selected={activeSection === tab.id}
             onClick={() => setActiveSection(tab.id as typeof activeSection)}
-            className={`flex-shrink-0 py-3 px-4 text-sm font-medium text-center transition-colors border-b-2 whitespace-nowrap ${
+            className={`flex-shrink-0 py-3 px-4 text-sm font-medium text-center transition-colors border-b-2 whitespace-nowrap touch-manipulation min-h-[44px] ${
               activeSection === tab.id
                 ? 'border-blue-600 text-blue-600 dark:text-blue-400'
                 : 'border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200'
@@ -803,13 +803,13 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
 
       {/* Actions - sticky on mobile */}
       <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex flex-wrap justify-end gap-3 sticky bottom-0 bg-white dark:bg-stone-800 pb-4">
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel} className="min-h-[44px] touch-manipulation">
           Cancelar
         </Button>
-        <Button type="button" variant="outline" onClick={limparFormulario}>
+        <Button type="button" variant="outline" onClick={limparFormulario} className="min-h-[44px] touch-manipulation">
           <X className="w-4 h-4 mr-1" /> Limpar tudo
         </Button>
-        <Button type="submit" loading={loading} disabled={!formValido}>
+        <Button type="submit" loading={loading} disabled={!formValido} className="min-h-[44px] touch-manipulation">
           {produto ? 'Atualizar Produto/Serviço' : 'Adicionar Produto/Serviço'}
         </Button>
       </div>

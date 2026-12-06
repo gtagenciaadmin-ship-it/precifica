@@ -147,12 +147,13 @@ export function Modal({
               {showCloseButton && (
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="md"
                   onClick={handleCloseButtonClick}
+                  onTouchStart={handleCloseButtonClick}
                   aria-label="Fechar modal"
-                  className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded-lg p-1"
+                  className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded-lg p-2 min-h-[44px] min-w-[44px] touch-manipulation"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-6 h-6" />
                 </Button>
               )}
             </div>
