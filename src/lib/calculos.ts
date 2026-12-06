@@ -49,6 +49,44 @@ export function formatarNumero(valor: number): string {
 }
 
 /**
+ * Formata data ISO para formato brasileiro (DD/MM/AAAA)
+ */
+export function formatarData(dataISO: string): string {
+  if (!dataISO) return '—';
+  try {
+    const data = new Date(dataISO);
+    if (isNaN(data.getTime())) return '—';
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(data);
+  } catch {
+    return '—';
+  }
+}
+
+/**
+ * Formata data ISO para formato brasileiro com hora (DD/MM/AAAA HH:mm)
+ */
+export function formatarDataHora(dataISO: string): string {
+  if (!dataISO) return '—';
+  try {
+    const data = new Date(dataISO);
+    if (isNaN(data.getTime())) return '—';
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(data);
+  } catch {
+    return '—';
+  }
+}
+
+/**
  * Arredondamento psicológico (ex: 29.90, 49.90, 99.90)
  */
 export function arredondamentoPsicologico(valor: number): number {

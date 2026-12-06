@@ -249,6 +249,89 @@ export interface Toast {
   duration?: number;
 }
 
+// ===== NOTA FISCAL / IA =====
+export interface ItemNotaFiscal {
+  id: string;
+  codigo: string;
+  descricao: string;
+  ncm: string;
+  unidade: string;
+  quantidade: number;
+  valorUnitario: number;
+  valorTotal: number;
+  cfop: string;
+  categoria?: string; // mapeamento para categoria de custo variavel
+}
+
+export interface NotaFiscal {
+  id: string;
+  chaveAcesso: string; // 44 digitos
+  numero: string;
+  serie: string;
+  dataEmissao: string; // ISO
+  dataEntrada: string; // ISO
+  emitente: {
+    cnpj: string;
+    nome: string;
+    fantasia?: string;
+    endereco: string;
+  };
+  destinatario: {
+    cnpj?: string;
+    nome: string;
+  };
+  itens: ItemNotaFiscal[];
+  valorTotal: number;
+  valorProdutos: number;
+  valorFrete: number;
+  valorSeguro: number;
+  valorDesconto: number;
+  valorImpostos: number;
+  status: 'pendente' | 'processada' | 'erro' | 'ignorada';
+  arquivoOriginal?: string; // base64 ou url
+  processadaEm?: string;
+  observacoes?: string;
+}
+
+export interface AlertaPreco {
+  id: string;
+  itemNotaId: string;
+  produtoId?: string; // se encontrou match
+  descricaoItem: string;
+  precoNota: number;
+  precoCadastrado: number;
+  diferenca: number; // positivo = nota mais cara
+  percentualDiferenca: number;
+  severidade: 'info' | 'atencao' | 'critico';
+  data: string;
+  resolvido: boolean;
+  acao?: 'atualizar_custo' | 'verificar_fornecedor' | 'ignorar';
+}
+
+export interface FiltroPeriodo {
+  dataInicio: string; // ISO date
+  dataFim: string; // ISO date
+  preset?: 'hoje' | 'semana' | 'mes' | 'trimestre' | 'ano' | 'personalizado';
+}
+
+export interface ResumoDespesasPeriodo {
+  periodo: { inicio: string; fim: string };
+  totalGasto: number;
+  totalItens: number;
+  alertasPreco: AlertaPreco[];
+  gastosPorCategoria: { categoria: string; total: number; qtd: number }[];
+  gastosPorFornecedor: { fornecedor: string; total: number; qtd: number }[];
+  itensMaisCaros: {
+    item: ItemNotaFiscal & {
+      precoNota?: number;
+      precoCadastrado?: number;
+      percentualDiferenca?: number
+    };
+    nota: NotaFiscal;
+    diferenca: number
+  }[];
+}
+
 // Constantes para labels
 export const SEGMENTO_LABELS: Record<Segmento, string> = {
   restaurante: 'Restaurante',

@@ -25,6 +25,7 @@ const navigation = [
   { name: 'Folha de Pagamento', href: '/folha', icon: Users },
   { name: 'Custos Variáveis', href: '/custos-variaveis', icon: Package },
   { name: 'Produtos e Serviços', href: '/produtos', icon: Box },
+  { name: 'Despesas & Notas', href: '/despesas', icon: CreditCard },
   { name: 'Simulador de Preço', href: '/simulador', icon: Calculator },
   { name: 'Ponto de Equilíbrio', href: '/ponto-equilibrio', icon: Scale },
   { name: 'Relatórios', href: '/relatorios', icon: FileText },
