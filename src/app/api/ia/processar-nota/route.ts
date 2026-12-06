@@ -11,23 +11,42 @@ const MODELOS = [
   'gemini-2.0-flash',
 ].filter(Boolean) as string[];
 
-async function chamarGemini(modelo: string, apiKey: string, prompt: string, mimeType: string, base64: string) {
-  return fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType, data: base64 } }
-          ]
-        }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 8192 }
-      })
-    }
-  );
+async function chamarGemini(modelo: string, apiKey: string, prompt: string, mimeType: string, base64: string, desligarRaciocinio = true) {
+  // Modelos 2.5 usam "thinking" por padrão, o que deixa a extração lenta.
+  // Desligamos o raciocínio estendido para responder rápido em uma extração simples.
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.1,
+    maxOutputTokens: 4096,
+    responseMimeType: 'application/json',
+  };
+  if (desligarRaciocinio && modelo.startsWith('gemini-2.5')) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
+
+  try {
+    return await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }],
+          generationConfig
+        })
+      }
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -106,10 +125,24 @@ Regras:
     let response: Response | null = null;
     let ultimoErro = '';
     for (const modelo of MODELOS) {
-      response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64);
+      try {
+        response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64);
+      } catch (erro) {
+        ultimoErro = erro instanceof Error && erro.name === 'AbortError'
+          ? 'Tempo esgotado ao consultar o Google (45s).'
+          : `Falha de conexão com o Google: ${erro instanceof Error ? erro.message : String(erro)}`;
+        console.error(`Falha ao chamar ${modelo}:`, ultimoErro);
+        continue;
+      }
       if (response.ok) break;
       ultimoErro = await response.text();
       console.error(`Erro Gemini API (${modelo}):`, ultimoErro);
+      // Alguns modelos recusam thinkingBudget: tenta de novo com o padrão
+      if (response.status === 400 && ultimoErro.includes('thinking')) {
+        response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64, false);
+        if (response.ok) break;
+        ultimoErro = await response.text();
+      }
       // 404 = modelo inexistente/descontinuado: tenta o próximo
       if (response.status !== 404) break;
     }
@@ -120,7 +153,9 @@ Regras:
         {
           error: descontinuado
             ? 'O modelo de IA configurado não está mais disponível no Google. Defina GOOGLE_AI_MODEL com um modelo ativo (ex.: gemini-2.5-flash).'
-            : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
+            : ultimoErro.startsWith('Tempo esgotado')
+              ? 'A leitura da nota demorou mais que o limite de tempo. Tente novamente ou envie uma foto mais leve.'
+              : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
           details: ultimoErro.slice(0, 500),
         },
         { status: 502 }

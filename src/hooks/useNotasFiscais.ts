@@ -142,8 +142,11 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   }, []);
 
   // ===== PROCESSAMENTO DE IMAGEM/PDF (OCR via IA - API Route) =====
-  const processarArquivoComIA = useCallback(async (file: File): Promise<Partial<NotaFiscal> | null> => {
+  const processarArquivoComIA = useCallback(async (arquivo: File): Promise<Partial<NotaFiscal> | null> => {
     try {
+      // Fotos de celular chegam com 3–8 MB; reduzimos antes de enviar para
+      // acelerar a leitura da IA e evitar estourar o tempo da função no servidor.
+      const file = await reduzirImagem(arquivo);
       const formData = new FormData();
       formData.append('file', file);
 
@@ -414,12 +417,33 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   };
 }
 
-// Helper para converter arquivo para base64
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-  });
+/**
+ * Reduz fotos de celular antes de enviar para a IA (menos tempo e menos dados).
+ */
+async function reduzirImagem(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || typeof document === 'undefined') return file;
+
+  const LADO_MAXIMO = 1600;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height));
+    if (escala === 1 && file.size < 900 * 1024) {
+      bitmap.close();
+      return file;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * escala);
+    canvas.height = Math.round(bitmap.height * escala);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
 }
