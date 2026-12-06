@@ -6,3 +6,4 @@ export * from './Modal';
 export * from './Badge';
 export * from './Tooltip';
 export * from './Table';
+export * from './Tabs';
