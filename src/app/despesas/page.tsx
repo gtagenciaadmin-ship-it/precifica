@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Layout } from '@/components/layout';
-import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Table, Modal } from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Table, Modal, Input } from '@/components/ui';
 import { NotaFiscalUpload } from '@/components/forms/NotaFiscalUpload';
 import { FiltroPeriodo } from '@/components/forms/FiltroPeriodo';
 import { useNotasFiscais } from '@/hooks/useNotasFiscais';
@@ -12,7 +12,8 @@ import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { formatarMoeda, formatarPercentual, formatarData } from '@/lib/calculos';
-import { Upload, AlertTriangle, TrendingUp, TrendingDown, FileText, AlertCircle, CheckCircle, X, Filter, Calendar, DollarSign, Package, Truck, CreditCard, Users } from 'lucide-react';
+import { Upload, AlertTriangle, TrendingUp, TrendingDown, FileText, AlertCircle, CheckCircle, X, Filter, Calendar, DollarSign, Package, Truck, CreditCard, Users, Eye, Pencil, Trash2, Save } from 'lucide-react';
+import type { NotaFiscal } from '@/types';
 
 export default function DespesasPage() {
   const { custos: custosVariaveis } = useCustosVariaveis();
@@ -34,6 +35,7 @@ export default function DespesasPage() {
     filtroPeriodo,
     adicionarNota,
     processarXMLNFe,
+    atualizarNota,
     resolverAlerta,
     excluirNota,
     atualizarFiltroPeriodo,
@@ -42,12 +44,46 @@ export default function DespesasPage() {
   } = useNotasFiscais(produtos);
 
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [showNotaDetalhes, setShowNotaDetalhes] = useState<any>(null);
+  const [notaDetalhe, setNotaDetalhe] = useState<NotaFiscal | null>(null);
+  const [notaEditando, setNotaEditando] = useState<NotaFiscal | null>(null);
   const [showAlertaDetalhes, setShowAlertaDetalhes] = useState<any>(null);
   const [tabAtiva, setTabAtiva] = useState<'resumo' | 'notas' | 'alertas' | 'fornecedores'>('resumo');
 
   const resumo = getResumoPeriodo();
   const alertasNaoResolvidos = alertas.filter(a => !a.resolvido && a.diferenca > 0).length;
+
+  const atualizarItemNota = (
+    indice: number,
+    campo: 'descricao' | 'quantidade' | 'valorUnitario',
+    valor: string
+  ) => {
+    setNotaEditando(prev => {
+      if (!prev) return prev;
+      const itens = prev.itens.map((item, i) => {
+        if (i !== indice) return item;
+        if (campo === 'descricao') return { ...item, descricao: valor };
+        const numero = parseFloat(valor.replace(',', '.')) || 0;
+        const atualizado = { ...item, [campo]: numero };
+        return { ...atualizado, valorTotal: Number((atualizado.quantidade * atualizado.valorUnitario).toFixed(2)) };
+      });
+      return { ...prev, itens };
+    });
+  };
+
+  const totalNotaEditando = notaEditando
+    ? notaEditando.itens.reduce((soma, item) => soma + item.valorTotal, 0)
+    : 0;
+
+  const salvarEdicaoNota = () => {
+    if (!notaEditando) return;
+    const temItens = notaEditando.itens.length > 0;
+    atualizarNota(notaEditando.id, {
+      ...notaEditando,
+      valorProdutos: temItens ? totalNotaEditando : notaEditando.valorProdutos,
+      valorTotal: temItens ? totalNotaEditando : notaEditando.valorTotal,
+    });
+    setNotaEditando(null);
+  };
 
   if (loadingProdutos || loadingNotas) {
     return (
@@ -251,11 +287,68 @@ export default function DespesasPage() {
           {/* NOTAS FISCAIS */}
           {tabAtiva === 'notas' && (
             <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-3">
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  Notas importadas ({notasFiltradas.length})
+                </CardTitle>
+                <Button size="sm" onClick={() => setShowUploadModal(true)} className="min-h-[44px] touch-manipulation">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Importar
+                </Button>
+              </CardHeader>
               <CardContent>
-                <NotaFiscalUpload
-                  produtos={produtos}
-                  onNotaProcessada={() => {}}
-                />
+                {notasFiltradas.length === 0 ? (
+                  <div className="text-center py-10">
+                    <FileText className="w-10 h-10 text-stone-300 dark:text-stone-600 mx-auto mb-3" />
+                    <p className="font-medium text-stone-900 dark:text-stone-100">Nenhuma nota no período</p>
+                    <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
+                      Ajuste o período de análise ou importe uma nova nota fiscal.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-stone-200 dark:divide-stone-700">
+                    {notasFiltradas.map(nota => (
+                      <div key={nota.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-stone-950 dark:text-stone-50">
+                            NF {nota.numero || 's/nº'}{nota.serie ? ` / ${nota.serie}` : ''} · {nota.emitente?.nome || 'Fornecedor não identificado'}
+                          </p>
+                          <p className="text-sm text-stone-500 dark:text-stone-400">
+                            {formatarData(nota.dataEmissao)} · {nota.itens.length} {nota.itens.length === 1 ? 'item' : 'itens'} · {formatarMoeda(nota.valorTotal)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => setNotaDetalhe(nota)}
+                            aria-label="Ver detalhes da nota"
+                            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-300 touch-manipulation"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setNotaEditando(structuredClone(nota))}
+                            aria-label="Editar valores da nota"
+                            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-teal-50 hover:text-teal-600 dark:hover:bg-teal-900/20 touch-manipulation"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Excluir a nota ${nota.numero || ''} de ${nota.emitente?.nome || 'fornecedor'}?`)) {
+                                excluirNota(nota.id);
+                              }
+                            }}
+                            aria-label="Excluir nota"
+                            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 touch-manipulation"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
@@ -363,6 +456,161 @@ export default function DespesasPage() {
             produtos={produtos}
             onConcluir={() => setShowUploadModal(false)}
           />
+        </Modal>
+
+        {/* Detalhes da nota */}
+        <Modal
+          isOpen={!!notaDetalhe}
+          onClose={() => setNotaDetalhe(null)}
+          title="Detalhes da Nota Fiscal"
+          size="xl"
+        >
+          {notaDetalhe && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4 rounded-xl bg-stone-50 p-4 dark:bg-stone-800/60">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Fornecedor</p>
+                  <p className="font-medium text-stone-950 dark:text-stone-50">{notaDetalhe.emitente?.nome || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Nota</p>
+                  <p className="font-medium text-stone-950 dark:text-stone-50">
+                    {notaDetalhe.numero || 's/nº'}{notaDetalhe.serie ? ` / ${notaDetalhe.serie}` : ''}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Emissão</p>
+                  <p className="font-medium text-stone-950 dark:text-stone-50">{formatarData(notaDetalhe.dataEmissao)}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Total</p>
+                  <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(notaDetalhe.valorTotal)}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {notaDetalhe.itens.map(item => (
+                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-stone-900 dark:text-stone-100">{item.descricao}</p>
+                      <p className="text-sm text-stone-500 dark:text-stone-400">
+                        {item.quantidade} {item.unidade || 'un'} × {formatarMoeda(item.valorUnitario)}
+                      </p>
+                    </div>
+                    <p className="flex-shrink-0 font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(item.valorTotal)}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <Button variant="secondary" onClick={() => setNotaDetalhe(null)} className="min-h-[48px] touch-manipulation">
+                  Fechar
+                </Button>
+                <Button onClick={() => { setNotaEditando(structuredClone(notaDetalhe)); setNotaDetalhe(null); }} className="min-h-[48px] touch-manipulation">
+                  <Pencil className="w-4 h-4 mr-2" />
+                  Editar valores
+                </Button>
+              </div>
+            </div>
+          )}
+        </Modal>
+
+        {/* Editar nota */}
+        <Modal
+          isOpen={!!notaEditando}
+          onClose={() => setNotaEditando(null)}
+          title="Editar Nota Fiscal"
+          size="xl"
+        >
+          {notaEditando && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="Número da nota"
+                  value={notaEditando.numero}
+                  onChange={e => setNotaEditando({ ...notaEditando, numero: e.target.value })}
+                />
+                <Input
+                  label="Série"
+                  value={notaEditando.serie}
+                  onChange={e => setNotaEditando({ ...notaEditando, serie: e.target.value })}
+                />
+                <Input
+                  label="Fornecedor"
+                  value={notaEditando.emitente?.nome || ''}
+                  onChange={e => setNotaEditando({ ...notaEditando, emitente: { ...notaEditando.emitente, nome: e.target.value } })}
+                />
+                <Input
+                  label="Data de emissão"
+                  type="date"
+                  value={notaEditando.dataEmissao ? notaEditando.dataEmissao.slice(0, 10) : ''}
+                  onChange={e => setNotaEditando({ ...notaEditando, dataEmissao: e.target.value ? `${e.target.value}T12:00:00` : '' })}
+                />
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-stone-700 dark:text-stone-300">Itens da nota</p>
+                {notaEditando.itens.length === 0 && (
+                  <div className="space-y-2">
+                    <Input
+                      label="Valor total (R$)"
+                      type="number"
+                      step="0.01"
+                      value={notaEditando.valorTotal}
+                      onChange={e => setNotaEditando({ ...notaEditando, valorTotal: parseFloat(e.target.value) || 0 })}
+                    />
+                    <p className="text-sm text-stone-500 dark:text-stone-400">
+                      Esta nota não tem itens detalhados; ajuste o valor total manualmente.
+                    </p>
+                  </div>
+                )}
+                {notaEditando.itens.map((item, indice) => (
+                  <div key={item.id} className="grid grid-cols-2 gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700 sm:grid-cols-4">
+                    <div className="col-span-2">
+                      <Input
+                        label="Descrição"
+                        value={item.descricao}
+                        onChange={e => atualizarItemNota(indice, 'descricao', e.target.value)}
+                      />
+                    </div>
+                    <Input
+                      label="Quantidade"
+                      type="number"
+                      step="0.01"
+                      inputMode="decimal"
+                      value={item.quantidade}
+                      onChange={e => atualizarItemNota(indice, 'quantidade', e.target.value)}
+                    />
+                    <Input
+                      label="Valor unit. (R$)"
+                      type="number"
+                      step="0.01"
+                      inputMode="decimal"
+                      value={item.valorUnitario}
+                      onChange={e => atualizarItemNota(indice, 'valorUnitario', e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {notaEditando.itens.length > 0 && (
+                <div className="flex items-center justify-between rounded-xl bg-stone-50 p-4 dark:bg-stone-800/60">
+                  <span className="text-sm text-stone-600 dark:text-stone-400">Total recalculado pelos itens</span>
+                  <strong className="text-lg text-stone-950 dark:text-stone-50">{formatarMoeda(totalNotaEditando)}</strong>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <Button variant="secondary" onClick={() => setNotaEditando(null)} className="min-h-[48px] touch-manipulation">
+                  Cancelar
+                </Button>
+                <Button onClick={salvarEdicaoNota} className="min-h-[48px] touch-manipulation">
+                  <Save className="w-4 h-4 mr-2" />
+                  Salvar alterações
+                </Button>
+              </div>
+            </div>
+          )}
         </Modal>
       </div>
     </Layout>

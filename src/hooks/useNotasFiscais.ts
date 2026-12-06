@@ -274,6 +274,12 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     }
   }, [produtos, alertas, salvarAlertas]);
 
+  // ===== EDITAR NOTA =====
+  const atualizarNota = useCallback((id: string, dados: Partial<NotaFiscal>) => {
+    const atualizadas = notas.map(n => (n.id === id ? { ...n, ...dados } : n));
+    salvarNotas(atualizadas);
+  }, [notas, salvarNotas]);
+
   // ===== RESOLVER ALERTA =====
   const resolverAlerta = useCallback((alertaId: string, acao: AlertaPreco['acao']) => {
     const alertasAtualizados = alertas.map(a =>
@@ -426,6 +432,7 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     adicionarNota,
     processarXMLNFe,
     processarArquivoComIA,
+    atualizarNota,
     resolverAlerta,
     excluirNota,
     atualizarFiltroPeriodo,
