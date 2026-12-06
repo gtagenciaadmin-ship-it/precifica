@@ -2,29 +2,30 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const maxDuration = 60;
 
-// Modelos ativos do Gemini. O gemini-1.5-flash foi descontinuado pelo Google,
-// por isso tentamos uma lista em ordem de preferência.
-const MODELOS = [
+// Modelos ativos do Gemini. O Google aposentou o gemini-1.5-flash e o
+// gemini-2.0-flash, por isso tentamos uma lista em ordem de preferência.
+const MODELOS = Array.from(new Set([
+  'gemini-3.8-flash',
   process.env.GOOGLE_AI_MODEL,
   'gemini-2.5-flash',
   'gemini-flash-latest',
-  'gemini-2.0-flash',
-].filter(Boolean) as string[];
+  'gemini-3-flash',
+].filter(Boolean) as string[]));
 
-async function chamarGemini(modelo: string, apiKey: string, prompt: string, mimeType: string, base64: string, desligarRaciocinio = true) {
-  // Modelos 2.5 usam "thinking" por padrão, o que deixa a extração lenta.
+async function chamarGemini(modelo: string, apiKey: string, prompt: string, mimeType: string, base64: string, desligarRaciocinio = true, timeoutMs = 45000) {
+  // Modelos 2.5/3.x usam "thinking" por padrão, o que deixa a extração lenta.
   // Desligamos o raciocínio estendido para responder rápido em uma extração simples.
   const generationConfig: Record<string, unknown> = {
     temperature: 0.1,
     maxOutputTokens: 4096,
     responseMimeType: 'application/json',
   };
-  if (desligarRaciocinio && modelo.startsWith('gemini-2.5')) {
+  if (desligarRaciocinio && (modelo.startsWith('gemini-2.5') || modelo.startsWith('gemini-3'))) {
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(
@@ -124,12 +125,15 @@ Regras:
 
     let response: Response | null = null;
     let ultimoErro = '';
-    for (const modelo of MODELOS) {
+    for (let indice = 0; indice < MODELOS.length; indice++) {
+      const modelo = MODELOS[indice];
+      // O primeiro modelo tem mais tempo; os fallbacks servem para falhar rápido (404).
+      const limiteMs = indice === 0 ? 42000 : 12000;
       try {
-        response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64);
+        response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64, true, limiteMs);
       } catch (erro) {
         ultimoErro = erro instanceof Error && erro.name === 'AbortError'
-          ? 'Tempo esgotado ao consultar o Google (45s).'
+          ? `Tempo esgotado ao consultar o Google (${Math.round(limiteMs / 1000)}s).`
           : `Falha de conexão com o Google: ${erro instanceof Error ? erro.message : String(erro)}`;
         console.error(`Falha ao chamar ${modelo}:`, ultimoErro);
         continue;
@@ -152,7 +156,7 @@ Regras:
       return NextResponse.json(
         {
           error: descontinuado
-            ? 'O modelo de IA configurado não está mais disponível no Google. Defina GOOGLE_AI_MODEL com um modelo ativo (ex.: gemini-2.5-flash).'
+            ? 'O modelo de IA configurado não está mais disponível no Google. Defina GOOGLE_AI_MODEL com um modelo ativo (ex.: gemini-3.8-flash).'
             : ultimoErro.startsWith('Tempo esgotado')
               ? 'A leitura da nota demorou mais que o limite de tempo. Tente novamente ou envie uma foto mais leve.'
               : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
