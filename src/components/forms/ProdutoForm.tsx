@@ -16,7 +16,7 @@ import {
 } from '@/types';
 import { Input, Select, Button, Badge } from '@/components/ui';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
-import { Plus, Trash2, Edit2, X, ChevronDown, ChevronUp, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, AlertTriangle, CheckCircle } from 'lucide-react';
 
 interface ProdutoFormProps {
   produto?: ProdutoServico | null;
@@ -398,6 +398,16 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           Produto/Serviço ativo
         </label>
       </div>
+
+      {/* Navegação entre seções */}
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
+        <Button type="button" variant="ghost" size="sm" disabled={true} className="opacity-50">
+          Anterior
+        </Button>
+        <Button type="button" variant="primary" size="sm" onClick={() => setActiveSection('ingredientes')}>
+          Próximo: Ficha Técnica <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
     </div>
   );
 
@@ -470,6 +480,16 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           </div>
         </>
       )}
+
+      {/* Navegação entre seções */}
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
+        <Button type="button" variant="secondary" size="sm" onClick={() => setActiveSection('basico')}>
+          <ChevronLeft className="w-4 h-4 mr-1" /> Anterior: Básico
+        </Button>
+        <Button type="button" variant="primary" size="sm" onClick={() => setActiveSection('canais')}>
+          Próximo: Canais de Venda <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
 
       {/* Modal de ingrediente */}
       {editandoIngrediente && (
@@ -736,6 +756,16 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           </div>
         </div>
       )}
+
+      {/* Navegação entre seções */}
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
+        <Button type="button" variant="secondary" size="sm" onClick={() => setActiveSection('ingredientes')}>
+          <ChevronLeft className="w-4 h-4 mr-1" /> Anterior: Ficha Técnica
+        </Button>
+        <span className="flex items-center text-sm text-stone-500 dark:text-stone-400">
+          Última etapa
+        </span>
+      </div>
     </div>
   );
 
