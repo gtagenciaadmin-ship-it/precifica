@@ -329,7 +329,7 @@ export default function DashboardPage() {
               <LucratividadeProdutosChart data={lucratividadeProdutos.map(p => ({
                 name: p.nome,
                 faturamento: p.faturamento,
-                lucro: p.lucro,
+                lucro: p.lucroDireto ?? p.lucro,
               }))} />
             </CardContent>
           </Card>

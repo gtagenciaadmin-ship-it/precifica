@@ -524,8 +524,11 @@ export function gerarRelatorioLucratividadeProduto(
       const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
       const custoVariavel = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual);
       const rateio = calcularRateioCustosFixosFolha(produto, produtos, totalCustosFixos, totalFolha);
-      const custoTotal = (produto.custoDireto + custoVariavel + rateio) * produto.quantidadeVendidaMes;
+      const custoDiretoTotal = (produto.custoDireto + custoVariavel) * produto.quantidadeVendidaMes;
+      const custoTotal = custoDiretoTotal + rateio;
       const lucro = faturamento - custoTotal;
+      // Lucro antes do rateio de custos fixos: é o mesmo número exibido na tabela.
+      const lucroDireto = faturamento - custoDiretoTotal;
       const margemLucro = faturamento > 0 ? (lucro / faturamento) * 100 : 0;
 
       return {
@@ -535,6 +538,7 @@ export function gerarRelatorioLucratividadeProduto(
         faturamento,
         custoTotal,
         lucro,
+        lucroDireto,
         margemLucro,
         quantidadeVendida: produto.quantidadeVendidaMes,
       };

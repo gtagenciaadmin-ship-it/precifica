@@ -183,6 +183,7 @@ export interface RelatorioCustoCategoria {
 }
 
 export interface RelatorioLucratividadeProduto {
+  lucroDireto?: number;
   id: string;
   nome: string;
   categoria: string;
