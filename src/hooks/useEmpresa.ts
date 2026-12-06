@@ -2,22 +2,36 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Empresa } from '@/types';
-import { getEmpresa, saveEmpresa, inicializarDadosExemplo } from '@/lib/utils';
+import { getEmpresa, saveEmpresa } from '@/lib/utils';
 
 export function useEmpresa() {
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    inicializarDadosExemplo();
     const data = getEmpresa();
     setEmpresa(data);
     setLoading(false);
   }, []);
 
+  // Cria a empresa no primeiro acesso e atualiza nas próximas vezes.
   const atualizarEmpresa = useCallback((dados: Partial<Empresa>) => {
-    if (!empresa) return;
-    const novaEmpresa = { ...empresa, ...dados, updatedAt: new Date().toISOString() };
+    const agora = new Date().toISOString();
+    const novaEmpresa: Empresa = {
+      id: empresa?.id || '1',
+      nome: '',
+      segmento: 'restaurante',
+      tipoPessoa: 'LTDA',
+      regimeTributario: 'simples',
+      estado: 'SP',
+      cidade: '',
+      metaFaturamentoMensal: 0,
+      margemLucroDesejada: 30,
+      ...empresa,
+      ...dados,
+      createdAt: empresa?.createdAt || agora,
+      updatedAt: agora,
+    };
     saveEmpresa(novaEmpresa);
     setEmpresa(novaEmpresa);
   }, [empresa]);

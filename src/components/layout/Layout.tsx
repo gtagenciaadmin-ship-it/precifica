@@ -1,12 +1,11 @@
 'use client';
 
-import { ReactNode, useEffect } from 'react';
+import { ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useTema } from '@/hooks';
 import { ToastProvider } from '@/hooks/useToast';
 import { MobileMenuProvider } from '@/context/MobileMenuContext';
-import { inicializarDadosExemplo } from '@/lib/utils';
 
 interface LayoutProps {
   children: ReactNode;
@@ -14,13 +13,6 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const { mounted } = useTema();
-
-  useEffect(() => {
-    // Inicializar dados de exemplo no client side
-    if (typeof window !== 'undefined') {
-      inicializarDadosExemplo();
-    }
-  }, []);
 
   if (!mounted) {
     return (
