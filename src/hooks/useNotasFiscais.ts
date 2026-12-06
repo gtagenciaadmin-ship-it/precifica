@@ -141,12 +141,34 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     }
   }, []);
 
-  // ===== PROCESSAMENTO DE IMAGEM/PDF (OCR via IA) =====
+  // ===== PROCESSAMENTO DE IMAGEM/PDF (OCR via IA - API Route) =====
   const processarArquivoComIA = useCallback(async (file: File): Promise<Partial<NotaFiscal> | null> => {
-    // TODO: Integrar com API de IA (OpenAI Vision, Google Document AI, AWS Textract, etc.)
-    // Por enquanto, retorna null para implementar depois
-    console.log('Processar com IA:', file.name, file.type);
-    return null;
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/ia/processar-nota', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        console.error('Erro API IA:', error);
+        return null;
+      }
+
+      const data = await response.json();
+      if (!data.sucesso || !data.nota) {
+        console.error('Erro no retorno da IA:', data);
+        return null;
+      }
+
+      return data.nota;
+    } catch (error) {
+      console.error('Erro ao processar com IA:', error);
+      return null;
+    }
   }, []);
 
   // ===== ADICIONAR NOTA =====
