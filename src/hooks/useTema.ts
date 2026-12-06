@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 type Tema = 'light' | 'dark' | 'system';
 
 export function useTema() {
-  const [tema, setTema] = useState<Tema>('system');
+  const [tema, setTema] = useState<Tema>('light');
   const [temaResolvido, setTemaResolvido] = useState<'light' | 'dark'>('light');
   const [mounted, setMounted] = useState(false);
 
