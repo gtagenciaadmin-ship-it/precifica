@@ -358,16 +358,14 @@ export default function DashboardPage() {
                         <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(faturamento)}</td>
                         <td className="py-3 px-4 text-right text-stone-600 dark:text-stone-400">{formatarMoeda(custoTotal)}</td>
                         <td className="py-3 px-4 text-right font-medium">
-                          {lucro >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'}
-                          {formatarMoeda(lucro)}
+                          <span className={lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                            {formatarMoeda(lucro)}
+                          </span>
                         </td>
                         <td className="py-3 px-4 text-right font-medium">
-                          {margem >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'}
-                          {formatarPercentual(margem)}
+                          <span className={margem >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                            {formatarPercentual(margem)}
+                          </span>
                         </td>
                       </tr>
                     );

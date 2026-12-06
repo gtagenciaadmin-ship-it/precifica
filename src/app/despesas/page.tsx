@@ -97,7 +97,10 @@ export default function DespesasPage() {
         </Card>
 
         {/* Tabs */}
-        <div className="flex border-b border-stone-200 dark:border-stone-700" role="tablist">
+        <div
+          className="flex overflow-x-auto border-b border-stone-200 dark:border-stone-700 -mx-4 px-4 sm:mx-0 sm:px-0"
+          role="tablist"
+        >
           {[
             { id: 'resumo', label: 'Resumo', icon: TrendingUp },
             { id: 'notas', label: 'Notas Fiscais', icon: FileText, badge: notasFiltradas.length },
@@ -109,7 +112,7 @@ export default function DespesasPage() {
               role="tab"
               aria-selected={tabAtiva === tab.id}
               onClick={() => setTabAtiva(tab.id as typeof tabAtiva)}
-              className={`flex items-center gap-2 py-3 px-4 text-sm font-medium text-center transition-colors border-b-2 whitespace-nowrap ${
+              className={`flex flex-shrink-0 items-center gap-2 py-3 px-3 sm:px-4 min-h-[48px] text-sm font-medium text-center transition-colors border-b-2 whitespace-nowrap touch-manipulation ${
                 tabAtiva === tab.id
                   ? 'border-amber-600 text-amber-600 dark:text-amber-400'
                   : 'border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200'
@@ -391,7 +394,7 @@ export default function DespesasPage() {
         >
           <NotaFiscalUpload
             produtos={produtos}
-            onNotaProcessada={() => setShowUploadModal(false)}
+            onConcluir={() => setShowUploadModal(false)}
           />
         </Modal>
       </div>

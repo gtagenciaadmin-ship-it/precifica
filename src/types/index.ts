@@ -289,6 +289,7 @@ export interface NotaFiscal {
   valorImpostos: number;
   status: 'pendente' | 'processada' | 'erro' | 'ignorada';
   arquivoOriginal?: string; // base64 ou url
+  arquivoNome?: string;
   processadaEm?: string;
   observacoes?: string;
 }

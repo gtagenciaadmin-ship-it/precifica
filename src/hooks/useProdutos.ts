@@ -163,7 +163,10 @@ export function useProdutos(
     const precoSugerido = calcularPrecoSugerido(custoTotal, produto.margemLucroDesejada);
     const margemAtual = calcularMargemLucro(produto.precoVendaAtual, custoTotal);
     const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
-    const lucro = faturamento - (custoTotal * produto.quantidadeVendidaMes);
+    // Lucro por unidade e lucro mensal são coisas diferentes: antes o lucro
+    // mensal era exibido como "Lucro/Unid." e multiplicado de novo pela quantidade.
+    const lucroUnitario = produto.precoVendaAtual - custoTotal;
+    const lucro = lucroUnitario * produto.quantidadeVendidaMes;
 
     // Calcular resultados por canal
     const canaisComCalculos = produto.canaisVenda.map(canal =>
@@ -177,6 +180,7 @@ export function useProdutos(
       precoSugerido: validarCalculo(precoSugerido, 'precoSugerido'),
       margemAtual: validarCalculo(margemAtual, 'margemAtual'),
       faturamento: validarCalculo(faturamento, 'faturamento'),
+      lucroUnitario: validarCalculo(lucroUnitario, 'lucroUnitario'),
       lucro: validarCalculo(lucro, 'lucro'),
       canaisVenda: canaisComCalculos,
     };

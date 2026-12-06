@@ -167,7 +167,9 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       return data.nota;
     } catch (error) {
       console.error('Erro ao processar com IA:', error);
-      return null;
+      throw error instanceof Error
+        ? error
+        : new Error('Não foi possível processar o arquivo com a IA.');
     }
   }, []);
 
@@ -190,7 +192,9 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       valorDesconto: notaParcial.valorDesconto || 0,
       valorImpostos: notaParcial.valorImpostos || 0,
       status: 'processada',
-      arquivoOriginal: arquivo ? await fileToBase64(arquivo) : undefined,
+      // Não guardamos a foto/PDF em base64: arquivos de celular passam fácil de 5 MB
+      // e estouram a cota do localStorage, quebrando o salvamento das notas.
+      arquivoNome: arquivo?.name,
       processadaEm: new Date().toISOString(),
     };
 

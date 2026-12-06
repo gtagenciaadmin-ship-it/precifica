@@ -283,7 +283,7 @@ export default function ProdutosPage() {
                     { key: 'margemDesejada', header: 'Margem Desejada', align: 'center', render: (row) => formatarPercentual(row.margemLucroDesejada) },
                     { key: 'lucro', header: 'Lucro/Unid.', align: 'right', render: (row) => {
                       const item = getProdutoComCalculos(row);
-                      const lucroUnid = item.lucro || (row.precoVendaAtual - item.custoTotal);
+                      const lucroUnid = item.lucroUnitario ?? (row.precoVendaAtual - item.custoTotal);
                       const cor = lucroUnid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
                       return <span className={`font-medium ${cor}`}>{formatarMoeda(lucroUnid)}</span>;
                     }},
@@ -345,7 +345,7 @@ export default function ProdutosPage() {
               const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
               const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
               const isExpanded = expandedRows.has(row.id);
-              const lucroUnid = item.lucro || (row.precoVendaAtual - item.custoTotal);
+              const lucroUnid = item.lucroUnitario ?? (row.precoVendaAtual - item.custoTotal);
               const corLucro = lucroUnid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
               const corMargem = item.margemAtual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
 

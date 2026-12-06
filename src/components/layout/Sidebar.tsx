@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { clsx } from 'clsx';
 import { useMobileMenu } from '@/context/MobileMenuContext';
-import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Building2,
@@ -35,12 +34,7 @@ const navigation = [
 export function Sidebar() {
   const pathname = usePathname();
   const { isOpen, close } = useMobileMenu();
-  const router = useRouter();
 
-  const handleNavClick = (href: string) => {
-    close();
-    router.push(href);
-  };
 
   return (
     <>
@@ -56,9 +50,9 @@ export function Sidebar() {
       }`}>
 
       <div className="flex h-16 items-center justify-between px-6 border-b border-stone-200 dark:border-stone-800">
-        <button
-          type="button"
-          onClick={() => handleNavClick('/dashboard')}
+        <Link
+          href="/dashboard"
+          onClick={close}
           className="flex items-center gap-2 w-full min-h-[44px] touch-manipulation"
         >
           <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
@@ -67,17 +61,17 @@ export function Sidebar() {
             </svg>
           </div>
           <span className="text-xl font-bold text-stone-950 dark:text-stone-50">Precifica</span>
-        </button>
+        </Link>
       </div>
 
       <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto" aria-label="Navegação principal">
         {navigation.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
           return (
-            <button
+            <Link
               key={item.name}
-              type="button"
-              onClick={() => handleNavClick(item.href)}
+              href={item.href}
+              onClick={close}
               className={clsx(
                 'flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors w-full text-left min-h-[44px] touch-manipulation',
                 isActive
@@ -88,7 +82,7 @@ export function Sidebar() {
             >
               <item.icon className="w-5 h-5 shrink-0" aria-hidden="true" />
               {item.name}
-            </button>
+            </Link>
           );
         })}
       </nav>

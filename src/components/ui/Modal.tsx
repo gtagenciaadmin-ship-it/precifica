@@ -117,20 +117,20 @@ export function Modal({
   const modalContent = (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/50"
       onClick={handleOverlayClick}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
       aria-describedby={description ? 'modal-description' : undefined}
     >
-      <div className="fixed inset-0 bg-black/50 transition-opacity modal-overlay" aria-hidden="true" />
       <div className="flex min-h-full items-start justify-center p-4 pb-20">
         <div
           ref={contentRef}
           tabIndex={-1}
+          onClick={(e) => e.stopPropagation()}
           className={clsx(
-            'w-full max-h-[90vh] bg-white dark:bg-stone-800 rounded-xl shadow-xl transform transition-all overflow-y-auto',
+            'relative z-10 w-full max-h-[90vh] bg-white dark:bg-stone-800 rounded-xl shadow-xl overflow-y-auto',
             responsiveSize
           )}
         >
@@ -161,7 +161,7 @@ export function Modal({
               )}
             </div>
           )}
-          <div className="p-6 max-h-[70vh] overflow-y-auto">{children}</div>
+          <div className="p-4 sm:p-6">{children}</div>
         </div>
       </div>
     </div>

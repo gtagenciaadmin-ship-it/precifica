@@ -1,5 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const maxDuration = 60;
+
+// Modelos ativos do Gemini. O gemini-1.5-flash foi descontinuado pelo Google,
+// por isso tentamos uma lista em ordem de preferência.
+const MODELOS = [
+  process.env.GOOGLE_AI_MODEL,
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
+  'gemini-2.0-flash',
+].filter(Boolean) as string[];
+
+async function chamarGemini(modelo: string, apiKey: string, prompt: string, mimeType: string, base64: string) {
+  return fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 8192 }
+      })
+    }
+  );
+}
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GOOGLE_AI_API_KEY;
@@ -21,11 +51,23 @@ export async function POST(request: NextRequest) {
     }
 
     // Validar tipo de arquivo
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const mimeType = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
     if (!allowedTypes.includes(file.type)) {
       return NextResponse.json(
-        { error: 'Tipo de arquivo não suportado. Use PDF, JPG, PNG ou WebP.' },
+        {
+          error: file.type === 'image/heic' || file.type === 'image/heif'
+            ? 'Fotos HEIC não são suportadas. No iPhone, envie como JPG ou tire a foto pelo botão "Tirar Foto".'
+            : `Tipo de arquivo não suportado (${file.type || 'desconhecido'}). Use PDF, JPG, PNG ou WebP.`,
+        },
         { status: 400 }
+      );
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      return NextResponse.json(
+        { error: 'Arquivo muito grande (máximo 15 MB).' },
+        { status: 413 }
       );
     }
 
@@ -61,29 +103,27 @@ Regras:
 - Se não encontrar algum campo, use string vazia "" ou 0
 - Para múltiplos itens, inclua todos no array`;
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: file.type, data: base64 } }
-            ]
-          }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 8192 }
-        })
-      }
-    );
+    let response: Response | null = null;
+    let ultimoErro = '';
+    for (const modelo of MODELOS) {
+      response = await chamarGemini(modelo, apiKey, prompt, mimeType, base64);
+      if (response.ok) break;
+      ultimoErro = await response.text();
+      console.error(`Erro Gemini API (${modelo}):`, ultimoErro);
+      // 404 = modelo inexistente/descontinuado: tenta o próximo
+      if (response.status !== 404) break;
+    }
 
-    if (!response.ok) {
-      const error = await response.text();
-      console.error('Erro Gemini API:', error);
+    if (!response || !response.ok) {
+      const descontinuado = ultimoErro.includes('not found') || ultimoErro.includes('NOT_FOUND');
       return NextResponse.json(
-        { error: 'Erro ao processar com IA', details: error },
-        { status: 500 }
+        {
+          error: descontinuado
+            ? 'O modelo de IA configurado não está mais disponível no Google. Defina GOOGLE_AI_MODEL com um modelo ativo (ex.: gemini-2.5-flash).'
+            : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
+          details: ultimoErro.slice(0, 500),
+        },
+        { status: 502 }
       );
     }
 

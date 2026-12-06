@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useTema } from '@/hooks';
 import { useMobileMenu } from '@/context/MobileMenuContext';
@@ -10,7 +11,28 @@ import { clsx } from 'clsx';
 export function Header() {
   const { data: session } = useSession();
   const { tema, definirTema } = useTema();
-  const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu, close: closeMobileMenu } = useMobileMenu();
+  const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu } = useMobileMenu();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Fecha o menu do usuário ao tocar fora ou pressionar Esc
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setUserMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [userMenuOpen]);
 
   const icones = {
     light: Sun,
@@ -69,25 +91,29 @@ export function Header() {
           </div>
 
           {session?.user ? (
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-1.5 bg-stone-100 dark:bg-stone-800 rounded-lg text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
-                onClick={toggleMobileMenu}
+                className="flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3 py-1.5 bg-stone-100 dark:bg-stone-800 rounded-lg text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors touch-manipulation"
+                onClick={() => setUserMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-label="Menu do usuário"
               >
                 <User className="w-4 h-4" />
                 <span className="hidden sm:inline">{session.user.name}</span>
               </button>
 
-              {mobileMenuOpen && (
+              {userMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-stone-800 rounded-lg shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-50">
                   <div className="px-4 py-2 border-b border-stone-200 dark:border-stone-700">
                     <p className="font-medium text-stone-950 dark:text-stone-50">{session.user.name}</p>
                     <p className="text-xs text-stone-500 dark:text-stone-400">{session.user.email}</p>
                   </div>
                   <button
+                    type="button"
                     onClick={handleSignOut}
-                    className="w-full px-4 py-2 text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+                    className="w-full px-4 py-2 min-h-[44px] text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2 touch-manipulation"
                   >
                     <LogOut className="w-4 h-4" />
                     Sair
