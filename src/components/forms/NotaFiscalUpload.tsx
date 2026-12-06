@@ -22,7 +22,8 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
 
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [processando, setProcessando] = useState(false);
-  const [cancelarProcessamento, setCancelarProcessamento] = useState(false);
+  const cancelarRef = useRef(false);
+  const [progresso, setProgresso] = useState({ atual: 0, total: 0 });
   const [resultados, setResultados] = useState<Array<{
     file: File;
     status: 'pendente' | 'processando' | 'sucesso' | 'erro';
@@ -32,6 +33,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
   const [dragActive, setDragActive] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'camera'>('upload');
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -101,6 +103,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
       });
+      cameraStreamRef.current = stream;
       setCameraStream(stream);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -113,11 +116,13 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
   }, []);
 
   const pararCamera = useCallback(() => {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
+    const stream = cameraStreamRef.current;
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      cameraStreamRef.current = null;
       setCameraStream(null);
     }
-  }, [cameraStream]);
+  }, []);
 
   const capturarFoto = useCallback(() => {
     if (!videoRef.current || !canvasRef.current || !cameraStream) return;
@@ -156,13 +161,15 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
   const processarTodos = useCallback(async () => {
     if (arquivos.length === 0) return;
     setProcessando(true);
-    setCancelarProcessamento(false);
+    cancelarRef.current = false;
+    setProgresso({ atual: 0, total: arquivos.length });
 
     for (let i = 0; i < arquivos.length; i++) {
       // Verifica se foi cancelado
-      if (cancelarProcessamento) break;
+      if (cancelarRef.current) break;
 
       const file = arquivos[i];
+      setProgresso({ atual: i + 1, total: arquivos.length });
       setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'processando' as const } : r));
 
       try {
@@ -181,7 +188,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
         } else {
           let erroMsg = 'Não foi possível processar o arquivo';
           if (file.type === 'application/pdf') {
-            erroMsg = 'Erro ao processar PDF. Verifique se a GOOGLE_AI_API_KEY está configurada no Vercel e tente novamente.';
+            erroMsg = 'Não foi possível processar o PDF. Verifique o arquivo e tente novamente.';
           }
           setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'erro' as const, erro: erroMsg } : r));
         }
@@ -195,10 +202,11 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
     }
 
     setProcessando(false);
-    setCancelarProcessamento(false);
+    cancelarRef.current = false;
+    setProgresso({ atual: 0, total: 0 });
     setArquivos([]);
     onNotaProcessada?.();
-  }, [arquivos, processarXMLNFe, processarArquivoComIA, adicionarNota, onNotaProcessada, cancelarProcessamento]);
+  }, [arquivos, processarXMLNFe, processarArquivoComIA, adicionarNota, onNotaProcessada]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -273,7 +281,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
                 {dragActive ? 'Ou toque para selecionar' : 'Arraste, toque ou selecione XML, PDF, JPG, PNG'}
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <Button variant="outline" size="lg" disabled={processando} onClick={abrirSeletorArquivos} type="button" className="min-h-[48px] touch-manipulation">
+                <Button variant="outline" size="lg" disabled={processando} onClick={(e) => { e.stopPropagation(); abrirSeletorArquivos(); }} type="button" className="min-h-[48px] touch-manipulation">
                   <Upload className="w-4 h-4 mr-2" />
                   Selecionar Arquivos
                 </Button>
@@ -462,12 +470,12 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
             <div className="flex justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
               <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-stone-400">
                 <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                <span>Processando... ({resultados.filter(r => r.status === 'processando').length}/{arquivos.length})</span>
+                <span aria-live="polite">Processando arquivo {progresso.atual} de {progresso.total}...</span>
               </div>
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => setCancelarProcessamento(true)}
+                onClick={() => { cancelarRef.current = true; }}
                 className="min-h-[48px] touch-manipulation"
               >
                 <X className="w-4 h-4 mr-2" />

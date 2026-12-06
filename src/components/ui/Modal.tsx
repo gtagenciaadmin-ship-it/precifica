@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, ReactNode, useEffect, useRef, useCallback } from 'react';
+import { ReactNode, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { X } from 'lucide-react';
@@ -38,6 +38,24 @@ export function Modal({
     onClose();
   }, [onClose]);
 
+  const trapFocus = useCallback((e: KeyboardEvent) => {
+    if (!contentRef.current) return;
+    const focusableElements = contentRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+    if (!firstElement || !lastElement) return;
+
+    if (e.shiftKey && document.activeElement === firstElement) {
+      e.preventDefault();
+      lastElement.focus();
+    } else if (!e.shiftKey && document.activeElement === lastElement) {
+      e.preventDefault();
+      firstElement.focus();
+    }
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement;
@@ -64,26 +82,7 @@ export function Modal({
         previousActiveElement.current?.focus();
       };
     }
-  }, [isOpen, closeOnEscape, handleClose]);
-
-  const trapFocus = (e: KeyboardEvent) => {
-    if (!contentRef.current) return;
-    const focusableElements = contentRef.current.querySelectorAll<
-      HTMLElement
-    >(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
-
-    if (e.shiftKey && document.activeElement === firstElement) {
-      e.preventDefault();
-      lastElement.focus();
-    } else if (!e.shiftKey && document.activeElement === lastElement) {
-      e.preventDefault();
-      firstElement.focus();
-    }
-  };
+  }, [isOpen, closeOnEscape, handleClose, trapFocus]);
 
   const handleOverlayClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (!closeOnOverlayClick) return;
@@ -120,13 +119,12 @@ export function Modal({
       ref={overlayRef}
       className="fixed inset-0 z-50"
       onClick={handleOverlayClick}
-      onTouchStart={handleOverlayClick}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
       aria-describedby={description ? 'modal-description' : undefined}
     >
-      <div className="fixed inset-0 bg-black/50 transition-opacity modal-overlay" aria-hidden="true" onTouchStart={(e) => e.stopPropagation()} />
+      <div className="fixed inset-0 bg-black/50 transition-opacity modal-overlay" aria-hidden="true" />
       <div className="flex min-h-full items-start justify-center p-4 pb-20">
         <div
           ref={contentRef}
@@ -155,8 +153,6 @@ export function Modal({
                   variant="ghost"
                   size="md"
                   onClick={handleCloseButtonClick}
-                  onTouchStart={(e) => { e.preventDefault(); handleCloseButtonClick(); }}
-                  onTouchEnd={(e) => { e.preventDefault(); handleCloseButtonClick(); }}
                   aria-label="Fechar modal"
                   className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded-lg p-2 min-h-[44px] min-w-[44px] touch-manipulation"
                 >

@@ -341,7 +341,7 @@ export default function ConfiguracoesPage() {
               </div>
               <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <p className="text-gray-500 dark:text-gray-400">Tecnologia</p>
-                <p className="font-medium text-gray-900 dark:text-white">Next.js 15 + React 19 + TypeScript</p>
+                <p className="font-medium text-gray-900 dark:text-white">Next.js 16 + React 19 + TypeScript</p>
               </div>
               <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <p className="text-gray-500 dark:text-gray-400">Armazenamento</p>

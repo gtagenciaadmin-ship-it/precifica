@@ -33,7 +33,8 @@ export function Header() {
       <div className="flex h-full items-center justify-between px-4 lg:px-6 gap-4 lg:pr-8">
         {/* Mobile menu button */}
         <button
-          className="lg:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+          type="button"
+          className="lg:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800 min-h-[44px] min-w-[44px] touch-manipulation"
           onClick={toggleMobileMenu}
           aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
         >
@@ -45,9 +46,10 @@ export function Header() {
           {temas.map(({ value, label, icon: Icon }) => (
             <button
               key={value}
+              type="button"
               onClick={() => definirTema(value)}
               className={clsx(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors',
+                'flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors min-h-[44px] touch-manipulation',
                 tema === value
                   ? 'bg-white dark:bg-stone-700 shadow-sm text-stone-950 dark:text-stone-50'
                   : 'text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100'
@@ -69,6 +71,7 @@ export function Header() {
           {session?.user ? (
             <div className="relative">
               <button
+                type="button"
                 className="flex items-center gap-2 px-3 py-1.5 bg-stone-100 dark:bg-stone-800 rounded-lg text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
                 onClick={toggleMobileMenu}
               >

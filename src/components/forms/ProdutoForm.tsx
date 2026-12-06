@@ -780,6 +780,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
         ].map((tab) => (
           <button
             key={tab.id}
+            type="button"
             role="tab"
             aria-selected={activeSection === tab.id}
             onClick={() => setActiveSection(tab.id as typeof activeSection)}

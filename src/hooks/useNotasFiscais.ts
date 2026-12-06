@@ -153,15 +153,15 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await response.json().catch(() => ({}));
         console.error('Erro API IA:', error);
-        return null;
+        throw new Error(error.error || 'Não foi possível processar o arquivo com a IA.');
       }
 
       const data = await response.json();
       if (!data.sucesso || !data.nota) {
         console.error('Erro no retorno da IA:', data);
-        return null;
+        throw new Error(data.error || 'A IA não conseguiu identificar os dados da nota fiscal.');
       }
 
       return data.nota;
