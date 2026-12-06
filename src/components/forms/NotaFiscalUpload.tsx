@@ -22,6 +22,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
 
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [processando, setProcessando] = useState(false);
+  const [cancelarProcessamento, setCancelarProcessamento] = useState(false);
   const [resultados, setResultados] = useState<Array<{
     file: File;
     status: 'pendente' | 'processando' | 'sucesso' | 'erro';
@@ -155,8 +156,12 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
   const processarTodos = useCallback(async () => {
     if (arquivos.length === 0) return;
     setProcessando(true);
+    setCancelarProcessamento(false);
 
     for (let i = 0; i < arquivos.length; i++) {
+      // Verifica se foi cancelado
+      if (cancelarProcessamento) break;
+
       const file = arquivos[i];
       setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'processando' as const } : r));
 
@@ -184,12 +189,16 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
         console.error('Erro ao processar arquivo:', error);
         setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'erro' as const, erro: error instanceof Error ? error.message : 'Erro desconhecido' } : r));
       }
+
+      // Yield to main thread to keep UI responsive
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
 
     setProcessando(false);
+    setCancelarProcessamento(false);
     setArquivos([]);
     onNotaProcessada?.();
-  }, [arquivos, processarXMLNFe, processarArquivoComIA, adicionarNota, onNotaProcessada]);
+  }, [arquivos, processarXMLNFe, processarArquivoComIA, adicionarNota, onNotaProcessada, cancelarProcessamento]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -440,11 +449,29 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
             ))}
           </div>
 
-          {hasPending && !hasProcessing && (
+          {hasPending && !hasProcessing && !processando && (
             <div className="flex justify-end pt-4 border-t border-stone-200 dark:border-stone-700">
               <Button size="lg" onClick={processarTodos} disabled={processando} className="min-h-[48px] touch-manipulation">
                 <Loader2 className="w-4 h-4 mr-2" />
                 Processar Todos ({resultados.filter(r => r.status === 'pendente').length})
+              </Button>
+            </div>
+          )}
+
+          {processando && (
+            <div className="flex justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
+              <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-stone-400">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                <span>Processando... ({resultados.filter(r => r.status === 'processando').length}/{arquivos.length})</span>
+              </div>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setCancelarProcessamento(true)}
+                className="min-h-[48px] touch-manipulation"
+              >
+                <X className="w-4 h-4 mr-2" />
+                Cancelar
               </Button>
             </div>
           )}

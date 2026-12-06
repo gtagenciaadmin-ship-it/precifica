@@ -87,6 +87,7 @@ export function Modal({
 
   const handleOverlayClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (closeOnOverlayClick && e.target === overlayRef.current) {
+      e.preventDefault();
       handleClose();
     }
   }, [closeOnOverlayClick, handleClose]);
@@ -149,7 +150,8 @@ export function Modal({
                   variant="ghost"
                   size="md"
                   onClick={handleCloseButtonClick}
-                  onTouchStart={handleCloseButtonClick}
+                  onTouchStart={(e) => { e.preventDefault(); handleCloseButtonClick(); }}
+                  onTouchEnd={(e) => { e.preventDefault(); handleCloseButtonClick(); }}
                   aria-label="Fechar modal"
                   className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded-lg p-2 min-h-[44px] min-w-[44px] touch-manipulation"
                 >
