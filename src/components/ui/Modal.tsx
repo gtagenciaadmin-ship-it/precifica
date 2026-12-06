@@ -85,7 +85,7 @@ export function Modal({
     }
   };
 
-  const handleOverlayClick = useCallback((e: React.MouseEvent) => {
+  const handleOverlayClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (closeOnOverlayClick && e.target === overlayRef.current) {
       handleClose();
     }

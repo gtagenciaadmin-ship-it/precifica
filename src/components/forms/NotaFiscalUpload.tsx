@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Button, Input, Badge } from '@/components/ui';
 import { Upload, FileText, X, CheckCircle, AlertTriangle, Loader2, Eye, Trash2 } from 'lucide-react';
 import { useNotasFiscais } from '@/hooks/useNotasFiscais';
@@ -109,9 +109,14 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
           const nota = await adicionarNota(notaParcial, file);
           setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'sucesso' as const, nota } : r));
         } else {
-          setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'erro' as const, erro: 'Não foi possível processar o arquivo' } : r));
+          let erroMsg = 'Não foi possível processar o arquivo';
+          if (file.type === 'application/pdf') {
+            erroMsg = 'Erro ao processar PDF. Verifique se a GOOGLE_AI_API_KEY está configurada no Vercel e tente novamente.';
+          }
+          setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'erro' as const, erro: erroMsg } : r));
         }
       } catch (error) {
+        console.error('Erro ao processar arquivo:', error);
         setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'erro' as const, erro: error instanceof Error ? error.message : 'Erro desconhecido' } : r));
       }
     }
@@ -139,6 +144,12 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
     }
   };
 
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const abrirSeletorArquivos = () => {
+    inputRef.current?.click();
+  };
+
   return (
     <div className="space-y-6">
       {/* Upload Area */}
@@ -154,6 +165,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
         onDrop={handleDrop}
       >
         <input
+          ref={inputRef}
           type="file"
           id="nota-upload"
           multiple
@@ -162,7 +174,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
           className="hidden"
           disabled={processando}
         />
-        <label htmlFor="nota-upload" className="cursor-pointer">
+        <div className="cursor-pointer" onClick={abrirSeletorArquivos}>
           <Upload className={`w-12 h-12 mx-auto mb-4 ${dragActive ? 'text-blue-500' : 'text-stone-400'}`} />
           <p className="text-lg font-medium text-stone-900 dark:text-stone-100 mb-2">
             {dragActive ? 'Solte os arquivos aqui' : 'Enviar Nota Fiscal (XML, PDF ou Imagem)'}
@@ -170,11 +182,11 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
           <p className="text-stone-500 dark:text-stone-400 mb-4">
             {dragActive ? 'Ou clique para selecionar' : 'Arraste e solte ou clique para selecionar múltiplos arquivos'}
           </p>
-          <Button variant="outline" size="lg" disabled={processando}>
+          <Button variant="outline" size="lg" disabled={processando} onClick={abrirSeletorArquivos} type="button">
             <Upload className="w-4 h-4 mr-2" />
             Selecionar Arquivos
           </Button>
-        </label>
+        </div>
       </div>
 
       {/* Lista de arquivos */}
