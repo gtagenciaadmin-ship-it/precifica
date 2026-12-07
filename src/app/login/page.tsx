@@ -16,6 +16,7 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState('');
+  const [resetSent, setResetSent] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -34,15 +35,39 @@ function LoginForm() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      setFormError('Informe seu e-mail acima para receber o link de redefinição.');
+      return;
+    }
+    setIsLoading(true);
+    setFormError('');
+    setResetSent(false);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      setResetSent(true);
+    } catch {
+      setFormError('Não foi possível enviar o link agora. Confira o e-mail e tente novamente.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return <div className="w-full max-w-sm">
     <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-600 text-white"><Calculator className="h-6 w-6" /></div><div><p className="text-lg font-semibold text-stone-950">Precifica</p><p className="text-xs text-stone-500">Precificação para pequenas empresas</p></div></div>
     <div className="mb-8"><h1 className="text-2xl font-semibold text-stone-950">Entrar na sua conta</h1><p className="mt-2 text-sm text-stone-500">Acesse custos, preços e resultados do seu negócio.</p></div>
     {formError && <div role="alert" className="mb-6 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle className="mt-0.5 h-4 w-4" /><span>{formError}</span></div>}
+    {resetSent && <div role="status" className="mb-6 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800">Enviamos um link de redefinição para seu e-mail. Verifique também a pasta de spam.</div>}
     <form onSubmit={handleSubmit} className="space-y-5">
       <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" required autoComplete="email" iconLeft={<User className="h-4 w-4" />} />
       <Input label="Senha" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required autoComplete="current-password" iconLeft={<Lock className="h-4 w-4" />} iconRight={<button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>} />
       <Button type="submit" className="w-full" size="lg" loading={isLoading}>{isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Entrando...</> : 'Entrar'}</Button>
     </form>
+    <button type="button" onClick={handleForgotPassword} className="mt-4 min-h-11 w-full text-sm font-semibold text-teal-700 hover:underline" disabled={isLoading}>Esqueci minha senha</button>
     <p className="mt-6 text-center text-sm text-stone-500">Ainda não tem acesso? <Link className="font-semibold text-teal-700 hover:underline" href="/register">Criar minha conta</Link></p>
     <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-stone-400"><ShieldCheck className="h-3.5 w-3.5" />Dados protegidos por autenticação individual</p>
   </div>;
