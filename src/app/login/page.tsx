@@ -45,8 +45,9 @@ function LoginForm() {
     setResetSent(false);
     try {
       const supabase = createClient();
+      const appOrigin = process.env.NEXT_PUBLIC_APP_URL || 'https://pricing-app-pink.vercel.app';
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${appOrigin}/reset-password`,
       });
       if (error) throw error;
       setResetSent(true);
