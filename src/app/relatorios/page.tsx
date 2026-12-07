@@ -24,6 +24,8 @@ import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, Bar
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
+import { clsx } from 'clsx';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export default function RelatoriosPage() {
   const { empresa } = useEmpresa();
@@ -335,6 +337,71 @@ export default function RelatoriosPage() {
           <Card className="bg-stone-950 text-white dark:bg-stone-900"><CardContent><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm text-stone-400">Leitura rápida</p><p className="mt-1 text-base font-medium">{melhorProduto ? `${melhorProduto.nome} é o item com maior lucro estimado. Use a aba Lucratividade para comparar todos os produtos.` : 'Cadastre produtos e quantidades vendidas para liberar análises mais completas.'}</p></div><TrendingUp className="hidden h-8 w-8 text-teal-400 sm:block" /></div></CardContent></Card>
         </section>
 
+        <section aria-label="Gráficos executivos" className="grid min-w-0 gap-4 xl:grid-cols-2">
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle>Lucro por produto</CardTitle>
+              <CardDescription>Itens com maior resultado estimado no mês</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[280px] w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={relatorioLucratividade.slice(0, 8)} margin={{ top: 8, right: 8, left: 0, bottom: 42 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="nome" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11 }} width={62} />
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} labelFormatter={(label) => `Produto: ${label}`} />
+                    <Bar dataKey="lucro" name="Lucro" fill="#0f766e" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle>Composição dos custos</CardTitle>
+              <CardDescription>Distribuição dos custos mapeados por categoria</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[280px] w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={relatorioCustos} dataKey="total" nameKey="categoria" cx="50%" cy="46%" outerRadius={88} innerRadius={52} paddingAngle={3}>
+                      {relatorioCustos.map((item, index) => <Cell key={`${item.categoria}-${index}`} fill={['#0f766e', '#14b8a6', '#38bdf8', '#f59e0b', '#f97316', '#64748b'][index % 6]} />)}
+                    </Pie>
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} />
+                    <Legend verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: 11 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0 overflow-hidden xl:col-span-2">
+            <CardHeader>
+              <CardTitle>Evolução mensal</CardTitle>
+              <CardDescription>Comparação entre faturamento, custos e lucro ao longo do ano</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={comparacaoMensal} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11 }} width={62} />
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Line type="monotone" dataKey="faturamento" name="Faturamento" stroke="#0f766e" strokeWidth={3} dot={false} />
+                    <Line type="monotone" dataKey="custosFixos" name="Custos fixos" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="lucro" name="Lucro" stroke="#38bdf8" strokeWidth={3} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
         {/* Conteúdo das Abas */}
         <div className="space-y-6">
           {activeTab === 'custos' && (
@@ -552,6 +619,3 @@ export default function RelatoriosPage() {
     </Layout>
   );
 }
-
-// Import necessário
-import { clsx } from 'clsx';

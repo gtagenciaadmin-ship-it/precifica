@@ -216,7 +216,7 @@ export default function SimuladorPage() {
                   {/* Cards principais */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className={clsx(
-                      'p-4 rounded-lg',
+                      'min-w-0 overflow-hidden rounded-2xl p-4',
                       resultado.estaNoPrejuizo
                         ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
                         : 'bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800'
@@ -231,30 +231,29 @@ export default function SimuladorPage() {
                           {resultado.estaNoPrejuizo ? 'PREJUÍZO' : 'LUCRATIVO'}
                         </span>
                       </div>
-                      <p className="text-3xl font-bold">
-                        {resultado.estaNoPrejuizo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}
+                      <p className={clsx('whitespace-nowrap text-2xl font-bold sm:text-3xl', resultado.estaNoPrejuizo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400')}>
                         {formatarMoeda(resultado.lucroPorVenda)}
                       </p>
                       <p className="text-sm text-stone-600 dark:text-stone-400">Lucro por Venda</p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800">
+                    <div className="min-w-0 overflow-hidden rounded-2xl border border-teal-200 bg-teal-50 p-4 dark:border-teal-800 dark:bg-teal-900/20">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Margem de Lucro</p>
-                      <p className="text-3xl font-bold text-teal-600 dark:text-teal-400">
+                      <p className="whitespace-nowrap text-2xl font-bold text-teal-600 dark:text-teal-400 sm:text-3xl">
                         {formatarPercentual(resultado.margemLucro)}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                    <div className="min-w-0 overflow-hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Receita Líquida</p>
-                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                      <p className="whitespace-nowrap text-2xl font-bold text-amber-600 dark:text-amber-400 sm:text-3xl">
                         {formatarMoeda(resultado.receitaLiquida)}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                    <div className="min-w-0 overflow-hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Preço Mínimo (30% margem)</p>
-                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                      <p className="whitespace-nowrap text-2xl font-bold text-amber-600 dark:text-amber-400 sm:text-3xl">
                         {formatarMoeda(resultado.precoMinimo)}
                       </p>
                     </div>
