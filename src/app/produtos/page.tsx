@@ -129,7 +129,7 @@ export default function ProdutosPage() {
               Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
-          <Button onClick={() => handleOpenModal()} className="w-full rounded-full bg-slate-950 text-white shadow-lg shadow-slate-950/20 hover:bg-teal-700 sm:w-auto dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400">
+          <Button variant="secondary" onClick={() => handleOpenModal()} className="w-full rounded-full !bg-slate-950 !text-white shadow-lg shadow-slate-950/20 hover:!bg-teal-700 sm:w-auto dark:!bg-teal-500 dark:!text-slate-950 dark:hover:!bg-teal-400">
             <Plus className="w-4 h-4" />
             Novo Produto/Serviço
           </Button>
