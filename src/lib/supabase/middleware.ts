@@ -23,7 +23,7 @@ export async function updateSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
-  const isPublic = pathname === '/login' || pathname === '/register' || pathname.startsWith('/api/auth') || pathname.startsWith('/_next');
+  const isPublic = pathname === '/login' || pathname === '/register' || pathname === '/reset-password' || pathname.startsWith('/api/auth') || pathname.startsWith('/_next');
 
   if (!user && !isPublic) {
     const loginUrl = request.nextUrl.clone();
