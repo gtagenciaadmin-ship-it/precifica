@@ -267,6 +267,11 @@ export default function RelatoriosPage() {
     { id: 'taxas', label: 'Taxas e Apps', icon: Package },
     { id: 'comparacao', label: 'Comparação Mensal', icon: BarChart3 },
   ] as const;
+  const totalCustosDashboard = relatorioCustos.reduce((s, item) => s + item.total, 0);
+  const totalFaturamentoDashboard = relatorioLucratividade.reduce((s, item) => s + item.faturamento, 0);
+  const totalLucroDashboard = relatorioLucratividade.reduce((s, item) => s + item.lucro, 0);
+  const margemDashboard = totalFaturamentoDashboard > 0 ? (totalLucroDashboard / totalFaturamentoDashboard) * 100 : 0;
+  const melhorProduto = [...relatorioLucratividade].sort((a, b) => b.lucro - a.lucro)[0];
 
   return (
     <Layout>
@@ -318,6 +323,17 @@ export default function RelatoriosPage() {
             ))}
           </nav>
         </div>
+
+        <section aria-label="Resumo executivo" className="space-y-4">
+          <div className="flex items-center justify-between"><div><h2 className="text-lg font-semibold text-stone-900 dark:text-white">Visão geral do negócio</h2><p className="text-sm text-stone-500 dark:text-stone-400">Resumo rápido para decidir onde ajustar sua precificação.</p></div><Badge variant={totalLucroDashboard >= 0 ? 'success' : 'danger'}>{totalLucroDashboard >= 0 ? 'Operação positiva' : 'Atenção ao prejuízo'}</Badge></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <Card className="overflow-hidden border-emerald-100 dark:border-emerald-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-emerald-100 p-2 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"><TrendingUp className="w-4 h-4" /></div><p className="text-sm text-stone-500">Faturamento estimado</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalFaturamentoDashboard)}</p><p className="mt-1 text-xs text-stone-500">com base nas quantidades mensais</p></CardContent></Card>
+            <Card className="overflow-hidden border-amber-100 dark:border-amber-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-amber-100 p-2 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"><DollarSign className="w-4 h-4" /></div><p className="text-sm text-stone-500">Custos mapeados</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalCustosDashboard)}</p><p className="mt-1 text-xs text-stone-500">custos fixos e folha</p></CardContent></Card>
+            <Card className="overflow-hidden border-teal-100 dark:border-teal-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-teal-100 p-2 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300"><BarChart3 className="w-4 h-4" /></div><p className="text-sm text-stone-500">Lucro estimado</p><p className={`mt-2 text-2xl font-bold ${totalLucroDashboard >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(totalLucroDashboard)}</p><p className="mt-1 text-xs text-stone-500">margem média {formatarPercentual(margemDashboard)}</p></CardContent></Card>
+            <Card className="overflow-hidden border-sky-100 dark:border-sky-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-sky-100 p-2 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"><Package className="w-4 h-4" /></div><p className="text-sm text-stone-500">Produto destaque</p><p className="mt-2 truncate text-lg font-bold text-stone-900 dark:text-white">{melhorProduto?.nome || '—'}</p><p className="mt-1 text-xs text-stone-500">{melhorProduto ? `${formatarMoeda(melhorProduto.lucro)} de lucro estimado` : 'Cadastre produtos para analisar'}</p></CardContent></Card>
+          </div>
+          <Card className="bg-stone-950 text-white dark:bg-stone-900"><CardContent><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm text-stone-400">Leitura rápida</p><p className="mt-1 text-base font-medium">{melhorProduto ? `${melhorProduto.nome} é o item com maior lucro estimado. Use a aba Lucratividade para comparar todos os produtos.` : 'Cadastre produtos e quantidades vendidas para liberar análises mais completas.'}</p></div><TrendingUp className="hidden h-8 w-8 text-teal-400 sm:block" /></div></CardContent></Card>
+        </section>
 
         {/* Conteúdo das Abas */}
         <div className="space-y-6">
