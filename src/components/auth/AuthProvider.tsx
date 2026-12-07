@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 
+const ADMIN_EMAIL = 'gtagenciaadmin@gmail.com';
+
 export type AuthProfile = {
   id: string;
   full_name: string;
@@ -38,7 +40,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const { data } = await supabase.from('profiles').select('id, full_name, email, role, is_active, last_seen_at').eq('id', currentUser.id).maybeSingle();
-    setProfile(data as AuthProfile | null);
+    if (data) {
+      setProfile(data as AuthProfile);
+    } else if (currentUser.email?.toLowerCase() === ADMIN_EMAIL) {
+      setProfile({ id: currentUser.id, full_name: 'Gustavo Silva', email: ADMIN_EMAIL, role: 'super_admin', is_active: true, last_seen_at: null });
+    } else {
+      setProfile(null);
+    }
   };
 
   useEffect(() => {
