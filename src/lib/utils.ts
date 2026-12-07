@@ -1,4 +1,4 @@
-import type { Empresa, CustoFixo, Funcionario, CustoVariavel, ProdutoServico, Configuracoes, BackupData } from '@/types';
+import type { Empresa, CustoFixo, Funcionario, CustoVariavel, ProdutoServico, Configuracoes, BackupData, Insumo } from '@/types';
 import { formatarMoeda, formatarPercentual } from './calculos';
 
 /**
@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   funcionarios: 'pricing_funcionarios',
   custosVariaveis: 'pricing_custos_variaveis',
   produtosServicos: 'pricing_produtos_servicos',
+  insumos: 'pricing_insumos',
   configuracoes: 'pricing_configuracoes',
 } as const;
 
@@ -274,6 +275,14 @@ export function saveProdutosServicos(produtos: ProdutoServico[]): void {
   saveToStorage(STORAGE_KEYS.produtosServicos, produtos);
 }
 
+export function getInsumos(): Insumo[] {
+  return getFromStorage<Insumo[]>(STORAGE_KEYS.insumos, []);
+}
+
+export function saveInsumos(insumos: Insumo[]): void {
+  saveToStorage(STORAGE_KEYS.insumos, insumos);
+}
+
 export function getConfiguracoes(): Configuracoes {
   return getFromStorage<Configuracoes>(STORAGE_KEYS.configuracoes, CONFIGURACOES_PADRAO);
 }
@@ -316,6 +325,7 @@ export function exportarBackup(): BackupData {
     funcionarios: getFuncionarios(),
     custosVariaveis: getCustosVariaveis(),
     produtosServicos: getProdutosServicos(),
+    insumos: getInsumos(),
     configuracoes: getConfiguracoes(),
     exportedAt: new Date().toISOString(),
   };
@@ -330,6 +340,7 @@ export function importarBackup(data: BackupData): void {
   saveFuncionarios(data.funcionarios || []);
   saveCustosVariaveis(data.custosVariaveis || []);
   saveProdutosServicos(data.produtosServicos || []);
+  saveInsumos(data.insumos || []);
   saveConfiguracoes(data.configuracoes || CONFIGURACOES_PADRAO);
 }
 

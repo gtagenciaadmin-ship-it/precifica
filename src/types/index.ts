@@ -37,6 +37,25 @@ export type TipoCalculoVariavel = 'fixo_por_venda' | 'percentual_preco' | 'perce
 
 export type CategoriaProduto = 'produto' | 'servico';
 
+export type UnidadeCompra = 'kg' | 'g' | 'l' | 'ml' | 'cx' | 'pct' | 'un';
+export type UnidadeBase = 'g' | 'ml' | 'un';
+
+/** Catálogo de compras reutilizado nas fichas técnicas dos produtos. */
+export interface Insumo {
+  id: string;
+  nome: string;
+  categoria: string;
+  unidadeCompra: UnidadeCompra;
+  precoCompra: number;
+  quantidadeEmbalagem: number;
+  unidadesPorEmbalagem?: number;
+  pesoPorUnidade?: number;
+  unidadeBase: UnidadeBase;
+  ativo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Empresa {
   id: string;
   nome: string;
@@ -102,6 +121,8 @@ export interface Ingrediente {
   custoUnitario: number; // custo por unidade (ex: R$/kg)
   perdaPercentual: number; // % de perda no preparo
   custoTotal: number; // calculado: quantidade * custoUnitario * (1 + perdaPercentual/100)
+  /** Opcional para preservar ingredientes antigos cadastrados manualmente. */
+  insumoId?: string;
 }
 
 export type CanalVenda = 'proprio' | 'ifood' | '99' | 'whatsapp' | 'rappi' | 'uber' | 'outro';
@@ -239,6 +260,7 @@ export interface BackupData {
   funcionarios: Funcionario[];
   custosVariaveis: CustoVariavel[];
   produtosServicos: ProdutoServico[];
+  insumos?: Insumo[];
   configuracoes: Configuracoes;
   exportedAt: string;
 }

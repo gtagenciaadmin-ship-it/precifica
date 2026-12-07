@@ -10,6 +10,7 @@ import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useInsumos } from '@/hooks/useInsumos';
 import { useToast } from '@/hooks/useToast';
 import { CATEGORIA_PRODUTO_LABELS } from '@/types';
 import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
@@ -21,6 +22,7 @@ export default function ProdutosPage() {
   const { config } = useConfiguracoes();
   const { funcionarios, total: totalFolha } = useFuncionarios(config);
   const { empresa } = useEmpresa();
+  const { insumos } = useInsumos();
   const { produtos, loading, adicionar, editar, remover, alternarAtivo, getProdutoComCalculos } = useProdutos(
     custosVariaveis,
     custosFixos,
@@ -88,7 +90,10 @@ export default function ProdutosPage() {
 
   // Calcular totais
   const totalFaturamento = produtosAtivos.reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
-  const totalCustoDireto = produtosAtivos.reduce((sum, p) => sum + p.custoDireto * p.quantidadeVendidaMes, 0);
+  const totalCustoDireto = produtosAtivos.reduce((sum, p) => {
+    const item = getProdutoComCalculos(p);
+    return sum + (item.custoDiretoCalculado || 0) * p.quantidadeVendidaMes;
+  }, 0);
   const totalLucro = produtosAtivos.reduce((sum, p) => {
     const item = getProdutoComCalculos(p);
     return sum + (item.lucro || 0);
@@ -127,51 +132,51 @@ export default function ProdutosPage() {
         </div>
 
         {/* KPIs */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
               <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
                 <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Itens Ativos</p>
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{produtosAtivos.length}</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">{produtosAtivos.length}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
               <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Faturamento Total</p>
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{formatarMoeda(totalFaturamento)}</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">{formatarMoeda(totalFaturamento)}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
               <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
                 <Calculator className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Custo Direto Total</p>
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">{formatarMoeda(totalCustoDireto)}</p>
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">{formatarMoeda(totalCustoDireto)}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
               <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <CheckCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Lucro Total/Mês</p>
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">
                   {totalLucro >= 0 ? formatarMoeda(totalLucro) : `- ${formatarMoeda(Math.abs(totalLucro))}`}
                 </p>
               </div>
@@ -179,13 +184,13 @@ export default function ProdutosPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
               <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
                 <Target className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Margem Desejada Média</p>
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">
                   {produtosAtivos.length > 0
                     ? formatarPercentual(produtosAtivos.reduce((s, p) => s + p.margemLucroDesejada, 0) / produtosAtivos.length)
                     : '—'}
@@ -195,13 +200,13 @@ export default function ProdutosPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
               <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
                 <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Qtd. Total Vendida</p>
-                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50">
+                <p className="text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">
                   {formatarNumero(produtosAtivos.reduce((s, p) => s + p.quantidadeVendidaMes, 0))}
                 </p>
               </div>
@@ -542,6 +547,7 @@ export default function ProdutosPage() {
           <ProdutoForm
             produto={editingProduto}
             custosVariaveis={custosVariaveis}
+            insumos={insumos}
             onSave={handleSave}
             loading={false}
             onCancel={handleCloseModal}

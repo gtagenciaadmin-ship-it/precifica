@@ -8,6 +8,7 @@ import type {
   Ingrediente,
   CanalVendaConfig,
   CanalVenda,
+  Insumo,
 } from '@/types';
 import {
   CATEGORIA_PRODUTO_LABELS,
@@ -16,11 +17,13 @@ import {
 } from '@/types';
 import { Input, Select, Button, Badge } from '@/components/ui';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
+import { custoPorUnidadeBase } from '@/hooks/useInsumos';
 import { Plus, Trash2, Edit2, X, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, AlertTriangle, CheckCircle } from 'lucide-react';
 
 interface ProdutoFormProps {
   produto?: ProdutoServico | null;
   custosVariaveis: CustoVariavel[];
+  insumos?: Insumo[];
   onSave: (dados: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>) => void;
   loading?: boolean;
   onCancel: () => void;
@@ -30,7 +33,7 @@ const CATEGORIA_OPTIONS = Object.entries(CATEGORIA_PRODUTO_LABELS).map(([value, 
 const UNIDADE_OPTIONS = Object.entries(UNIDADE_LABELS).map(([value, label]) => ({ value, label }));
 const CANAL_OPTIONS = Object.entries(CANAL_VENDA_LABELS).map(([value, label]) => ({ value, label }));
 
-export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCancel }: ProdutoFormProps) {
+export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, loading, onCancel }: ProdutoFormProps) {
   const [formData, setFormData] = useState<Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>>({
     nome: '',
     categoria: 'produto',
@@ -222,6 +225,18 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
       custoUnitario: 0,
       perdaPercentual: 0,
       custoTotal: 0,
+    });
+  };
+
+  const selecionarInsumo = (insumoId: string) => {
+    const insumo = insumos.find(item => item.id === insumoId);
+    if (!insumo || !editandoIngrediente) return;
+    setEditandoIngrediente({
+      ...editandoIngrediente,
+      insumoId: insumo.id,
+      nome: insumo.nome,
+      unidade: insumo.unidadeBase,
+      custoUnitario: custoPorUnidadeBase(insumo),
     });
   };
 
@@ -497,6 +512,15 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
           <div className="w-full max-w-md bg-white dark:bg-stone-800 rounded-xl shadow-xl p-6" onClick={e => e.stopPropagation()}>
             <h4 className="text-lg font-semibold mb-4">{editandoIngrediente.id ? 'Editar' : 'Novo'} Ingrediente</h4>
             <form onSubmit={handleIngredienteSubmit} className="space-y-4">
+              {insumos.length > 0 && (
+                <Select
+                  label="Usar insumo cadastrado (opcional)"
+                  value={editandoIngrediente.insumoId || ''}
+                  onChange={(e) => selecionarInsumo(e.target.value)}
+                  options={insumos.filter(i => i.ativo).map(i => ({ value: i.id, label: `${i.nome} — ${formatarMoeda(custoPorUnidadeBase(i))}/${i.unidadeBase}` }))}
+                  placeholder="Escolha carne, queijo, embalagem..."
+                />
+              )}
               <Input
                 label="Nome *"
                 value={editandoIngrediente.nome}
