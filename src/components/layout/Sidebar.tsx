@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { clsx } from 'clsx';
 import { useMobileMenu } from '@/context/MobileMenuContext';
+import { useAuth } from '@/components/auth/AuthProvider';
 import {
   LayoutDashboard,
   Building2,
@@ -15,6 +16,7 @@ import {
   Scale,
   FileText,
   Settings,
+  ShieldCheck,
 } from 'lucide-react';
 
 const navigation = [
@@ -34,6 +36,8 @@ const navigation = [
 export function Sidebar() {
   const pathname = usePathname();
   const { isOpen, close } = useMobileMenu();
+  const { profile } = useAuth();
+  const canAccessAdmin = ['super_admin', 'admin_suporte'].includes(profile?.role || '');
 
 
   return (
@@ -88,6 +92,22 @@ export function Sidebar() {
             </Link>
           );
         })}
+        {canAccessAdmin && (
+          <Link
+            href="/admin"
+            onClick={close}
+            className={clsx(
+              'group relative mt-4 flex items-center gap-3 border-t border-stone-200 px-3 pt-4 text-sm font-semibold transition-colors w-full text-left min-h-[44px] touch-manipulation dark:border-stone-800',
+              pathname === '/admin' || pathname.startsWith('/admin/')
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : 'text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-200'
+            )}
+            aria-current={pathname === '/admin' ? 'page' : undefined}
+          >
+            <ShieldCheck className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+            <span className="truncate">Administração</span>
+          </Link>
+        )}
       </nav>
 
       <div className="p-4 border-t border-stone-200 dark:border-stone-800">
