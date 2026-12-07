@@ -115,20 +115,24 @@ export default function ProdutosPage() {
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-600 to-cyan-700 p-6 text-white shadow-[0_18px_45px_-24px_rgba(13,148,136,0.7)] sm:p-7">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-stone-950 dark:text-stone-50 flex items-center gap-2">
-              <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-teal-100">Centro de precificação</p>
+            <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
+              <Box className="h-6 w-6 text-teal-100" />
               Produtos e Serviços
             </h1>
-            <p className="text-stone-600 dark:text-stone-400 mt-1">
+            <p className="mt-2 max-w-2xl text-sm text-teal-50/85">
               Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
-          <Button onClick={() => handleOpenModal()} className="w-full sm:w-auto">
+          <Button onClick={() => handleOpenModal()} className="w-full bg-white text-teal-700 shadow-lg shadow-teal-950/20 hover:bg-teal-50 sm:w-auto">
             <Plus className="w-4 h-4" />
             Novo Produto/Serviço
           </Button>
+          </div>
         </div>
 
         {/* KPIs */}

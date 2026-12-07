@@ -34,7 +34,7 @@ export function Layout({ children }: LayoutProps) {
           <Sidebar />
           <div className="lg:pl-64">
             <Header />
-            <main className="min-h-[calc(100vh-4rem)] bg-[radial-gradient(circle_at_100%_0%,rgba(13,148,136,0.08),transparent_28%),radial-gradient(circle_at_0%_100%,rgba(245,158,11,0.05),transparent_24%)] p-4 lg:p-6 dark:bg-[radial-gradient(circle_at_100%_0%,rgba(13,148,136,0.10),transparent_28%),radial-gradient(circle_at_0%_100%,rgba(245,158,11,0.06),transparent_24%)]">
+            <main className="min-h-[calc(100vh-4rem)] bg-[#f3f7f7] bg-[radial-gradient(circle_at_100%_0%,rgba(13,148,136,0.13),transparent_30%),radial-gradient(circle_at_0%_100%,rgba(245,158,11,0.07),transparent_25%)] p-4 lg:p-6 dark:bg-stone-950 dark:bg-[radial-gradient(circle_at_100%_0%,rgba(13,148,136,0.14),transparent_30%),radial-gradient(circle_at_0%_100%,rgba(245,158,11,0.08),transparent_25%)]">
               <div className="mx-auto max-w-7xl">{children}</div>
             </main>
           </div>
