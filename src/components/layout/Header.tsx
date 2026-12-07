@@ -1,15 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useSession, signIn, signOut } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { useTema } from '@/hooks';
 import { useMobileMenu } from '@/context/MobileMenuContext';
 import { Button } from '@/components/ui';
-import { Sun, Moon, Monitor, LogOut, User, Menu, X } from 'lucide-react';
+import { Sun, Moon, Monitor, LogOut, User, Menu, X, ShieldCheck } from 'lucide-react';
 import { clsx } from 'clsx';
 
 export function Header() {
-  const { data: session } = useSession();
+  const router = useRouter();
+  const { user, profile, signOut } = useAuth();
   const { tema, definirTema } = useTema();
   const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu } = useMobileMenu();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -47,7 +49,7 @@ export function Header() {
   ] as const;
 
   const handleSignOut = () => {
-    signOut({ callbackUrl: '/login' });
+    signOut().then(() => router.replace('/login'));
   };
 
   return (
@@ -92,7 +94,7 @@ export function Header() {
             <span>BRL</span>
           </div>
 
-          {session?.user ? (
+          {user ? (
             <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
@@ -103,15 +105,25 @@ export function Header() {
                 aria-label="Menu do usuário"
               >
                 <User className="w-4 h-4" />
-                <span className="hidden sm:inline">{session.user.name}</span>
+                <span className="hidden sm:inline">{profile?.full_name || user.email}</span>
               </button>
 
               {userMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-stone-800 rounded-lg shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-50">
                   <div className="px-4 py-2 border-b border-stone-200 dark:border-stone-700">
-                    <p className="font-medium text-stone-950 dark:text-stone-50">{session.user.name}</p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">{session.user.email}</p>
+                    <p className="font-medium text-stone-950 dark:text-stone-50">{profile?.full_name || user.email}</p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">{user.email}</p>
                   </div>
+                  {['super_admin', 'admin_suporte'].includes(profile?.role || '') && (
+                    <a
+                      href="/admin"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex min-h-[44px] items-center gap-2 px-4 py-2 text-left text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-700"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Painel administrativo
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -124,7 +136,7 @@ export function Header() {
               )}
             </div>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => signIn('credentials', { callbackUrl: '/dashboard' })}>
+            <Button variant="ghost" size="sm" onClick={() => router.push('/login')}>
               Entrar
             </Button>
           )}
