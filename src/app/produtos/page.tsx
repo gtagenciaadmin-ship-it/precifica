@@ -115,20 +115,21 @@ export default function ProdutosPage() {
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
         {/* Header */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-600 to-cyan-700 p-6 text-white shadow-[0_18px_45px_-24px_rgba(13,148,136,0.7)] sm:p-7">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white p-6 text-slate-950 shadow-[0_20px_55px_-30px_rgba(15,23,42,0.28)] sm:p-8 dark:border-stone-800 dark:bg-stone-900 dark:text-white">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-200/60 blur-2xl dark:bg-teal-900/30" />
+          <div className="pointer-events-none absolute right-16 bottom-[-90px] h-40 w-40 rounded-full border-[22px] border-teal-100/80 dark:border-teal-900/30" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-teal-100">Centro de precificação</p>
-            <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
-              <Box className="h-6 w-6 text-teal-100" />
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-teal-600 dark:text-teal-300"><span className="h-2 w-2 rounded-full bg-cyan-400" /> Centro de precificação</p>
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+              <Box className="h-6 w-6 text-teal-600 dark:text-teal-300" />
               Produtos e Serviços
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-teal-50/85">
+            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-stone-300">
               Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
-          <Button onClick={() => handleOpenModal()} className="w-full bg-white text-teal-700 shadow-lg shadow-teal-950/20 hover:bg-teal-50 sm:w-auto">
+          <Button onClick={() => handleOpenModal()} className="w-full rounded-full bg-slate-950 text-white shadow-lg shadow-slate-950/20 hover:bg-teal-700 sm:w-auto dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400">
             <Plus className="w-4 h-4" />
             Novo Produto/Serviço
           </Button>
