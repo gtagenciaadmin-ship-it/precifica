@@ -12,10 +12,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = 'default', padding = 'md', children, ...props }, ref) => {
     const variants = {
       default:
-        'bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-[0_1px_2px_rgba(28,25,23,0.04)]',
-      outlined: 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800',
+        'bg-white/95 dark:bg-stone-900/95 border border-stone-200/80 dark:border-stone-800 shadow-[0_8px_30px_-22px_rgba(15,23,42,0.45)]',
+      outlined: 'bg-white/95 dark:bg-stone-900/95 border border-stone-200 dark:border-stone-800 shadow-[0_4px_18px_-16px_rgba(15,23,42,0.35)]',
       elevated:
-        'bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-800 shadow-[0_8px_24px_-12px_rgba(28,25,23,0.25)]',
+        'bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-800 shadow-[0_18px_42px_-20px_rgba(15,23,42,0.32)]',
     };
 
     const paddings = {
@@ -29,7 +29,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={clsx(
-          'rounded-2xl',
+          'rounded-2xl transition-shadow duration-200',
           variants[variant],
           paddings[padding],
           className

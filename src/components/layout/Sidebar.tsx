@@ -50,17 +50,17 @@ export function Sidebar() {
           aria-hidden="true"
         />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-stone-950 border-r border-stone-200 dark:border-stone-800 transform transition-transform duration-200 ease-in-out ${
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white/95 dark:bg-stone-950 border-r border-stone-200/80 dark:border-stone-800 shadow-[12px_0_32px_-28px_rgba(15,23,42,0.55)] transform transition-transform duration-200 ease-in-out ${
         isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
 
-      <div className="flex h-16 items-center justify-between px-6 border-b border-stone-200 dark:border-stone-800">
+      <div className="flex h-16 items-center justify-between px-6 border-b border-stone-200 dark:border-stone-800 bg-gradient-to-r from-white to-teal-50/60 dark:from-stone-950 dark:to-teal-950/20">
         <Link
           href="/dashboard"
           onClick={close}
           className="flex items-center gap-2 w-full min-h-[44px] touch-manipulation"
         >
-          <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 shadow-lg shadow-teal-600/20 flex items-center justify-center">
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -89,7 +89,7 @@ export function Sidebar() {
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-teal-600 dark:bg-teal-400" aria-hidden="true" />
               )}
               <item.icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span className="truncate">{item.name}</span>
+              <span className="truncate tracking-[-0.01em]">{item.name}</span>
             </Link>
           );
         })}

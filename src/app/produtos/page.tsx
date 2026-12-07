@@ -132,65 +132,65 @@ export default function ProdutosPage() {
         </div>
 
         {/* KPIs */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-          <Card className="h-full overflow-hidden">
-            <CardContent className="flex items-center gap-4 p-4 min-w-0 min-h-[116px]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Card className="overflow-hidden">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0 h-[104px]">
               <div className="p-3 w-12 h-12 shrink-0 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
                 <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm text-stone-600 dark:text-stone-400">Itens Ativos</p>
-                <p className="text-xl sm:text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">{produtosAtivos.length}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">Itens Ativos</p>
+                <p className="text-xl font-bold leading-none text-stone-950 dark:text-stone-50 whitespace-nowrap">{produtosAtivos.length}</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="h-full overflow-hidden">
-            <CardContent className="flex items-center gap-4 p-4 min-w-0 min-h-[116px]">
+          <Card className="overflow-hidden">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0 h-[104px]">
               <div className="p-3 w-12 h-12 shrink-0 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm text-stone-600 dark:text-stone-400">Faturamento Total</p>
-                <p className="text-xl sm:text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">{formatarMoeda(totalFaturamento)}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">Faturamento Total</p>
+                <p className="text-xl font-bold leading-none text-stone-950 dark:text-stone-50 whitespace-nowrap">{formatarMoeda(totalFaturamento)}</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="h-full overflow-hidden">
-            <CardContent className="flex items-center gap-4 p-4 min-w-0 min-h-[116px]">
+          <Card className="overflow-hidden">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0 h-[104px]">
               <div className="p-3 w-12 h-12 shrink-0 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
                 <Calculator className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm text-stone-600 dark:text-stone-400">Custo Direto Total</p>
-                <p className="text-xl sm:text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">{formatarMoeda(totalCustoDireto)}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">Custo Direto Total</p>
+                <p className="text-xl font-bold leading-none text-stone-950 dark:text-stone-50 whitespace-nowrap">{formatarMoeda(totalCustoDireto)}</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="h-full overflow-hidden">
-            <CardContent className="flex items-center gap-4 p-4 min-w-0 min-h-[116px]">
+          <Card className="overflow-hidden">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0 h-[104px]">
               <div className="p-3 w-12 h-12 shrink-0 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <CheckCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm text-stone-600 dark:text-stone-400">Lucro Total/Mês</p>
-                <p className="text-xl sm:text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">Lucro Total/Mês</p>
+                <p className="text-xl font-bold leading-none text-stone-950 dark:text-stone-50 whitespace-nowrap">
                   {totalLucro >= 0 ? formatarMoeda(totalLucro) : `- ${formatarMoeda(Math.abs(totalLucro))}`}
                 </p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="h-full overflow-hidden">
-            <CardContent className="flex items-center gap-4 p-4 min-w-0 min-h-[116px]">
+          <Card className="overflow-hidden">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0 h-[104px]">
               <div className="p-3 w-12 h-12 shrink-0 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
                 <Target className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm text-stone-600 dark:text-stone-400">Margem Desejada Média</p>
-                <p className="text-xl sm:text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">Margem Desejada Média</p>
+                <p className="text-xl font-bold leading-none text-stone-950 dark:text-stone-50 whitespace-nowrap">
                   {produtosAtivos.length > 0
                     ? formatarPercentual(produtosAtivos.reduce((s, p) => s + p.margemLucroDesejada, 0) / produtosAtivos.length)
                     : '—'}
@@ -199,14 +199,14 @@ export default function ProdutosPage() {
             </CardContent>
           </Card>
 
-          <Card className="h-full overflow-hidden">
-            <CardContent className="flex items-center gap-4 p-4 min-w-0 min-h-[116px]">
+          <Card className="overflow-hidden">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0 h-[104px]">
               <div className="p-3 w-12 h-12 shrink-0 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
                 <Box className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm text-stone-600 dark:text-stone-400">Qtd. Total Vendida</p>
-                <p className="text-xl sm:text-2xl font-bold text-stone-950 dark:text-stone-50 break-words">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">Qtd. Total Vendida</p>
+                <p className="text-xl font-bold leading-none text-stone-950 dark:text-stone-50 whitespace-nowrap">
                   {formatarNumero(produtosAtivos.reduce((s, p) => s + p.quantidadeVendidaMes, 0))}
                 </p>
               </div>

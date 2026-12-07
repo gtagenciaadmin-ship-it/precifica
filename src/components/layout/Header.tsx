@@ -53,7 +53,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-white/80 dark:bg-stone-950/80 backdrop-blur-sm border-b border-stone-200 dark:border-stone-800">
+    <header className="sticky top-0 z-40 h-16 bg-white/85 dark:bg-stone-950/85 backdrop-blur-xl border-b border-stone-200/80 dark:border-stone-800 shadow-[0_8px_24px_-24px_rgba(15,23,42,0.55)]">
       <div className="flex h-full items-center justify-between px-4 lg:px-6 gap-4 lg:pr-8">
         {/* Mobile menu button */}
         <button
@@ -66,7 +66,7 @@ export function Header() {
         </button>
 
         {/* Theme selector */}
-        <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 rounded-lg p-1" role="group" aria-label="Tema">
+        <div className="flex items-center gap-1 bg-stone-100/90 dark:bg-stone-800/90 rounded-xl p-1 ring-1 ring-stone-200/70 dark:ring-stone-700/70" role="group" aria-label="Tema">
           {temas.map(({ value, label, icon: Icon }) => (
             <button
               key={value}
