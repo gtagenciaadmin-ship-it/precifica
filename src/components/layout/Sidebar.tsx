@@ -16,6 +16,7 @@ import {
   Scale,
   FileText,
   Settings,
+  ClipboardList,
 } from 'lucide-react';
 
 const navigation = [
@@ -26,6 +27,7 @@ const navigation = [
   { name: 'Custos Variáveis', href: '/custos-variaveis', icon: Package },
   { name: 'Produtos e Serviços', href: '/produtos', icon: Box },
   { name: 'Despesas & Notas', href: '/despesas', icon: CreditCard },
+  { name: 'Operação', href: '/operacao', icon: ClipboardList },
   { name: 'Simulador de Preço', href: '/simulador', icon: Calculator },
   { name: 'Ponto de Equilíbrio', href: '/ponto-equilibrio', icon: Scale },
   { name: 'Relatórios', href: '/relatorios', icon: FileText },

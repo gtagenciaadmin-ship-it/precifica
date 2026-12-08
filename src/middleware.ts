@@ -5,9 +5,10 @@ export default auth((req) => {
   const isOnLogin = req.nextUrl.pathname.startsWith('/login');
   const isOnApiAuth = req.nextUrl.pathname.startsWith('/api/auth');
   const isOnRegister = req.nextUrl.pathname.startsWith('/register');
+  const isOnOperacionalPublico = req.nextUrl.pathname.startsWith('/op/');
 
   // Permitir rotas públicas
-  if (isOnLogin || isOnApiAuth || isOnRegister) {
+  if (isOnLogin || isOnApiAuth || isOnRegister || isOnOperacionalPublico) {
     return;
   }
 
@@ -28,7 +29,9 @@ export const config = {
      * - public folder
      * - login page
      * - api/auth
+     * - register
+     * - operacional público (/op/)
      */
-    '/((?!_next/static|_next/image|favicon.ico|public|login|api/auth|register).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public|login|api/auth|register|op).*)',
   ],
 };

@@ -78,7 +78,7 @@ function LoginForm() {
             label="Usuário"
             type="text"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(value) => setEmail(value)}
             placeholder="gustavo"
             required
             autoComplete="username"
@@ -90,7 +90,7 @@ function LoginForm() {
               label="Senha"
               type={showPassword ? 'text' : 'password'}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(value) => setPassword(value)}
               placeholder="••••••••"
               required
               autoComplete="current-password"

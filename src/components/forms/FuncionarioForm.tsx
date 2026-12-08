@@ -123,7 +123,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
         <Input
           label="Nome *"
           value={formData.nome}
-          onChange={(e) => handleChange('nome', e.target.value)}
+          onChange={(value) => handleChange('nome', value)}
           error={errors.nome}
           placeholder="Ex: João Silva"
         />
@@ -131,7 +131,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
         <Input
           label="Cargo *"
           value={formData.cargo}
-          onChange={(e) => handleChange('cargo', e.target.value)}
+          onChange={(value) => handleChange('cargo', value)}
           error={errors.cargo}
           placeholder="Ex: Gerente, Atendente, Cozinheiro"
         />
@@ -142,7 +142,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           step="0.01"
           min="0.01"
           value={formData.salarioBruto}
-          onChange={(e) => handleChange('salarioBruto', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('salarioBruto', parseFloat(value.replace(',', '.') || '0'))}
           error={errors.salarioBruto}
           placeholder="Ex: 3000"
         />
@@ -152,7 +152,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           type="number"
           min="1"
           value={formData.horasTrabalhadas}
-          onChange={(e) => handleChange('horasTrabalhadas', parseInt(e.target.value || '220', 10))}
+          onChange={(value) => handleChange('horasTrabalhadas', parseInt(value || '220', 10))}
           error={errors.horasTrabalhadas}
           placeholder="Ex: 220"
         />
@@ -163,7 +163,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           min="1"
           max="44"
           value={formData.jornada}
-          onChange={(e) => handleChange('jornada', parseInt(e.target.value || '44', 10))}
+          onChange={(value) => handleChange('jornada', parseInt(value || '44', 10))}
           error={errors.jornada}
           placeholder="Ex: 44"
         />
@@ -174,7 +174,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           step="0.01"
           min="0"
           value={formData.beneficios}
-          onChange={(e) => handleChange('beneficios', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('beneficios', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 500"
           helperText="Plano de saúde, seguro de vida, etc."
         />
@@ -186,7 +186,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           min="0"
           max="100"
           value={formData.encargosTrabalhistas}
-          onChange={(e) => handleChange('encargosTrabalhistas', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('encargosTrabalhistas', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 20"
           helperText="Percentual sobre salário bruto"
         />
@@ -197,7 +197,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           step="0.01"
           min="0"
           value={formData.comissoes}
-          onChange={(e) => handleChange('comissoes', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('comissoes', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 500"
         />
 
@@ -207,7 +207,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           step="0.01"
           min="0"
           value={formData.valeTransporte}
-          onChange={(e) => handleChange('valeTransporte', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('valeTransporte', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 200"
         />
 
@@ -217,7 +217,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           step="0.01"
           min="0"
           value={formData.valeAlimentacao}
-          onChange={(e) => handleChange('valeAlimentacao', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('valeAlimentacao', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 600"
         />
 
@@ -228,7 +228,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           min="0"
           max="100"
           value={formData.inssPatronal}
-          onChange={(e) => handleChange('inssPatronal', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('inssPatronal', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 20"
         />
 
@@ -239,7 +239,7 @@ export function FuncionarioForm({ funcionario, configuracoes, onSave, loading }:
           min="0"
           max="100"
           value={formData.fgts}
-          onChange={(e) => handleChange('fgts', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('fgts', parseFloat(value.replace(',', '.') || '0'))}
           placeholder="Ex: 8"
         />
       </div>

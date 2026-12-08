@@ -140,8 +140,8 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
     }
   };
 
-  const handleInputChange = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
+  const handleInputChange = (field: string) => (val: string | React.ChangeEvent<HTMLInputElement>) => {
+    const value = typeof val === 'object' && 'target' in val ? val.target.value : val;
     if (field === 'custoDireto' || field === 'precoVendaAtual' || field === 'margemLucroDesejada') {
       const numValue = parseFloat(value.replace(',', '.') || '0');
       handleChange(field, isNaN(numValue) ? 0 : numValue);
@@ -287,7 +287,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
         <Select
           label="Categoria *"
           value={formData.categoria}
-          onChange={(e) => handleChange('categoria', e.target.value as CategoriaProduto)}
+          onChange={(value) => handleChange('categoria', value as CategoriaProduto)}
           options={CATEGORIA_OPTIONS}
         />
 
@@ -500,7 +500,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
               <Input
                 label="Nome *"
                 value={editandoIngrediente.nome}
-                onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, nome: e.target.value })}
+                onChange={(value) => setEditandoIngrediente({ ...editandoIngrediente, nome: value })}
                 placeholder="Ex: Carne bovina, Cebola, Farinha"
                 autoFocus
               />
@@ -511,12 +511,12 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   step="0.001"
                   min="0"
                   value={editandoIngrediente.quantidade}
-                  onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, quantidade: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoIngrediente({ ...editandoIngrediente, quantidade: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Select
                   label="Unidade *"
                   value={editandoIngrediente.unidade}
-                  onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, unidade: e.target.value })}
+                  onChange={(value) => setEditandoIngrediente({ ...editandoIngrediente, unidade: value })}
                   options={UNIDADE_OPTIONS}
                 />
                 <Input
@@ -525,7 +525,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   step="0.01"
                   min="0"
                   value={editandoIngrediente.custoUnitario}
-                  onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, custoUnitario: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoIngrediente({ ...editandoIngrediente, custoUnitario: parseFloat(value.replace(',', '.') || '0') })}
                 />
               </div>
               <Input
@@ -535,7 +535,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                 min="0"
                 max="100"
                 value={editandoIngrediente.perdaPercentual}
-                onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, perdaPercentual: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                onChange={(value) => setEditandoIngrediente({ ...editandoIngrediente, perdaPercentual: parseFloat(value.replace(',', '.') || '0') })}
                 helperText="Ex: 10% para descarte/cozimento"
               />
               <div className="flex justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
@@ -628,14 +628,14 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
               <Select
                 label="Canal *"
                 value={editandoCanal.canal}
-                onChange={(e) => setEditandoCanal({ ...editandoCanal, canal: e.target.value as CanalVenda })}
+                onChange={(value) => setEditandoCanal({ ...editandoCanal, canal: value as CanalVenda })}
                 options={CANAL_OPTIONS}
               />
               {editandoCanal.canal === 'outro' && (
                 <Input
                   label="Nome Personalizado *"
                   value={editandoCanal.nomePersonalizado || ''}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, nomePersonalizado: e.target.value })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, nomePersonalizado: value })}
                   placeholder="Ex: Próprio Delivery"
                 />
               )}
@@ -647,7 +647,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   step="0.01"
                   min="0"
                   value={editandoCanal.precoVenda}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, precoVenda: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, precoVenda: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Comissão Plataforma (%)"
@@ -656,7 +656,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.comissaoPlataforma}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, comissaoPlataforma: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, comissaoPlataforma: parseFloat(value.replace(',', '.') || '0') })}
                   placeholder="iFood: 23-27%, 99: 18-22%"
                 />
                 <Input
@@ -666,7 +666,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.taxaPublicidade}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, taxaPublicidade: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, taxaPublicidade: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Desconto (%)"
@@ -675,7 +675,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.desconto}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, desconto: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, desconto: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Taxa Maquininha (%)"
@@ -684,7 +684,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.taxaMaquininha}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, taxaMaquininha: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, taxaMaquininha: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Taxa Pix (%)"
@@ -693,7 +693,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.taxaPix}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, taxaPix: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, taxaPix: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Taxa Pagamento Online (%)"
@@ -702,7 +702,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.taxaPagamentoOnline}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, taxaPagamentoOnline: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, taxaPagamentoOnline: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Embalagem (R$/venda)"
@@ -710,7 +710,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   step="0.01"
                   min="0"
                   value={editandoCanal.embalagem}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, embalagem: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, embalagem: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Custo Entrega (R$/venda)"
@@ -718,7 +718,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   step="0.01"
                   min="0"
                   value={editandoCanal.custoEntrega}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, custoEntrega: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, custoEntrega: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Custo Motoboy (R$/venda)"
@@ -726,7 +726,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   step="0.01"
                   min="0"
                   value={editandoCanal.custoMotoboy}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, custoMotoboy: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, custoMotoboy: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Impostos (%)"
@@ -735,7 +735,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.impostos}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, impostos: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, impostos: parseFloat(value.replace(',', '.') || '0') })}
                 />
                 <Input
                   label="Comissão Vendedor (%)"
@@ -744,7 +744,7 @@ export function ProdutoForm({ produto, custosVariaveis, onSave, loading, onCance
                   min="0"
                   max="100"
                   value={editandoCanal.comissaoVendedor}
-                  onChange={(e) => setEditandoCanal({ ...editandoCanal, comissaoVendedor: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                  onChange={(value) => setEditandoCanal({ ...editandoCanal, comissaoVendedor: parseFloat(value.replace(',', '.') || '0') })}
                 />
               </div>
 

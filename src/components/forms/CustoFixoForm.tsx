@@ -83,7 +83,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
         <Input
           label="Nome do Custo *"
           value={formData.nome}
-          onChange={(e) => handleChange('nome', e.target.value)}
+          onChange={(value) => handleChange('nome', value)}
           error={errors.nome}
           placeholder="Ex: Aluguel do ponto comercial"
         />
@@ -91,7 +91,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
         <Select
           label="Categoria *"
           value={formData.categoria}
-          onChange={(e) => handleChange('categoria', e.target.value as CategoriaCustoFixo)}
+          onChange={(value) => handleChange('categoria', value as CategoriaCustoFixo)}
           options={CATEGORIA_OPTIONS}
         />
 
@@ -101,7 +101,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
           step="0.01"
           min="0.01"
           value={formData.valor}
-          onChange={(e) => handleChange('valor', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('valor', parseFloat(value.replace(',', '.') || '0'))}
           error={errors.valor}
           placeholder="Ex: 5000"
         />
@@ -112,7 +112,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
           min="1"
           max="31"
           value={formData.dataVencimento}
-          onChange={(e) => handleChange('dataVencimento', parseInt(e.target.value || '1', 10))}
+          onChange={(value) => handleChange('dataVencimento', parseInt(value || '1', 10))}
           error={errors.dataVencimento}
           placeholder="Ex: 5"
           helperText="Dia do mês (1 a 31)"

@@ -131,7 +131,7 @@ export default function ConfiguracoesPage() {
                 min="0"
                 max="100"
                 value={config.impostosPadrao}
-                onChange={(e) => atualizar({ impostosPadrao: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                onChange={(value) => atualizar({ impostosPadrao: parseFloat(value.replace(',', '.') || '0') })}
                 placeholder="Ex: 12.5"
                 helperText="Simples Nacional, Lucro Presumido, etc."
               />
@@ -143,7 +143,7 @@ export default function ConfiguracoesPage() {
                 min="0"
                 max="100"
                 value={config.taxaCartaoPadrao}
-                onChange={(e) => atualizar({ taxaCartaoPadrao: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                onChange={(value) => atualizar({ taxaCartaoPadrao: parseFloat(value.replace(',', '.') || '0') })}
                 placeholder="Ex: 3.5"
                 helperText="Crédito à vista"
               />
@@ -155,7 +155,7 @@ export default function ConfiguracoesPage() {
                 min="0"
                 max="100"
                 value={config.taxaDeliveryPadrao}
-                onChange={(e) => atualizar({ taxaDeliveryPadrao: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                onChange={(value) => atualizar({ taxaDeliveryPadrao: parseFloat(value.replace(',', '.') || '0') })}
                 placeholder="Ex: 25"
                 helperText="iFood, Rappi, 99, etc."
               />
@@ -167,7 +167,7 @@ export default function ConfiguracoesPage() {
                 min="0"
                 max="100"
                 value={config.encargosTrabalhistasPadrao}
-                onChange={(e) => atualizar({ encargosTrabalhistasPadrao: parseFloat(e.target.value.replace(',', '.') || '0') })}
+                onChange={(value) => atualizar({ encargosTrabalhistasPadrao: parseFloat(value.replace(',', '.') || '0') })}
                 placeholder="Ex: 35"
                 helperText="INSS Patronal + FGTS + Outros"
               />

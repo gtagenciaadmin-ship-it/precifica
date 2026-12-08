@@ -284,7 +284,7 @@ export default function RelatoriosPage() {
           <div className="flex items-center gap-3">
             <Select
               value={exportFormat}
-              onChange={(e) => setExportFormat(e.target.value as 'pdf' | 'excel')}
+              onChange={(value) => setExportFormat(value as 'pdf' | 'excel')}
               options={[
                 { value: 'pdf', label: 'PDF' },
                 { value: 'excel', label: 'Excel' },

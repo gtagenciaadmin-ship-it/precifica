@@ -92,8 +92,8 @@ export default function SimuladorPage() {
                   step="0.01"
                   min="0"
                   value={input.precoVenda}
-                  onChange={(e) => {
-                    const val = parseFloat(e.target.value.replace(',', '.') || '0');
+                  onChange={(value) => {
+                    const val = parseFloat(value.replace(',', '.') || '0');
                     setInput(prev => ({ ...prev, precoVenda: val }));
                     calcular();
                   }}
@@ -106,8 +106,8 @@ export default function SimuladorPage() {
                   step="0.01"
                   min="0"
                   value={input.custoProduto}
-                  onChange={(e) => {
-                    const val = parseFloat(e.target.value.replace(',', '.') || '0');
+                  onChange={(value) => {
+                    const val = parseFloat(value.replace(',', '.') || '0');
                     setInput(prev => ({ ...prev, custoProduto: val }));
                     calcular();
                   }}
@@ -129,7 +129,7 @@ export default function SimuladorPage() {
                     min="0"
                     max="100"
                     value={input.taxaCartao}
-                    onChange={(e) => handleTaxaChange('taxaCartao', e.target.value)}
+                    onChange={(value) => handleTaxaChange('taxaCartao', value)}
                     placeholder="Ex: 3,5"
                   />
 
@@ -140,7 +140,7 @@ export default function SimuladorPage() {
                     min="0"
                     max="100"
                     value={input.taxaPix}
-                    onChange={(e) => handleTaxaChange('taxaPix', e.target.value)}
+                    onChange={(value) => handleTaxaChange('taxaPix', value)}
                     placeholder="Ex: 0,99"
                   />
 
@@ -151,7 +151,7 @@ export default function SimuladorPage() {
                     min="0"
                     max="100"
                     value={input.taxaDelivery}
-                    onChange={(e) => handleTaxaChange('taxaDelivery', e.target.value)}
+                    onChange={(value) => handleTaxaChange('taxaDelivery', value)}
                     placeholder="Ex: 27"
                     helperText="iFood, Rappi, 99, etc."
                   />
@@ -163,7 +163,7 @@ export default function SimuladorPage() {
                     min="0"
                     max="100"
                     value={input.impostos}
-                    onChange={(e) => handleTaxaChange('impostos', e.target.value)}
+                    onChange={(value) => handleTaxaChange('impostos', value)}
                     placeholder="Ex: 12,5"
                     helperText="Simples, ICMS, etc."
                   />
@@ -176,8 +176,8 @@ export default function SimuladorPage() {
                 step="0.01"
                 min="0"
                 value={input.outrosCustos}
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value.replace(',', '.') || '0');
+                onChange={(value) => {
+                  const val = parseFloat(value.replace(',', '.') || '0');
                   setInput(prev => ({ ...prev, outrosCustos: val }));
                   calcular();
                 }}

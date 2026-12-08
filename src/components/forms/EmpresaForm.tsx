@@ -80,7 +80,7 @@ export function EmpresaForm({ empresa, onSave, loading }: EmpresaFormProps) {
         <Input
           label="Nome da Empresa *"
           value={formData.nome || ''}
-          onChange={(e) => handleChange('nome', e.target.value)}
+          onChange={(value) => handleChange('nome', value)}
           error={errors.nome}
           placeholder="Ex: Minha Empresa Ltda"
         />
@@ -88,35 +88,35 @@ export function EmpresaForm({ empresa, onSave, loading }: EmpresaFormProps) {
         <Select
           label="Segmento *"
           value={formData.segmento || 'restaurante'}
-          onChange={(e) => handleChange('segmento', e.target.value as Segmento)}
+          onChange={(value) => handleChange('segmento', value as Segmento)}
           options={SEGMENTO_OPTIONS}
         />
 
         <Select
           label="Tipo de Pessoa *"
           value={formData.tipoPessoa || 'LTDA'}
-          onChange={(e) => handleChange('tipoPessoa', e.target.value as TipoPessoa)}
+          onChange={(value) => handleChange('tipoPessoa', value as TipoPessoa)}
           options={TIPO_PESSOA_OPTIONS}
         />
 
         <Select
           label="Regime Tributário *"
           value={formData.regimeTributario || 'simples'}
-          onChange={(e) => handleChange('regimeTributario', e.target.value as RegimeTributario)}
+          onChange={(value) => handleChange('regimeTributario', value as RegimeTributario)}
           options={REGIME_OPTIONS}
         />
 
         <Select
           label="Estado *"
           value={formData.estado || 'SP'}
-          onChange={(e) => handleChange('estado', e.target.value)}
+          onChange={(value) => handleChange('estado', value)}
           options={ESTADOS_BRASIL.map(e => ({ value: e, label: e }))}
         />
 
         <Input
           label="Cidade *"
           value={formData.cidade || ''}
-          onChange={(e) => handleChange('cidade', e.target.value)}
+          onChange={(value) => handleChange('cidade', value)}
           error={errors.cidade}
           placeholder="Ex: São Paulo"
         />
@@ -127,7 +127,7 @@ export function EmpresaForm({ empresa, onSave, loading }: EmpresaFormProps) {
           step="100"
           min="0"
           value={formData.metaFaturamentoMensal || ''}
-          onChange={(e) => handleChange('metaFaturamentoMensal', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('metaFaturamentoMensal', parseFloat(value.replace(',', '.') || '0'))}
           error={errors.metaFaturamentoMensal}
           placeholder="Ex: 100000"
           helperText="Valor em reais (R$)"
@@ -140,7 +140,7 @@ export function EmpresaForm({ empresa, onSave, loading }: EmpresaFormProps) {
           min="0"
           max="100"
           value={formData.margemLucroDesejada || ''}
-          onChange={(e) => handleChange('margemLucroDesejada', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('margemLucroDesejada', parseFloat(value.replace(',', '.') || '0'))}
           error={errors.margemLucroDesejada}
           placeholder="Ex: 30"
           helperText="Percentual de margem desejada"

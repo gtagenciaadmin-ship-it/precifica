@@ -93,7 +93,7 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
         <Input
           label="Nome do Custo *"
           value={formData.nome}
-          onChange={(e) => handleChange('nome', e.target.value)}
+          onChange={(value) => handleChange('nome', value)}
           error={errors.nome}
           placeholder="Ex: Taxa maquininha crédito"
         />
@@ -101,14 +101,14 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
         <Select
           label="Categoria *"
           value={formData.categoria}
-          onChange={(e) => handleChange('categoria', e.target.value as CategoriaCustoVariavel)}
+          onChange={(value) => handleChange('categoria', value as CategoriaCustoVariavel)}
           options={CATEGORIA_OPTIONS}
         />
 
         <Select
           label="Tipo de Cálculo *"
           value={formData.tipoCalculo}
-          onChange={(e) => handleChange('tipoCalculo', e.target.value as TipoCalculoVariavel)}
+          onChange={(value) => handleChange('tipoCalculo', value as TipoCalculoVariavel)}
           options={TIPO_CALCULO_OPTIONS}
           helperText={getHelperText(formData.tipoCalculo, formData.categoria)}
         />
@@ -124,7 +124,7 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
           min="0.01"
           max={formData.tipoCalculo !== 'fixo_por_venda' ? 100 : undefined}
           value={formData.valor}
-          onChange={(e) => handleChange('valor', parseFloat(e.target.value.replace(',', '.') || '0'))}
+          onChange={(value) => handleChange('valor', parseFloat(value.replace(',', '.') || '0'))}
           error={errors.valor}
           placeholder={
             formData.tipoCalculo === 'fixo_por_venda'
