@@ -73,11 +73,11 @@ function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Usuário"
+            label="E-mail"
             type="text"
             value={email}
             onChange={(value) => setEmail(value)}
-            placeholder="gustavo"
+            placeholder="Digite seu e-mail"
             required
             autoComplete="username"
             iconLeft={<Mail className="w-4 h-4" />}
