@@ -11,6 +11,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const configurationMissing = searchParams.get('configuration') === 'missing';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -64,6 +65,7 @@ function LoginForm() {
   return <div className="w-full max-w-sm">
     <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-600 text-white"><Calculator className="h-6 w-6" /></div><div><p className="text-lg font-semibold text-stone-950">Precifica</p><p className="text-xs text-stone-500">Precificação para pequenas empresas</p></div></div>
     <div className="mb-8"><h1 className="text-2xl font-semibold text-stone-950">Entrar na sua conta</h1><p className="mt-2 text-sm text-stone-500">Acesse custos, preços e resultados do seu negócio.</p></div>
+    {configurationMissing && <div role="alert" className="mb-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"><AlertCircle className="mt-0.5 h-4 w-4" /><span>O ambiente de autenticação ainda não está configurado. O administrador precisa cadastrar a URL e a chave pública do Supabase na hospedagem.</span></div>}
     {formError && <div role="alert" className="mb-6 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle className="mt-0.5 h-4 w-4" /><span>{formError}</span></div>}
     {resetSent && <div role="status" className="mb-6 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800">Enviamos um link de redefinição para seu e-mail. Verifique também a pasta de spam.</div>}
     <form onSubmit={handleSubmit} className="space-y-5">

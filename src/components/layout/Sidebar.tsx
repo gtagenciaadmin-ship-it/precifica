@@ -17,6 +17,7 @@ import {
   FileText,
   Settings,
   ShieldCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 
 const navigation = [
@@ -28,6 +29,7 @@ const navigation = [
   { name: 'Produtos e Serviços', href: '/produtos', icon: Box },
   { name: 'Insumos e Embalagens', href: '/insumos', icon: Package },
   { name: 'Despesas & Notas', href: '/despesas', icon: CreditCard },
+  { name: 'Operação', href: '/operacao', icon: ClipboardCheck },
   { name: 'Simulador de Preço', href: '/simulador', icon: Calculator },
   { name: 'Ponto de Equilíbrio', href: '/ponto-equilibrio', icon: Scale },
   { name: 'Relatórios', href: '/relatorios', icon: FileText },
@@ -37,8 +39,9 @@ const navigation = [
 export function Sidebar() {
   const pathname = usePathname();
   const { isOpen, close } = useMobileMenu();
-  const { profile } = useAuth();
-  const canAccessAdmin = ['super_admin', 'admin_suporte'].includes(profile?.role || '');
+  const { profile, user } = useAuth();
+  const canAccessAdmin = ['super_admin', 'admin_suporte'].includes(profile?.role || '')
+    || user?.email?.toLowerCase() === 'gtagenciaadmin@gmail.com';
 
 
   return (

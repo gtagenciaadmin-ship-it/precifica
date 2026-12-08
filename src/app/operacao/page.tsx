@@ -1,0 +1,146 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Layout } from '@/components/layout';
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from '@/components/ui';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { createClient } from '@/lib/supabase/client';
+import { ClipboardCheck, Copy, ExternalLink, PackagePlus, RefreshCw, ShoppingCart, Trash2, Warehouse } from 'lucide-react';
+
+type Task = { id: string; label: string; required: boolean };
+type PurchaseItem = { id: string; name: string; quantity: number; unit: string; priority: string; status?: string; purchasedQuantity?: number; cost?: number };
+type LinkRow = { id: string; token: string; name: string; tasks: Task[]; active: boolean; expires_at: string | null };
+type Submission = { id: string; employee_name: string; completed_tasks: string[]; purchase_items: PurchaseItem[]; created_at: string };
+type StockItem = { id: string; name: string; unit: string; quantity: number; minimum_quantity: number; average_cost: number };
+
+const novoId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+
+export default function OperacaoPage() {
+  const { user } = useAuth();
+  const supabase = useMemo(() => createClient(), []);
+  const [tenantId, setTenantId] = useState<string | null>(null);
+  const [link, setLink] = useState<LinkRow | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([
+    { id: 'task-1', label: 'Conferir estoque e validade dos produtos', required: true },
+    { id: 'task-2', label: 'Higienizar bancada e equipamentos', required: true },
+    { id: 'task-3', label: 'Verificar geladeira e freezer', required: false },
+  ]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [stock, setStock] = useState<StockItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const carregar = useCallback(async (id: string) => {
+    const [linkResult, submissionsResult, stockResult] = await Promise.all([
+      supabase.from('operation_links').select('*').eq('tenant_id', id).maybeSingle(),
+      supabase.from('operation_submissions').select('*').eq('tenant_id', id).order('created_at', { ascending: false }).limit(30),
+      supabase.from('stock_items').select('*').eq('tenant_id', id).order('name'),
+    ]);
+    if (linkResult.error || submissionsResult.error || stockResult.error) {
+      setMessage('A estrutura de Operação ainda não foi ativada no Supabase. Execute a migração 0003_operacao_checklist_estoque.sql.');
+      setLoading(false);
+      return;
+    }
+    if (linkResult.data) {
+      const row = linkResult.data as LinkRow;
+      setLink(row);
+      setTasks(row.tasks || []);
+    }
+    setSubmissions((submissionsResult.data || []) as Submission[]);
+    setStock((stockResult.data || []) as StockItem[]);
+    setLoading(false);
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from('tenant_members').select('tenant_id').eq('user_id', user.id).eq('is_active', true).limit(1).maybeSingle().then(({ data }) => {
+      if (data?.tenant_id) {
+        setTenantId(data.tenant_id);
+        carregar(data.tenant_id);
+      } else {
+        setLoading(false);
+        setMessage('Não encontramos uma empresa vinculada a este acesso.');
+      }
+    });
+  }, [carregar, supabase, user]);
+
+  const salvarLink = async () => {
+    if (!tenantId || tasks.some(task => !task.label.trim())) return;
+    setSaving(true);
+    setMessage('');
+    const payload = { tenant_id: tenantId, name: 'Link operacional', tasks, active: true, created_by: user?.id };
+    const result = link
+      ? await supabase.from('operation_links').update({ tasks, active: true, updated_at: new Date().toISOString() }).eq('id', link.id).select().single()
+      : await supabase.from('operation_links').insert({ ...payload, token: novoId().replaceAll('-', '') }).select().single();
+    setSaving(false);
+    if (result.error) { setMessage(result.error.message); return; }
+    setLink(result.data as LinkRow);
+    setMessage('Link operacional salvo. Envie pelo WhatsApp para o funcionário.');
+  };
+
+  const linkPublico = link && typeof window !== 'undefined' ? `${window.location.origin}/operacao/acesso/${link.token}` : '';
+  const copiarLink = async () => { if (!linkPublico) return; await navigator.clipboard?.writeText(linkPublico); setMessage('Link copiado. Agora é só colar no WhatsApp.'); };
+
+  const atualizarCompra = async (submission: Submission, itemId: string, status: string) => {
+    if (!tenantId) return;
+    const itens = submission.purchase_items.map(item => item.id === itemId ? { ...item, status } : item);
+    const { error } = await supabase.from('operation_submissions').update({ purchase_items: itens }).eq('id', submission.id);
+    if (error) { setMessage(error.message); return; }
+    setSubmissions(current => current.map(item => item.id === submission.id ? { ...item, purchase_items: itens } : item));
+  };
+
+  const abastecerEstoque = async (submission: Submission, item: PurchaseItem) => {
+    if (!tenantId) return;
+    const existente = stock.find(itemEstoque => itemEstoque.name.toLowerCase() === item.name.toLowerCase() && itemEstoque.unit === item.unit);
+    const quantidade = Number(item.purchasedQuantity || item.quantity || 0);
+    if (quantidade <= 0) { setMessage('Informe uma quantidade comprada maior que zero antes de abastecer.'); return; }
+    let stockId = existente?.id;
+    if (existente) {
+      const novaQuantidade = Number(existente.quantity) + quantidade;
+      const novoCusto = Number(item.cost || 0);
+      const custoMedio = novoCusto > 0 && existente.quantity > 0 ? ((existente.quantity * existente.average_cost) + (quantidade * novoCusto)) / novaQuantidade : (novoCusto || existente.average_cost);
+      const { error } = await supabase.from('stock_items').update({ quantity: novaQuantidade, average_cost: custoMedio, updated_at: new Date().toISOString() }).eq('id', existente.id);
+      if (error) { setMessage(error.message); return; }
+    } else {
+      const { data, error } = await supabase.from('stock_items').insert({ tenant_id: tenantId, name: item.name, unit: item.unit, quantity: quantidade, average_cost: Number(item.cost || 0) }).select().single();
+      if (error) { setMessage(error.message); return; }
+      stockId = data.id;
+    }
+    await supabase.from('stock_movements').insert({ tenant_id: tenantId, stock_item_id: stockId, movement_type: 'entrada', quantity: quantidade, unit_cost: Number(item.cost || 0), source: `Compra informada por ${submission.employee_name}`, created_by: user?.id });
+    await atualizarCompra(submission, item.id, 'abastecido');
+    await carregar(tenantId);
+    setMessage(`${item.name} foi adicionado ao estoque.`);
+  };
+
+  const adicionarTarefa = () => setTasks(current => [...current, { id: novoId(), label: '', required: false }]);
+  const removerTarefa = (id: string) => setTasks(current => current.filter(task => task.id !== id));
+  const editarTarefa = (id: string, label: string) => setTasks(current => current.map(task => task.id === id ? { ...task, label } : task));
+
+  if (loading) return <Layout><div className="mx-auto max-w-5xl"><Card className="animate-pulse"><CardContent className="h-96" /></Card></div></Layout>;
+
+  return <Layout>
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-700 dark:text-teal-300">Operação</p><h1 className="mt-1 text-2xl font-bold text-stone-950 dark:text-white">Checklists, compras e estoque</h1><p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Um único link para o funcionário executar tarefas e informar o que está faltando.</p></div>
+        <Button variant="outline" onClick={() => tenantId && carregar(tenantId)}><RefreshCw className="mr-2 h-4 w-4" />Atualizar painel</Button>
+      </div>
+      {message && <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">{message}</div>}
+
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-teal-600" />Montar afazeres</CardTitle><CardDescription>Estas tarefas aparecem na aba Afazeres do link do funcionário.</CardDescription></CardHeader><CardContent className="space-y-3">
+          {tasks.map((task, index) => <div key={task.id} className="flex items-center gap-2"><span className="w-6 text-center text-xs text-stone-400">{index + 1}</span><Input aria-label={`Tarefa ${index + 1}`} value={task.label} onChange={event => editarTarefa(task.id, event.target.value)} placeholder="Ex.: Conferir validade dos produtos" /><label className="flex shrink-0 items-center gap-1 text-xs text-stone-500"><input type="checkbox" checked={task.required} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, required: event.target.checked } : item))} />Obrigatória</label><button type="button" aria-label="Remover tarefa" onClick={() => removerTarefa(task.id)} className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></div>)}
+          <div className="flex flex-wrap gap-2 pt-2"><Button variant="secondary" onClick={adicionarTarefa}>Adicionar tarefa</Button><Button onClick={salvarLink} loading={saving}>Salvar e gerar link</Button></div>
+        </CardContent></Card>
+
+        <Card className="border-teal-200 dark:border-teal-900"><CardHeader><CardTitle className="flex items-center gap-2"><ExternalLink className="h-5 w-5 text-teal-600" />Link do funcionário</CardTitle><CardDescription>O funcionário não precisa criar login. Envie este link pelo WhatsApp.</CardDescription></CardHeader><CardContent className="space-y-3">{linkPublico ? <><div className="break-all rounded-xl bg-stone-50 p-3 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-200">{linkPublico}</div><div className="flex flex-wrap gap-2"><Button onClick={copiarLink}><Copy className="mr-2 h-4 w-4" />Copiar link</Button><a href={linkPublico} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800">Testar link</a></div></> : <p className="text-sm text-stone-500">Salve os afazeres para gerar o link operacional.</p>}</CardContent></Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-amber-600" />Compras recebidas</CardTitle><CardDescription>Itens enviados pelo funcionário na aba Compras.</CardDescription></CardHeader><CardContent className="space-y-4">{submissions.length === 0 ? <p className="text-sm text-stone-500">Nenhum envio recebido ainda.</p> : submissions.map(submission => <div key={submission.id} className="rounded-xl border border-stone-200 p-3 dark:border-stone-700"><div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">{submission.employee_name}</strong><span className="text-xs text-stone-500">{new Date(submission.created_at).toLocaleString('pt-BR')}</span></div>{submission.purchase_items.length === 0 ? <p className="text-sm text-stone-500">Nenhum item de compra neste envio.</p> : submission.purchase_items.map(item => <div key={item.id} className="mt-2 flex flex-col gap-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-800/60 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{item.name}</p><p className="text-xs text-stone-500">{item.quantity} {item.unit} · prioridade {item.priority}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant={item.status === 'abastecido' ? 'success' : item.status === 'comprado' ? 'info' : 'warning'}>{item.status || 'pendente'}</Badge>{item.status !== 'abastecido' && <><Button size="sm" variant="secondary" onClick={() => atualizarCompra(submission, item.id, 'comprado')}>Marcar comprado</Button><Button size="sm" onClick={() => abastecerEstoque(submission, item)}>Abastecer estoque</Button></>}</div></div>)}</div>)}</CardContent></Card>
+
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><Warehouse className="h-5 w-5 text-indigo-600" />Estoque atual</CardTitle><CardDescription>Entradas confirmadas nas compras aparecem aqui.</CardDescription></CardHeader><CardContent>{stock.length === 0 ? <p className="text-sm text-stone-500">Nenhuma entrada registrada ainda.</p> : <div className="space-y-2">{stock.map(item => <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"><div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="text-xs text-stone-500">Custo médio: R$ {Number(item.average_cost || 0).toFixed(2)}</p></div><div className="text-right"><p className="font-semibold">{Number(item.quantity)} {item.unit}</p><p className={`text-xs ${Number(item.quantity) <= Number(item.minimum_quantity) ? 'text-red-600' : 'text-emerald-600'}`}>{Number(item.quantity) <= Number(item.minimum_quantity) ? 'Abaixo do mínimo' : 'Normal'}</p></div></div>)}</div>}</CardContent></Card>
+      </div>
+    </div>
+  </Layout>;
+}

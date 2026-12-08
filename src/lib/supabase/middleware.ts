@@ -5,8 +5,19 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const pathname = request.nextUrl.pathname;
+  const isPublic = pathname === '/login' || pathname === '/register' || pathname === '/reset-password' || pathname.startsWith('/operacao/acesso/') || pathname.startsWith('/api/auth') || pathname.startsWith('/_next');
 
-  if (!url || !key) return response;
+  // Fail closed: sem a configuração do Supabase, não deixar as telas internas
+  // abertas publicamente. A tela de login continua acessível para exibir o erro.
+  if (!url || !key) {
+    if (isPublic) return response;
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/login';
+    loginUrl.searchParams.set('configuration', 'missing');
+    loginUrl.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -22,9 +33,6 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const pathname = request.nextUrl.pathname;
-  const isPublic = pathname === '/login' || pathname === '/register' || pathname === '/reset-password' || pathname.startsWith('/api/auth') || pathname.startsWith('/_next');
-
   if (!user && !isPublic) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
