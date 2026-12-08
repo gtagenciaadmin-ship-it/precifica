@@ -38,7 +38,8 @@ export default function OperacaoPage() {
       supabase.from('stock_items').select('*').eq('tenant_id', id).order('name'),
     ]);
     if (linkResult.error || submissionsResult.error || stockResult.error) {
-      setMessage('A estrutura de Operação ainda não foi ativada no Supabase. Execute a migração 0003_operacao_checklist_estoque.sql.');
+      const error = linkResult.error || submissionsResult.error || stockResult.error;
+      setMessage(`Não foi possível carregar a Operação: ${error?.message || 'erro desconhecido'}. Execute a migração 0005_operacao_reparo_completo.sql no Supabase e atualize esta página.`);
       setLoading(false);
       return;
     }
