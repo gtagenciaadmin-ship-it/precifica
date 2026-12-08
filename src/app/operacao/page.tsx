@@ -115,7 +115,31 @@ export default function OperacaoPage() {
   };
 
   const linkPublico = link && typeof window !== 'undefined' ? `${window.location.origin}/operacao/acesso/${link.token}` : '';
-  const copiarLink = async () => { if (!linkPublico) return; await navigator.clipboard?.writeText(linkPublico); setMessage('Link copiado. Agora é só colar no WhatsApp.'); };
+  const copiarLink = async () => {
+    if (!linkPublico) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(linkPublico);
+      } else {
+        const area = document.createElement('textarea');
+        area.value = linkPublico;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+      setMessage('Link copiado. Agora é só colar no WhatsApp.');
+    } catch {
+      if (navigator.share) {
+        await navigator.share({ title: 'Link operacional', text: 'Acesse o link operacional:', url: linkPublico });
+      } else {
+        setMessage('Não foi possível copiar automaticamente. Selecione o link acima e copie para enviar pelo WhatsApp.');
+      }
+    }
+  };
 
   const atualizarCompra = async (submission: Submission, itemId: string, status: string) => {
     if (!tenantId) return;
