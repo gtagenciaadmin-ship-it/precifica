@@ -85,13 +85,12 @@ export function Modal({
     }
   };
 
-  const handleOverlayClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+  // Fechamento por toque/click: um único handler no overlay. Fecha quando
+  // o clique acontece fora do conteúdo do modal (fundo ou área de padding),
+  // então não há duplo disparo nem preventDefault competindo com o click.
+  const handleOverlayClick = useCallback((e: React.MouseEvent) => {
     if (!closeOnOverlayClick) return;
-    // Check if click/touch is on the overlay itself (not the modal content)
-    const target = e.target as HTMLElement;
-    if (target === overlayRef.current || target.classList.contains('modal-overlay')) {
-      e.preventDefault();
-      e.stopPropagation();
+    if (contentRef.current && !contentRef.current.contains(e.target as Node)) {
       handleClose();
     }
   }, [closeOnOverlayClick, handleClose]);
@@ -120,14 +119,13 @@ export function Modal({
       ref={overlayRef}
       className="fixed inset-0 z-50"
       onClick={handleOverlayClick}
-      onTouchStart={handleOverlayClick}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
       aria-describedby={description ? 'modal-description' : undefined}
     >
-      <div className="fixed inset-0 bg-black/50 transition-opacity modal-overlay" aria-hidden="true" onTouchStart={(e) => e.stopPropagation()} />
-      <div className="flex min-h-full items-start justify-center p-4 pb-20">
+      <div className="absolute inset-0 bg-black/50 transition-opacity" aria-hidden="true" />
+      <div className="relative flex min-h-full items-start justify-center p-4 pb-20">
         <div
           ref={contentRef}
           tabIndex={-1}
@@ -155,8 +153,6 @@ export function Modal({
                   variant="ghost"
                   size="md"
                   onClick={handleCloseButtonClick}
-                  onTouchStart={(e) => { e.preventDefault(); handleCloseButtonClick(); }}
-                  onTouchEnd={(e) => { e.preventDefault(); handleCloseButtonClick(); }}
                   aria-label="Fechar modal"
                   className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded-lg p-2 min-h-[44px] min-w-[44px] touch-manipulation"
                 >
@@ -165,7 +161,7 @@ export function Modal({
               )}
             </div>
           )}
-          <div className="p-6 max-h-[70vh] overflow-y-auto">{children}</div>
+          <div className="p-6">{children}</div>
         </div>
       </div>
     </div>

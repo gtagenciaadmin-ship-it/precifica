@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -49,6 +50,19 @@ const TOOLTIP_STYLE = {
 const formatMoeda = (value: number | string | undefined): string => formatarMoeda(typeof value === 'number' ? value : 0);
 const formatPct = (value: number | string | undefined): string => formatarPercentual(typeof value === 'number' ? value : 0);
 
+// Largura do eixo de categorias nos gráficos de barras verticais: em telas
+// estreitas o eixo fixo espremia as barras, então ele encolhe no celular.
+function useIsNarrow() {
+  const [isNarrow, setIsNarrow] = useState(false);
+  useEffect(() => {
+    const update = () => setIsNarrow(window.innerWidth < 640);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return isNarrow;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const moedaFormatter: any = (value: any): [string, string] => [formatMoeda(value), 'Total'];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,6 +73,8 @@ const percentFormatter: any = (value: any): [string, string] => [formatarPercent
 const percentFormatterValue: any = (value: any): [string, string] => [formatPct(value), 'Total'];
 
 export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
+  const isNarrow = useIsNarrow();
+
   if (!data.length) {
     return (
       <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
@@ -77,7 +93,7 @@ export function CustosPorCategoriaChart({ data }: { data: BarChartData[] }) {
             type="category"
             dataKey="name"
             tick={{ fill: '#78716C', fontSize: 12 }}
-            width={140}
+            width={isNarrow ? 90 : 140}
             tickLine={false}
             axisLine={false}
           />
@@ -189,6 +205,8 @@ export function DistribuicaoCustosChart({ data }: { data: PieChartData[] }) {
 }
 
 export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
+  const isNarrow = useIsNarrow();
+
   if (!data.length) {
     return (
       <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
@@ -207,7 +225,7 @@ export function LucratividadeProdutosChart({ data }: { data: BarChartData[] }) {
             type="category"
             dataKey="name"
             tick={{ fill: '#78716C', fontSize: 12 }}
-            width={160}
+            width={isNarrow ? 90 : 160}
             tickLine={false}
             axisLine={false}
           />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useTema } from '@/hooks';
 import { useMobileMenu } from '@/context/MobileMenuContext';
@@ -10,7 +11,23 @@ import { clsx } from 'clsx';
 export function Header() {
   const { data: session } = useSession();
   const { tema, definirTema } = useTema();
-  const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu, close: closeMobileMenu } = useMobileMenu();
+  const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu } = useMobileMenu();
+  // Estado próprio do menu do usuário: antes ele reutilizava o estado
+  // da sidebar, então tocar no avatar abria a sidebar junto com o menu.
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Fecha o menu do usuário tocando fora dele.
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [userMenuOpen]);
 
   const icones = {
     light: Sun,
@@ -25,6 +42,7 @@ export function Header() {
   ] as const;
 
   const handleSignOut = () => {
+    setUserMenuOpen(false);
     signOut({ callbackUrl: '/login' });
   };
 
@@ -67,17 +85,19 @@ export function Header() {
           </div>
 
           {session?.user ? (
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button
                 className="flex items-center gap-2 px-3 py-1.5 bg-stone-100 dark:bg-stone-800 rounded-lg text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
-                onClick={toggleMobileMenu}
+                onClick={() => setUserMenuOpen((open) => !open)}
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
               >
                 <User className="w-4 h-4" />
                 <span className="hidden sm:inline">{session.user.name}</span>
               </button>
 
-              {mobileMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-stone-800 rounded-lg shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-50">
+              {userMenuOpen && (
+                <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-stone-800 rounded-lg shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-50" role="menu">
                   <div className="px-4 py-2 border-b border-stone-200 dark:border-stone-700">
                     <p className="font-medium text-stone-950 dark:text-stone-50">{session.user.name}</p>
                     <p className="text-xs text-stone-500 dark:text-stone-400">{session.user.email}</p>
