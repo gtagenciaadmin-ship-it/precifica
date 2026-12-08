@@ -39,7 +39,7 @@ export default function OperacaoPage() {
     ]);
     if (linkResult.error || submissionsResult.error || stockResult.error) {
       const error = linkResult.error || submissionsResult.error || stockResult.error;
-      setMessage(`Não foi possível carregar a Operação: ${error?.message || 'erro desconhecido'}. Execute a migração 0005_operacao_reparo_completo.sql no Supabase e atualize esta página.`);
+      setMessage(`Não foi possível carregar a Operação: ${error?.message || 'erro desconhecido'}. Execute a migração 0007_operacao_sem_recursao_links.sql no Supabase e atualize esta página.`);
       setLoading(false);
       return;
     }
@@ -60,16 +60,8 @@ export default function OperacaoPage() {
       setLoading(true);
       setMessage('');
 
-      const membership = await supabase
-        .from('tenant_members')
-        .select('tenant_id')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      let id = membership.data?.tenant_id || null;
+      const membership = await supabase.rpc('current_user_tenant_id');
+      let id = (membership.data as string | null) || null;
 
       // O superadministrador pode operar a primeira empresa cadastrada mesmo
       // que ainda não exista um tenant_member específico para o seu usuário.
