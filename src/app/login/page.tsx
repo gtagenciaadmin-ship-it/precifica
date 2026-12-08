@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Layout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input } from '@/components/ui';
 import { Lock, Mail, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Suspense } from 'react';
@@ -125,18 +124,16 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Layout>
-      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
-        <Suspense fallback={
-          <div className="w-full max-w-md">
-            <Card className="animate-pulse">
-              <CardContent className="h-96" />
-            </Card>
-          </div>
-        }>
-          <LoginForm />
-        </Suspense>
-      </div>
-    </Layout>
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <Suspense fallback={
+        <div className="w-full max-w-md">
+          <Card className="animate-pulse">
+            <CardContent className="h-96" />
+          </Card>
+        </div>
+      }>
+        <LoginForm />
+      </Suspense>
+    </div>
   );
 }
