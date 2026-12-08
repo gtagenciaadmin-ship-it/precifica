@@ -24,6 +24,8 @@ import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, Bar
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
+import { clsx } from 'clsx';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export default function RelatoriosPage() {
   const { empresa } = useEmpresa();
@@ -59,11 +61,11 @@ export default function RelatoriosPage() {
 
     // Cabeçalho
     doc.setFontSize(20);
-    doc.setTextColor(30, 64, 175); // blue-600
+    doc.setTextColor(30, 64, 175); // teal-600
     doc.text('Relatório de Precificação', 14, 22);
 
     doc.setFontSize(12);
-    doc.setTextColor(100, 116, 139); // gray-500
+    doc.setTextColor(100, 116, 139); // stone-500
     doc.text(`${empresa?.nome || 'Empresa não configurada'} - ${dataAtual}`, 14, 30);
 
     let yPos = 40;
@@ -245,14 +247,14 @@ export default function RelatoriosPage() {
     return (
       <Layout>
         <div className="max-w-2xl mx-auto text-center py-16">
-          <AlertTriangle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          <AlertTriangle className="w-12 h-12 text-stone-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white mb-2">
             Configure sua empresa primeiro
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-stone-600 dark:text-stone-400 mb-6">
             Para gerar relatórios, você precisa cadastrar as informações da empresa.
           </p>
-          <a href="/empresa" className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <a href="/empresa" className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700">
             Ir para Cadastro da Empresa
           </a>
         </div>
@@ -267,24 +269,29 @@ export default function RelatoriosPage() {
     { id: 'taxas', label: 'Taxas e Apps', icon: Package },
     { id: 'comparacao', label: 'Comparação Mensal', icon: BarChart3 },
   ] as const;
+  const totalCustosDashboard = relatorioCustos.reduce((s, item) => s + item.total, 0);
+  const totalFaturamentoDashboard = relatorioLucratividade.reduce((s, item) => s + item.faturamento, 0);
+  const totalLucroDashboard = relatorioLucratividade.reduce((s, item) => s + item.lucro, 0);
+  const margemDashboard = totalFaturamentoDashboard > 0 ? (totalLucroDashboard / totalFaturamentoDashboard) * 100 : 0;
+  const melhorProduto = [...relatorioLucratividade].sort((a, b) => b.lucro - a.lucro)[0];
 
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <FileText className="w-6 h-6 text-blue-600" />
+            <h1 className="text-2xl font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <FileText className="w-6 h-6 text-teal-600" />
               Relatórios
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
+            <p className="text-stone-600 dark:text-stone-400 mt-1">
               Visualize e exporte relatórios detalhados da sua precificação
             </p>
           </div>
           <div className="flex items-center gap-3">
             <Select
               value={exportFormat}
-              onChange={(value) => setExportFormat(value as 'pdf' | 'excel')}
+              onChange={(e) => setExportFormat(e.target.value as 'pdf' | 'excel')}
               options={[
                 { value: 'pdf', label: 'PDF' },
                 { value: 'excel', label: 'Excel' },
@@ -299,7 +306,7 @@ export default function RelatoriosPage() {
         </div>
 
         {/* Abas */}
-        <div className="border-b border-gray-200 dark:border-gray-700">
+        <div className="border-b border-stone-200 dark:border-stone-700">
           <nav className="flex gap-1 overflow-x-auto" aria-label="Abas de relatórios">
             {tabs.map((tab) => (
               <button
@@ -308,8 +315,8 @@ export default function RelatoriosPage() {
                 className={clsx(
                   'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                   activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                    ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200'
                 )}
               >
                 <tab.icon className="w-4 h-4" />
@@ -318,6 +325,82 @@ export default function RelatoriosPage() {
             ))}
           </nav>
         </div>
+
+        <section aria-label="Resumo executivo" className="space-y-4">
+          <div className="flex items-center justify-between"><div><h2 className="text-lg font-semibold text-stone-900 dark:text-white">Visão geral do negócio</h2><p className="text-sm text-stone-500 dark:text-stone-400">Resumo rápido para decidir onde ajustar sua precificação.</p></div><Badge variant={totalLucroDashboard >= 0 ? 'success' : 'danger'}>{totalLucroDashboard >= 0 ? 'Operação positiva' : 'Atenção ao prejuízo'}</Badge></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <Card className="overflow-hidden border-emerald-100 dark:border-emerald-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-emerald-100 p-2 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"><TrendingUp className="w-4 h-4" /></div><p className="text-sm text-stone-500">Faturamento estimado</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalFaturamentoDashboard)}</p><p className="mt-1 text-xs text-stone-500">com base nas quantidades mensais</p></CardContent></Card>
+            <Card className="overflow-hidden border-amber-100 dark:border-amber-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-amber-100 p-2 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"><DollarSign className="w-4 h-4" /></div><p className="text-sm text-stone-500">Custos mapeados</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalCustosDashboard)}</p><p className="mt-1 text-xs text-stone-500">custos fixos e folha</p></CardContent></Card>
+            <Card className="overflow-hidden border-teal-100 dark:border-teal-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-teal-100 p-2 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300"><BarChart3 className="w-4 h-4" /></div><p className="text-sm text-stone-500">Lucro estimado</p><p className={`mt-2 text-2xl font-bold ${totalLucroDashboard >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(totalLucroDashboard)}</p><p className="mt-1 text-xs text-stone-500">margem média {formatarPercentual(margemDashboard)}</p></CardContent></Card>
+            <Card className="overflow-hidden border-sky-100 dark:border-sky-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-sky-100 p-2 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"><Package className="w-4 h-4" /></div><p className="text-sm text-stone-500">Produto destaque</p><p className="mt-2 truncate text-lg font-bold text-stone-900 dark:text-white">{melhorProduto?.nome || '—'}</p><p className="mt-1 text-xs text-stone-500">{melhorProduto ? `${formatarMoeda(melhorProduto.lucro)} de lucro estimado` : 'Cadastre produtos para analisar'}</p></CardContent></Card>
+          </div>
+          <Card className="bg-stone-950 text-white dark:bg-stone-900"><CardContent><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm text-stone-400">Leitura rápida</p><p className="mt-1 text-base font-medium">{melhorProduto ? `${melhorProduto.nome} é o item com maior lucro estimado. Use a aba Lucratividade para comparar todos os produtos.` : 'Cadastre produtos e quantidades vendidas para liberar análises mais completas.'}</p></div><TrendingUp className="hidden h-8 w-8 text-teal-400 sm:block" /></div></CardContent></Card>
+        </section>
+
+        <section aria-label="Gráficos executivos" className="grid min-w-0 gap-4 xl:grid-cols-2">
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle>Lucro por produto</CardTitle>
+              <CardDescription>Itens com maior resultado estimado no mês</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[280px] w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={relatorioLucratividade.slice(0, 8)} margin={{ top: 8, right: 8, left: 0, bottom: 42 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="nome" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11 }} width={62} />
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} labelFormatter={(label) => `Produto: ${label}`} />
+                    <Bar dataKey="lucro" name="Lucro" fill="#0f766e" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle>Composição dos custos</CardTitle>
+              <CardDescription>Distribuição dos custos mapeados por categoria</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[280px] w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={relatorioCustos} dataKey="total" nameKey="categoria" cx="50%" cy="46%" outerRadius={88} innerRadius={52} paddingAngle={3}>
+                      {relatorioCustos.map((item, index) => <Cell key={`${item.categoria}-${index}`} fill={['#0f766e', '#14b8a6', '#38bdf8', '#f59e0b', '#f97316', '#64748b'][index % 6]} />)}
+                    </Pie>
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} />
+                    <Legend verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: 11 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0 overflow-hidden xl:col-span-2">
+            <CardHeader>
+              <CardTitle>Evolução mensal</CardTitle>
+              <CardDescription>Comparação entre faturamento, custos e lucro ao longo do ano</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={comparacaoMensal} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11 }} width={62} />
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Line type="monotone" dataKey="faturamento" name="Faturamento" stroke="#0f766e" strokeWidth={3} dot={false} />
+                    <Line type="monotone" dataKey="custosFixos" name="Custos fixos" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="lucro" name="Lucro" stroke="#38bdf8" strokeWidth={3} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
 
         {/* Conteúdo das Abas */}
         <div className="space-y-6">
@@ -342,7 +425,7 @@ export default function RelatoriosPage() {
                     hoverable
                   />
                   <div className="mt-4 flex justify-end">
-                    <div className="font-semibold text-gray-900 dark:text-white">
+                    <div className="font-semibold text-stone-900 dark:text-white">
                       Total: {formatarMoeda(relatorioCustos.reduce((s, c) => s + c.total, 0))}
                     </div>
                   </div>
@@ -363,20 +446,20 @@ export default function RelatoriosPage() {
                     columns={[
                       { key: 'nome', header: 'Produto/Serviço', className: 'font-medium', render: (row) => (
                         <div>
-                          <p className="font-medium text-gray-900 dark:text-white">{row.nome}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{row.categoria}</p>
+                          <p className="font-medium text-stone-900 dark:text-white">{row.nome}</p>
+                          <p className="text-xs text-stone-500 dark:text-stone-400 capitalize">{row.categoria}</p>
                         </div>
                       )},
                       { key: 'quantidadeVendida', header: 'Qtd.', align: 'center', render: (row) => formatarNumero(row.quantidadeVendida) },
                       { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
                       { key: 'custoTotal', header: 'Custo Total', align: 'right', render: (row) => formatarMoeda(row.custoTotal) },
                       { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => (
-                        <span className={row.lucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                        <span className={row.lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
                           {formatarMoeda(row.lucro)}
                         </span>
                       )},
                       { key: 'margemLucro', header: 'Margem', align: 'right', render: (row) => (
-                        <span className={row.margemLucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                        <span className={row.margemLucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
                           {formatarPercentual(row.margemLucro)}
                         </span>
                       )},
@@ -387,7 +470,7 @@ export default function RelatoriosPage() {
                     hoverable
                   />
                   <div className="mt-4 flex justify-end">
-                    <div className="font-semibold text-gray-900 dark:text-white">
+                    <div className="font-semibold text-stone-900 dark:text-white">
                       Lucro Total: {formatarMoeda(relatorioLucratividade.reduce((s, p) => s + p.lucro, 0))}
                     </div>
                   </div>
@@ -422,7 +505,7 @@ export default function RelatoriosPage() {
                     hoverable
                   />
                   <div className="mt-4 flex justify-end">
-                    <div className="font-semibold text-gray-900 dark:text-white">
+                    <div className="font-semibold text-stone-900 dark:text-white">
                       Total Folha: {formatarMoeda(relatorioFolha.reduce((s, f) => s + f.custoTotal, 0))}
                     </div>
                   </div>
@@ -441,8 +524,8 @@ export default function RelatoriosPage() {
                 <CardContent>
                   {relatorioTaxas.length === 0 ? (
                     <div className="text-center py-8">
-                      <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                      <p className="text-gray-500 dark:text-gray-400">
+                      <Package className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-4" />
+                      <p className="text-stone-500 dark:text-stone-400">
                         Nenhuma taxa configurada ou nenhum produto com custos variáveis de taxa ativo.
                       </p>
                     </div>
@@ -481,7 +564,7 @@ export default function RelatoriosPage() {
                       { key: 'custosVariaveis', header: 'Custos Var.', align: 'right', render: (row) => formatarMoeda(row.custosVariaveis) },
                       { key: 'folha', header: 'Folha', align: 'right', render: (row) => formatarMoeda(row.folha) },
                       { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => (
-                        <span className={row.lucro >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                        <span className={row.lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
                           {formatarMoeda(row.lucro)}
                         </span>
                       )},
@@ -499,7 +582,7 @@ export default function RelatoriosPage() {
         </div>
 
         {/* Backup/Export completo */}
-        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+        <Card className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Download className="w-5 h-5" />
@@ -509,7 +592,7 @@ export default function RelatoriosPage() {
           <CardContent>
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
-                <p className="text-gray-700 dark:text-gray-300">
+                <p className="text-stone-700 dark:text-stone-300">
                   Faça backup de todos os dados do sistema (empresa, custos, funcionários, produtos, configurações)
                   em formato JSON para restaurar posteriormente ou migrar para outra instalação.
                 </p>
@@ -536,6 +619,3 @@ export default function RelatoriosPage() {
     </Layout>
   );
 }
-
-// Import necessário
-import { clsx } from 'clsx';

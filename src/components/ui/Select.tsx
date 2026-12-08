@@ -1,247 +1,80 @@
 'use client';
 
-import { forwardRef, useState, useRef, useEffect, ReactNode, ChangeEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { forwardRef, SelectHTMLAttributes } from 'react';
 import { clsx } from 'clsx';
-import { ChevronDown } from 'lucide-react';
 
 interface SelectOption {
   value: string;
   label: string;
-  disabled?: boolean;
 }
 
-// Unified props - all optional, determine API at runtime
-interface SelectProps {
-  // Form API
-  value?: string;
-  onChange?: (value: string) => void;
-  options?: SelectOption[];
+interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
-  placeholder?: string;
-  disabled?: boolean;
-  className?: string;
+  error?: string;
   helperText?: string;
-  error?: boolean;
-  'aria-label'?: string;
-
-  // Radix API
-  onValueChange?: (value: string) => void;
-  children?: ReactNode;
+  options: SelectOption[];
+  placeholder?: string;
 }
 
-export const Select = forwardRef<HTMLDivElement, SelectProps>(
-  (props, ref) => {
-    const {
-      value = '',
-      onChange,
-      options,
-      label,
-      placeholder,
-      disabled,
-      className,
-      helperText,
-      error,
-      onValueChange,
-      children,
-      ...rest
-    } = props;
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(
+  ({ className, label, error, helperText, options, placeholder, id, ...props }, ref) => {
+    const selectId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
-    const isFormApi = !!options && Array.isArray(options);
-    const [isOpen, setIsOpen] = useState(false);
-    const triggerRef = useRef<HTMLButtonElement>(null);
-    const contentRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-      const handleClickOutside = (event: MouseEvent) => {
-        if (triggerRef.current && !triggerRef.current.contains(event.target as Node) &&
-            contentRef.current && !contentRef.current.contains(event.target as Node)) {
-          setIsOpen(false);
-        }
-      };
-
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const handleKeyDown = (event: React.KeyboardEvent) => {
-      const items = Array.from(contentRef.current?.querySelectorAll('[data-value]') || []);
-      const currentIndex = items.findIndex(el => el === document.activeElement);
-
-      if (items.length === 0) return;
-
-      switch (event.key) {
-        case 'Escape':
-          setIsOpen(false);
-          triggerRef.current?.focus();
-          break;
-        case 'ArrowDown':
-          event.preventDefault();
-          if (items.length > 0) {
-            const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
-            (items[nextIndex] as HTMLElement)?.focus();
-          }
-          break;
-        case 'ArrowUp':
-          event.preventDefault();
-          if (items.length > 0) {
-            const prevIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
-            (items[prevIndex] as HTMLElement)?.focus();
-          }
-          break;
-        case 'Enter':
-        case ' ':
-          event.preventDefault();
-          const activeElement = document.activeElement as HTMLElement;
-          if (activeElement && activeElement.dataset.value) {
-            const newValue = activeElement.dataset.value;
-            if (options && Array.isArray(options)) {
-              onChange?.({ target: { value: newValue } } as any);
-            } else {
-              onValueChange?.(newValue);
-            }
-            setIsOpen(false);
-          }
-          break;
-      }
-    };
-
-    const handleItemClick = (itemValue: string) => {
-      if (options && Array.isArray(options)) {
-        // Pass synthetic event for backward compatibility with forms
-        onChange?.({ target: { value: itemValue } } as any);
-      } else {
-        onValueChange?.(itemValue);
-      }
-      setIsOpen(false);
-    };
-
-    const portalContent = isOpen ? createPortal(
-      <div
-        ref={contentRef}
-        className="absolute z-50 mt-1 w-full max-h-60 overflow-auto bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 rounded-lg shadow-lg"
-        onKeyDown={handleKeyDown}
-        role="listbox"
-      >
-        <div>
-          {(options && Array.isArray(options))
-            ? options.map(opt => (
-                <div
-                  key={opt.value}
-                  role="option"
-                  data-value={opt.value}
-                  aria-disabled={opt.disabled}
-                  onClick={() => !opt.disabled && handleItemClick(opt.value)}
-                  className={clsx(
-                    'px-3 py-2 text-sm cursor-pointer select-none',
-                    'hover:bg-stone-100 dark:hover:bg-stone-700',
-                    'focus:outline-none focus:bg-stone-100 dark:focus:bg-stone-700',
-                    opt.disabled && 'opacity-50 cursor-not-allowed'
-                  )}
-                  tabIndex={opt.disabled ? -1 : 0}
-                >
-                  {opt.label}
-                </div>
-              ))
-            : children
-          }
-        </div>
-      </div>,
-      document.body
-    ) : null;
-
-    if (options && Array.isArray(options)) {
-      // Form API
-      return (
-        <div ref={ref} className={clsx('w-full', className)} {...(rest as any)}>
-          {label && (
-            <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
-              {label}
-            </label>
-          )}
-          <div className="relative">
-            <button
-              ref={triggerRef}
-              type="button"
-              onClick={() => !disabled && setIsOpen(!isOpen)}
-              disabled={disabled}
-              className={clsx(
-                'w-full flex items-center justify-between px-3 py-2 text-sm bg-white dark:bg-stone-800 border rounded-lg',
-                'hover:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-stone-900',
-                'disabled:opacity-50 disabled:cursor-not-allowed',
-                'min-h-[44px] touch-manipulation',
-                error ? 'border-red-300 dark:border-red-700' : 'border-stone-300 dark:border-stone-600'
-              )}
-              aria-haspopup="listbox"
-              aria-expanded={isOpen}
-            >
-              <span className={clsx('truncate', value ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400 dark:text-stone-500')}>
-                {value
-                  ? (options?.find(o => o.value === value)?.label)
-                  : placeholder}
-              </span>
-              <ChevronDown className={clsx('w-4 h-4 text-stone-400 shrink-0 ml-2', isOpen && 'rotate-180')} />
-            </button>
-            {portalContent}
-          </div>
-          {helperText && <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{helperText}</p>}
-          {error && <p className="mt-1 text-sm text-red-500">Campo obrigatório</p>}
-        </div>
-      );
-    }
-
-    // Radix-like API
     return (
-      <div ref={ref} className={clsx('relative inline-block w-full', className)} {...(rest as any)}>
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={() => !disabled && setIsOpen(!isOpen)}
-          disabled={disabled}
-          className={clsx(
-            'w-full flex items-center justify-between px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 rounded-lg',
-            'hover:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-stone-900',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
-            'min-h-[44px] touch-manipulation'
-          )}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-        >
-          <span className={clsx('truncate', value ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400 dark:text-stone-500')}>
-            {value || placeholder}
-          </span>
-          <ChevronDown className={clsx('w-4 h-4 text-stone-400 shrink-0 ml-2', isOpen && 'rotate-180')} />
-        </button>
-        {portalContent}
+      <div className="w-full">
+        {label && (
+          <label htmlFor={selectId} className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+            {label}
+          </label>
+        )}
+        <div className="relative">
+          <select
+            ref={ref}
+            id={selectId}
+            className={clsx(
+              'w-full rounded-lg border bg-white text-stone-900 appearance-none',
+              'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+              'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-100 dark:border-stone-600',
+              'transition-colors duration-150 px-4 py-2.5 pr-10',
+              error
+                ? 'border-red-500 focus:ring-red-500'
+                : 'border-stone-300 dark:border-stone-600',
+              className
+            )}
+            aria-invalid={error ? 'true' : 'false'}
+            aria-describedby={error ? `${selectId}-error` : helperText ? `${selectId}-helper` : undefined}
+            {...props}
+          >
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            )}
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-stone-400">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+        {error && (
+          <p id={`${selectId}-error`} className="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">
+            {error}
+          </p>
+        )}
+        {helperText && !error && (
+          <p id={`${selectId}-helper`} className="mt-1.5 text-sm text-stone-500 dark:text-stone-400">
+            {helperText}
+          </p>
+        )}
       </div>
     );
   }
 );
 
 Select.displayName = 'Select';
-
-// Radix-like sub-components for backward compatibility
-export const SelectTrigger = Select;
-
-export const SelectValue = ({ placeholder, children }: { placeholder?: string; children?: ReactNode }) => (
-  <span className="truncate flex-1">{children || placeholder}</span>
-);
-
-export const SelectContent = ({ children }: { children: ReactNode }) => <>{children}</>;
-
-export const SelectItem = ({ value, children, disabled }: { value: string; children: ReactNode; disabled?: boolean }) => (
-  <div
-    role="option"
-    data-value={value}
-    aria-disabled={disabled}
-    className={clsx(
-      'px-3 py-2 text-sm cursor-pointer select-none',
-      'hover:bg-stone-100 dark:hover:bg-stone-700',
-      'focus:outline-none focus:bg-stone-100 dark:focus:bg-stone-700',
-      disabled && 'opacity-50 cursor-not-allowed'
-    )}
-    tabIndex={disabled ? -1 : 0}
-  >
-    {children}
-  </div>
-);

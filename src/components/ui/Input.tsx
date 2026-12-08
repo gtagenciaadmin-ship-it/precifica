@@ -3,17 +3,16 @@
 import { forwardRef, InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { clsx } from 'clsx';
 
-interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helperText?: string;
   iconLeft?: React.ReactNode;
   iconRight?: React.ReactNode;
-  onChange?: (value: string) => void;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, iconLeft, iconRight, id, onChange, ...props }, ref) => {
+  ({ className, label, error, helperText, iconLeft, iconRight, id, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
@@ -33,13 +32,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={clsx(
-              'w-full rounded-lg border bg-white text-stone-950 placeholder:text-stone-400',
-              'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+              'w-full rounded-xl border bg-white text-stone-950 placeholder:text-stone-400',
+              'focus:outline-none focus:ring-2 focus:ring-teal-500/70 focus:border-teal-500',
               'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-50 dark:border-stone-700',
               'transition-colors duration-150',
               error
                 ? 'border-red-500 focus:ring-red-500'
-                : 'border-stone-200 dark:border-stone-700',
+                : 'border-stone-300/80 hover:border-stone-400 dark:border-stone-700 dark:hover:border-stone-600',
               iconLeft ? 'pl-10' : 'px-4',
               iconRight ? 'pr-10' : 'px-4',
               'py-2.5',
@@ -48,7 +47,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? 'true' : 'false'}
             aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
             {...props}
-            onChange={(e) => onChange?.(e.target.value)}
           />
           {iconRight && (
             <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-stone-400">
@@ -73,15 +71,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
 Input.displayName = 'Input';
 
-interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange'> {
+interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   error?: string;
   helperText?: string;
-  onChange?: (value: string) => void;
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, label, error, helperText, id, onChange, ...props }, ref) => {
+  ({ className, label, error, helperText, id, ...props }, ref) => {
     const textareaId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
@@ -96,18 +93,17 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           className={clsx(
             'w-full rounded-lg border bg-white text-stone-950 placeholder:text-stone-400 resize-y min-h-[100px]',
-            'focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent',
+            'focus:outline-none focus:ring-2 focus:ring-teal-500/70 focus:border-teal-500',
             'disabled:bg-stone-100 disabled:cursor-not-allowed dark:bg-stone-800 dark:text-stone-50 dark:border-stone-700',
             'transition-colors duration-150 px-4 py-2.5',
             error
               ? 'border-red-500 focus:ring-red-500'
-              : 'border-stone-200 dark:border-stone-700',
+              : 'border-stone-300/80 hover:border-stone-400 dark:border-stone-700 dark:hover:border-stone-600',
             className
           )}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? `${textareaId}-error` : helperText ? `${textareaId}-helper` : undefined}
           {...props}
-          onChange={(e) => onChange?.(e.target.value)}
         />
         {error && (
           <p id={`${textareaId}-error`} className="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">

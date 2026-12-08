@@ -93,7 +93,7 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
         <Input
           label="Nome do Custo *"
           value={formData.nome}
-          onChange={(value) => handleChange('nome', value)}
+          onChange={(e) => handleChange('nome', e.target.value)}
           error={errors.nome}
           placeholder="Ex: Taxa maquininha crédito"
         />
@@ -101,14 +101,14 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
         <Select
           label="Categoria *"
           value={formData.categoria}
-          onChange={(value) => handleChange('categoria', value as CategoriaCustoVariavel)}
+          onChange={(e) => handleChange('categoria', e.target.value as CategoriaCustoVariavel)}
           options={CATEGORIA_OPTIONS}
         />
 
         <Select
           label="Tipo de Cálculo *"
           value={formData.tipoCalculo}
-          onChange={(value) => handleChange('tipoCalculo', value as TipoCalculoVariavel)}
+          onChange={(e) => handleChange('tipoCalculo', e.target.value as TipoCalculoVariavel)}
           options={TIPO_CALCULO_OPTIONS}
           helperText={getHelperText(formData.tipoCalculo, formData.categoria)}
         />
@@ -124,7 +124,7 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
           min="0.01"
           max={formData.tipoCalculo !== 'fixo_por_venda' ? 100 : undefined}
           value={formData.valor}
-          onChange={(value) => handleChange('valor', parseFloat(value.replace(',', '.') || '0'))}
+          onChange={(e) => handleChange('valor', parseFloat(e.target.value.replace(',', '.') || '0'))}
           error={errors.valor}
           placeholder={
             formData.tipoCalculo === 'fixo_por_venda'
@@ -140,14 +140,14 @@ export function CustoVariavelForm({ custo, onSave, loading }: CustoVariavelFormP
           id="ativo"
           checked={formData.ativo}
           onChange={(e) => handleChange('ativo', e.target.checked)}
-          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+          className="w-4 h-4 text-teal-600 border-stone-300 rounded focus:ring-teal-500"
         />
-        <label htmlFor="ativo" className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+        <label htmlFor="ativo" className="text-sm font-medium text-stone-700 dark:text-stone-300 cursor-pointer">
           Custo ativo
         </label>
       </div>
 
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3">
         <Button type="button" variant="secondary" onClick={() => setFormData({
           nome: '', valor: 0, categoria: 'taxa_maquininha', tipoCalculo: 'percentual_preco', ativo: true
         })}>

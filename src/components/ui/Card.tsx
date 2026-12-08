@@ -11,9 +11,11 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = 'default', padding = 'md', children, ...props }, ref) => {
     const variants = {
-      default: 'bg-white dark:bg-gray-800 shadow-sm',
-      outlined: 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
-      elevated: 'bg-white dark:bg-gray-800 shadow-lg',
+      default:
+        'bg-white/95 dark:bg-stone-900/95 border border-stone-200/80 dark:border-stone-800 shadow-[0_8px_30px_-22px_rgba(15,23,42,0.45)]',
+      outlined: 'bg-white/95 dark:bg-stone-900/95 border border-stone-200 dark:border-stone-800 shadow-[0_4px_18px_-16px_rgba(15,23,42,0.35)]',
+      elevated:
+        'bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-800 shadow-[0_18px_42px_-20px_rgba(15,23,42,0.32)]',
     };
 
     const paddings = {
@@ -27,7 +29,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={clsx(
-          'rounded-xl',
+          'rounded-2xl transition-shadow duration-200',
           variants[variant],
           paddings[padding],
           className
@@ -60,7 +62,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
   ({ className, children, ...props }, ref) => (
     <h3
       ref={ref}
-      className={clsx('text-lg font-semibold text-gray-900 dark:text-gray-100', className)}
+      className={clsx('text-base font-semibold tracking-tight text-stone-900 dark:text-stone-50', className)}
       {...props}
     >
       {children}
@@ -74,7 +76,7 @@ export const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<H
   ({ className, children, ...props }, ref) => (
     <p
       ref={ref}
-      className={clsx('text-sm text-gray-500 dark:text-gray-400 mt-1', className)}
+      className={clsx('text-sm text-stone-500 dark:text-stone-400 mt-1', className)}
       {...props}
     >
       {children}
@@ -102,7 +104,7 @@ export const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   ({ className, children, ...props }, ref) => (
     <div
       ref={ref}
-      className={clsx('mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex items-center gap-3', className)}
+      className={clsx('mt-4 pt-4 border-t border-stone-200 dark:border-stone-700 flex items-center gap-3', className)}
       {...props}
     >
       {children}

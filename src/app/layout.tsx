@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from '@/components/providers';
 import "./globals.css";
@@ -16,11 +16,6 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Precifica - Calculadora de Precificação para Pequenas Empresas",
   description: "Aplicativo web completo para calcular precificação, custos, ponto de equilíbrio e lucratividade do seu negócio.",
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
 };
 
 export default function RootLayout({

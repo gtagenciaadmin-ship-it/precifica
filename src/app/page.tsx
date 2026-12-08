@@ -1,28 +1,24 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
+import { createClient } from '@/lib/supabase/client';
 
 export default function Home() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    if (status === 'loading') return;
-
-    if (session) {
-      router.push('/dashboard');
-    } else {
-      router.push('/login');
-    }
-  }, [router, session, status]);
+    createClient().auth.getUser().then(({ data }) => {
+      router.replace(data.user ? '/dashboard' : '/login');
+    }).finally(() => setChecking(false));
+  }, [router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-stone-900">
       <div className="animate-pulse flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-blue-600" />
-        <div className="w-32 h-8 rounded-lg bg-gray-200 dark:bg-gray-700" />
+        <div className="w-8 h-8 rounded-lg bg-teal-600" />
+        <div className="w-32 h-8 rounded-lg bg-stone-200 dark:bg-stone-700" aria-label={checking ? 'Carregando' : 'Redirecionando'} />
       </div>
     </div>
   );

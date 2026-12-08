@@ -83,7 +83,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
         <Input
           label="Nome do Custo *"
           value={formData.nome}
-          onChange={(value) => handleChange('nome', value)}
+          onChange={(e) => handleChange('nome', e.target.value)}
           error={errors.nome}
           placeholder="Ex: Aluguel do ponto comercial"
         />
@@ -91,7 +91,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
         <Select
           label="Categoria *"
           value={formData.categoria}
-          onChange={(value) => handleChange('categoria', value as CategoriaCustoFixo)}
+          onChange={(e) => handleChange('categoria', e.target.value as CategoriaCustoFixo)}
           options={CATEGORIA_OPTIONS}
         />
 
@@ -101,7 +101,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
           step="0.01"
           min="0.01"
           value={formData.valor}
-          onChange={(value) => handleChange('valor', parseFloat(value.replace(',', '.') || '0'))}
+          onChange={(e) => handleChange('valor', parseFloat(e.target.value.replace(',', '.') || '0'))}
           error={errors.valor}
           placeholder="Ex: 5000"
         />
@@ -112,7 +112,7 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
           min="1"
           max="31"
           value={formData.dataVencimento}
-          onChange={(value) => handleChange('dataVencimento', parseInt(value || '1', 10))}
+          onChange={(e) => handleChange('dataVencimento', parseInt(e.target.value || '1', 10))}
           error={errors.dataVencimento}
           placeholder="Ex: 5"
           helperText="Dia do mês (1 a 31)"
@@ -124,15 +124,15 @@ export function CustoFixoForm({ custo, onSave, loading }: CustoFixoFormProps) {
             id="ativo"
             checked={formData.ativo}
             onChange={(e) => handleChange('ativo', e.target.checked)}
-            className="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
+            className="w-4 h-4 text-teal-600 border-stone-300 rounded focus:ring-teal-500"
           />
-          <label htmlFor="ativo" className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+          <label htmlFor="ativo" className="text-sm font-medium text-stone-700 dark:text-stone-300 cursor-pointer">
             Custo ativo
           </label>
         </div>
       </div>
 
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-end gap-3">
         <Button type="button" variant="secondary" onClick={() => setFormData({ nome: '', valor: 0, categoria: 'aluguel', dataVencimento: 1, ativo: true })}>
           Limpar
         </Button>

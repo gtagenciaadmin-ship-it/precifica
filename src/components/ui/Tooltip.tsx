@@ -91,7 +91,7 @@ export function Tooltip({
         <div
           ref={tooltipRef}
           className={clsx(
-            'fixed z-50 px-3 py-2 text-sm text-white bg-gray-900 dark:bg-gray-700 rounded-lg shadow-lg',
+            'fixed z-50 px-3 py-2 text-sm text-white bg-stone-900 dark:bg-stone-700 rounded-lg shadow-lg',
             'pointer-events-none whitespace-nowrap max-w-[300px]',
             className
           )}
@@ -102,10 +102,10 @@ export function Tooltip({
           <div
             className={clsx(
               'absolute w-0 h-0 border-4 border-transparent',
-              position === 'top' && 'bottom-[-8px] left-1/2 -translate-x-1/2 border-t-gray-900 dark:border-t-gray-700',
-              position === 'bottom' && 'top-[-8px] left-1/2 -translate-x-1/2 border-b-gray-900 dark:border-b-gray-700',
-              position === 'left' && 'right-[-8px] top-1/2 -translate-y-1/2 border-l-gray-900 dark:border-l-gray-700',
-              position === 'right' && 'left-[-8px] top-1/2 -translate-y-1/2 border-r-gray-900 dark:border-r-gray-700',
+              position === 'top' && 'bottom-[-8px] left-1/2 -translate-x-1/2 border-t-stone-900 dark:border-t-stone-700',
+              position === 'bottom' && 'top-[-8px] left-1/2 -translate-x-1/2 border-b-stone-900 dark:border-b-stone-700',
+              position === 'left' && 'right-[-8px] top-1/2 -translate-y-1/2 border-l-stone-900 dark:border-l-stone-700',
+              position === 'right' && 'left-[-8px] top-1/2 -translate-y-1/2 border-r-stone-900 dark:border-r-stone-700',
             )}
           />
         </div>
@@ -129,7 +129,7 @@ export function InfoTooltip({
     <Tooltip content={message} position={position}>
       <span
         className={clsx(
-          'inline-flex items-center justify-center w-5 h-5 text-xs font-medium text-blue-600 bg-blue-100 rounded-full cursor-help hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50',
+          'inline-flex items-center justify-center w-5 h-5 text-xs font-medium text-teal-600 bg-teal-100 rounded-full cursor-help hover:bg-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:hover:bg-teal-900/50',
           className
         )}
         tabIndex={0}

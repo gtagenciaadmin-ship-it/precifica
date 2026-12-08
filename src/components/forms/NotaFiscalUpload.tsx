@@ -1,17 +1,20 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Button, Input, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
-import { Upload, FileText, X, CheckCircle, AlertTriangle, Loader2, Eye, Trash2, Camera, Image, RefreshCw } from 'lucide-react';
+import { Upload, FileText, X, CheckCircle, AlertTriangle, Loader2, Eye, Trash2, Camera, Image } from 'lucide-react';
 import { useNotasFiscais } from '@/hooks/useNotasFiscais';
 import { formatarMoeda, formatarData } from '@/lib/calculos';
 
 interface NotaFiscalUploadProps {
   produtos: any[];
+  /** Chamado depois de cada lote processado (para atualizar listas). */
   onNotaProcessada?: () => void;
+  /** Chamado quando o usuário toca em "Concluir" após ver os resultados. */
+  onConcluir?: () => void;
 }
 
-export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploadProps) {
+export function NotaFiscalUpload({ produtos, onNotaProcessada, onConcluir }: NotaFiscalUploadProps) {
   const {
     adicionarNota,
     processarXMLNFe,
@@ -22,7 +25,8 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
 
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [processando, setProcessando] = useState(false);
-  const [cancelarProcessamento, setCancelarProcessamento] = useState(false);
+  const cancelarRef = useRef(false);
+  const [progresso, setProgresso] = useState({ atual: 0, total: 0 });
   const [resultados, setResultados] = useState<Array<{
     file: File;
     status: 'pendente' | 'processando' | 'sucesso' | 'erro';
@@ -31,10 +35,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
   }>>([]);
   const [dragActive, setDragActive] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'camera'>('upload');
-  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const validarArquivo = (file: File) => {
@@ -94,75 +95,24 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
     setResultados(prev => prev.filter((_, i) => i !== index));
   };
 
-  // Camera functions
-  const iniciarCamera = useCallback(async () => {
-    try {
-      setCameraError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
-      });
-      setCameraStream(stream);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-    } catch (error) {
-      console.error('Erro ao acessar câmera:', error);
-      setCameraError('Não foi possível acessar a câmera. Verifique as permissões.');
-    }
-  }, []);
-
-  const pararCamera = useCallback(() => {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      setCameraStream(null);
-    }
-  }, [cameraStream]);
-
-  const capturarFoto = useCallback(() => {
-    if (!videoRef.current || !canvasRef.current || !cameraStream) return;
-
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    const context = canvas.getContext('2d');
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    context?.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const file = new File([blob], `nota-fiscal-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        adicionarArquivos([file]);
-        setActiveTab('upload'); // Volta para aba de upload após capturar
-      }
-    }, 'image/jpeg', 0.9);
-  }, [cameraStream, adicionarArquivos]);
-
-  // Cleanup camera on unmount or tab change
-  useEffect(() => {
-    if (activeTab !== 'camera') {
-      pararCamera();
-    } else {
-      iniciarCamera();
-    }
-    return () => pararCamera();
-  }, [activeTab, iniciarCamera, pararCamera]);
-
-  const abrirSeletorArquivos = () => {
-    inputRef.current?.click();
+  const handleCameraChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    adicionarArquivos(e.target.files || []);
+    e.target.value = '';
+    setActiveTab('upload');
   };
 
   const processarTodos = useCallback(async () => {
     if (arquivos.length === 0) return;
     setProcessando(true);
-    setCancelarProcessamento(false);
+    cancelarRef.current = false;
+    setProgresso({ atual: 0, total: arquivos.length });
 
     for (let i = 0; i < arquivos.length; i++) {
       // Verifica se foi cancelado
-      if (cancelarProcessamento) break;
+      if (cancelarRef.current) break;
 
       const file = arquivos[i];
+      setProgresso({ atual: i + 1, total: arquivos.length });
       setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'processando' as const } : r));
 
       try {
@@ -181,7 +131,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
         } else {
           let erroMsg = 'Não foi possível processar o arquivo';
           if (file.type === 'application/pdf') {
-            erroMsg = 'Erro ao processar PDF. Verifique se a GOOGLE_AI_API_KEY está configurada no Vercel e tente novamente.';
+            erroMsg = 'Não foi possível processar o PDF. Verifique o arquivo e tente novamente.';
           }
           setResultados(prev => prev.map((r, idx) => idx === i ? { ...r, status: 'erro' as const, erro: erroMsg } : r));
         }
@@ -195,14 +145,16 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
     }
 
     setProcessando(false);
-    setCancelarProcessamento(false);
-    setArquivos([]);
+    cancelarRef.current = false;
+    setProgresso({ atual: 0, total: 0 });
+    // Não fechamos o modal automaticamente: o usuário precisa ver o resultado
+    // (inclusive erros da IA) antes de concluir.
     onNotaProcessada?.();
-  }, [arquivos, processarXMLNFe, processarArquivoComIA, adicionarNota, onNotaProcessada, cancelarProcessamento]);
+  }, [arquivos, processarXMLNFe, processarArquivoComIA, adicionarNota, onNotaProcessada]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'processando': return <Loader2 className="w-5 h-5 animate-spin text-blue-600" />;
+      case 'processando': return <Loader2 className="w-5 h-5 animate-spin text-teal-600" />;
       case 'sucesso': return <CheckCircle className="w-5 h-5 text-emerald-600" />;
       case 'erro': return <AlertTriangle className="w-5 h-5 text-red-600" />;
       default: return <FileText className="w-5 h-5 text-stone-400" />;
@@ -238,12 +190,13 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
 
         {/* UPLOAD TAB */}
         <TabsContent value="upload" className="space-y-6 pt-4">
-          {/* Upload Area */}
-          <div
-            className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+          {/* Upload Area: o próprio label abre o seletor de arquivos (sem onClick encadeado) */}
+          <label
+            htmlFor="nota-upload"
+            className={`block border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition-colors cursor-pointer ${
               dragActive
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                : 'border-stone-300 dark:border-stone-700 hover:border-blue-400 dark:hover:border-blue-600'
+                ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
+                : 'border-stone-300 dark:border-stone-700 active:border-teal-500 active:bg-teal-50/50 dark:active:bg-teal-900/10'
             }`}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
@@ -257,111 +210,72 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
               multiple
               accept=".xml,application/xml,text/xml,.pdf,image/*"
               onChange={handleArquivosChange}
-              className="hidden"
+              className="sr-only"
               disabled={processando}
             />
-            <div className="cursor-pointer" onClick={abrirSeletorArquivos}>
-              <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
-                dragActive ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600' : 'bg-stone-100 dark:bg-stone-800 text-stone-400'
-              }`}>
-                <Upload className="w-8 h-8" />
-              </div>
-              <p className="text-lg font-medium text-stone-900 dark:text-stone-100 mb-2">
-                {dragActive ? 'Solte os arquivos aqui' : 'Enviar Nota Fiscal'}
-              </p>
-              <p className="text-stone-500 dark:text-stone-400 mb-4 text-sm">
-                {dragActive ? 'Ou toque para selecionar' : 'Arraste, toque ou selecione XML, PDF, JPG, PNG'}
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <Button variant="outline" size="lg" disabled={processando} onClick={abrirSeletorArquivos} type="button" className="min-h-[48px] touch-manipulation">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Selecionar Arquivos
-                </Button>
-                <Button variant="ghost" size="lg" onClick={() => setActiveTab('camera')} disabled={processando} className="min-h-[48px] touch-manipulation">
-                  <Camera className="w-4 h-4 mr-2" />
-                  Ou Tirar Foto
-                </Button>
-              </div>
+            <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
+              dragActive ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-600' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+            }`}>
+              <Upload className="w-8 h-8" />
             </div>
-          </div>
+            <p className="text-base sm:text-lg font-medium text-stone-900 dark:text-stone-100 mb-1">
+              {dragActive ? 'Solte os arquivos aqui' : 'Enviar Nota Fiscal'}
+            </p>
+            <p className="text-stone-500 dark:text-stone-400 text-sm">
+              Toque para escolher arquivos ou arraste XML, PDF, JPG, PNG
+            </p>
+            <span
+              className="mt-4 inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-teal-600 text-white font-medium w-full sm:w-auto"
+              aria-hidden="true"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Selecionar arquivos
+            </span>
+          </label>
 
-          {/* Tipos aceitos */}
-          <div className="text-center text-xs text-stone-500 dark:text-stone-400">
-            <span className="inline-flex items-center gap-1 px-2 py-1 bg-stone-100 dark:bg-stone-800 rounded">XML</span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 bg-stone-100 dark:bg-stone-800 rounded">PDF</span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 bg-stone-100 dark:bg-stone-800 rounded">JPG</span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 bg-stone-100 dark:bg-stone-800 rounded">PNG</span>
+          <div className="text-center text-xs text-stone-500 dark:text-stone-400 flex flex-wrap gap-2 justify-center">
+            {['XML', 'PDF', 'JPG', 'PNG'].map((tipo) => (
+              <span key={tipo} className="inline-flex items-center px-2 py-1 bg-stone-100 dark:bg-stone-800 rounded">{tipo}</span>
+            ))}
           </div>
         </TabsContent>
 
-        {/* CAMERA TAB */}
-        <TabsContent value="camera" className="space-y-6 pt-4">
-          {cameraError && (
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5" />
-              <span>{cameraError}</span>
-              <Button variant="ghost" size="sm" onClick={iniciarCamera} className="ml-2">
-                <RefreshCw className="w-4 h-4" /> Tentar novamente
-              </Button>
+        {/* CAMERA TAB: usa a câmera nativa do aparelho (input capture), que funciona em qualquer navegador móvel */}
+        <TabsContent value="camera" className="space-y-4 pt-4">
+          <input
+            ref={cameraInputRef}
+            type="file"
+            id="nota-camera"
+            accept="image/*"
+            capture="environment"
+            onChange={handleCameraChange}
+            className="sr-only"
+            disabled={processando}
+          />
+          <label
+            htmlFor="nota-camera"
+            className="block rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 p-6 text-center cursor-pointer active:border-teal-500 active:bg-teal-50/50 dark:active:bg-teal-900/10"
+          >
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 flex items-center justify-center">
+              <Camera className="w-8 h-8" />
             </div>
-          )}
+            <p className="text-base font-medium text-stone-900 dark:text-stone-100 mb-1">Tirar foto da nota</p>
+            <p className="text-stone-500 dark:text-stone-400 text-sm mb-4">Abre a câmera do celular direto para fotografar</p>
+            <span
+              className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-teal-600 text-white font-medium w-full sm:w-auto"
+              aria-hidden="true"
+            >
+              <Camera className="w-4 h-4 mr-2" />
+              Abrir câmera
+            </span>
+          </label>
 
-          {!cameraError && (
-            <div className="relative bg-stone-900 rounded-xl overflow-hidden aspect-video">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full h-full object-cover"
-              />
-              {cameraStream && (
-                <div className="absolute bottom-4 left-4 right-4 flex flex-col sm:flex-row gap-3 justify-center">
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    onClick={capturarFoto}
-                    disabled={processando}
-                    className="min-h-[56px] touch-manipulation flex-1 flex items-center justify-center gap-2 text-lg"
-                  >
-                    <Camera className="w-5 h-5" />
-                    Capturar Nota Fiscal
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    onClick={() => { pararCamera(); setActiveTab('upload'); }}
-                    disabled={processando}
-                    className="min-h-[56px] touch-manipulation flex-1"
-                  >
-                    <X className="w-5 h-5 mr-2" />
-                    Cancelar
-                  </Button>
-                </div>
-              )}
-              {!cameraStream && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    onClick={iniciarCamera}
-                    className="min-h-[56px] touch-manipulation"
-                  >
-                    <Camera className="w-5 h-5 mr-2" />
-                    Iniciar Câmera
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="text-center text-sm text-stone-500 dark:text-stone-400 p-4">
-            <p className="font-medium mb-1">Dicas para boa foto:</p>
-            <ul className="text-left max-w-xs mx-auto space-y-1">
-              <li>• Coloque a nota fiscal sobre superfície plana e contrastante</li>
-              <li>• Use boa iluminação (evite sombras e reflexos)</li>
-              <li>• Enquadre toda a nota, mantenha o celular paralelo</li>
-              <li>• Toque na tela para focar antes de capturar</li>
+          <div className="text-sm text-stone-500 dark:text-stone-400 bg-stone-50 dark:bg-stone-800/60 rounded-lg p-4">
+            <p className="font-medium text-stone-700 dark:text-stone-300 mb-2">Dicas para uma boa foto</p>
+            <ul className="space-y-1">
+              <li>Coloque a nota sobre uma superfície plana e contrastante</li>
+              <li>Use boa iluminação, sem sombras ou reflexos</li>
+              <li>Enquadre a nota inteira, com o celular paralelo a ela</li>
             </ul>
           </div>
         </TabsContent>
@@ -382,7 +296,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
             {arquivos.map((file, index) => (
               <div key={index} className="flex items-center gap-3 p-3 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700">
                 <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-stone-100 dark:bg-stone-700 flex items-center justify-center">
-                  {file.type.startsWith('image/') ? <Image className="w-5 h-5 text-stone-600" /> : file.name.endsWith('.xml') ? <FileText className="w-5 h-5 text-blue-600" /> : <FileText className="w-5 h-5 text-red-600" />}
+                  {file.type.startsWith('image/') ? <Image className="w-5 h-5 text-stone-600" /> : file.name.endsWith('.xml') ? <FileText className="w-5 h-5 text-teal-600" /> : <FileText className="w-5 h-5 text-red-600" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-stone-900 dark:text-stone-100 truncate">{file.name}</p>
@@ -431,7 +345,7 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
                 </div>
                 <div className="flex items-center gap-2">
                   {resultado.nota && (
-                    <Button variant="ghost" size="md" className="text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 min-h-[44px] touch-manipulation">
+                    <Button variant="ghost" size="md" className="text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 min-h-[44px] touch-manipulation">
                       <Eye className="w-4 h-4" />
                     </Button>
                   )}
@@ -459,27 +373,56 @@ export function NotaFiscalUpload({ produtos, onNotaProcessada }: NotaFiscalUploa
           )}
 
           {processando && (
-            <div className="flex justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
+            <div className="space-y-3 pt-4 border-t border-stone-200 dark:border-stone-700">
               <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-stone-400">
-                <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                <span>Processando... ({resultados.filter(r => r.status === 'processando').length}/{arquivos.length})</span>
+                <Loader2 className="w-4 h-4 animate-spin text-teal-600 flex-shrink-0" />
+                <span aria-live="polite" className="flex-1">
+                  Processando arquivo {progresso.atual} de {progresso.total}...
+                </span>
+                <span className="font-medium text-stone-700 dark:text-stone-300">
+                  {progresso.total > 0 ? Math.round(((progresso.atual - 1) / progresso.total) * 100) : 0}%
+                </span>
               </div>
+              <div
+                className="h-2 w-full rounded-full bg-stone-200 dark:bg-stone-700 overflow-hidden"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progresso.total > 0 ? Math.round(((progresso.atual - 1) / progresso.total) * 100) : 0}
+              >
+                <div
+                  className="h-full bg-teal-600 transition-all duration-300"
+                  style={{ width: `${progresso.total > 0 ? ((progresso.atual - 1) / progresso.total) * 100 : 0}%` }}
+                />
+              </div>
+              <div className="flex justify-end">
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => setCancelarProcessamento(true)}
+                onClick={() => { cancelarRef.current = true; }}
                 className="min-h-[48px] touch-manipulation"
               >
                 <X className="w-4 h-4 mr-2" />
                 Cancelar
               </Button>
+              </div>
             </div>
           )}
 
-          {resultados.every(r => r.status === 'sucesso') && (
-            <div className="text-center py-4 text-emerald-600 dark:text-emerald-400">
-              <CheckCircle className="w-6 h-6 mx-auto mb-2" />
-              <p className="font-medium">Todos os arquivos processados com sucesso!</p>
+          {!processando && !hasPending && (
+            <div className="space-y-3">
+              {resultados.every(r => r.status === 'sucesso') && (
+                <div className="text-center py-2 text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle className="w-6 h-6 mx-auto mb-2" />
+                  <p className="font-medium">Todos os arquivos processados com sucesso!</p>
+                </div>
+              )}
+              {onConcluir && (
+                <Button size="lg" onClick={onConcluir} className="w-full min-h-[48px] touch-manipulation">
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Concluir
+                </Button>
+              )}
             </div>
           )}
         </div>

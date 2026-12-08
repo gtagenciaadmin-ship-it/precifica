@@ -1,0 +1,107 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Layout } from '@/components/layout';
+import { Card, CardContent, Button, Badge, Modal, Input, Select } from '@/components/ui';
+import { useInsumos, custoPorUnidadeBase, quantidadeBase } from '@/hooks/useInsumos';
+import type { Insumo, UnidadeCompra, UnidadeBase } from '@/types';
+import { formatarMoeda } from '@/lib/calculos';
+import { Box, Edit, Info, Package, Plus, Search, Trash2 } from 'lucide-react';
+
+const UNIDADE_COMPRA: { value: UnidadeCompra; label: string }[] = [
+  { value: 'kg', label: 'Quilograma (kg)' }, { value: 'g', label: 'Grama (g)' },
+  { value: 'l', label: 'Litro (l)' }, { value: 'ml', label: 'Mililitro (ml)' },
+  { value: 'cx', label: 'Caixa (cx)' }, { value: 'pct', label: 'Pacote (pct)' }, { value: 'un', label: 'Unidade (un)' },
+];
+const UNIDADE_BASE: { value: UnidadeBase; label: string }[] = [
+  { value: 'g', label: 'Grama (g)' }, { value: 'ml', label: 'Mililitro (ml)' }, { value: 'un', label: 'Unidade (un)' },
+];
+const CATEGORIAS = [
+  { value: 'proteina', label: 'Proteína / carne' }, { value: 'laticinio', label: 'Queijo / laticínio' },
+  { value: 'pao', label: 'Pão' }, { value: 'molho', label: 'Molho / tempero' },
+  { value: 'hortifruti', label: 'Hortifruti' }, { value: 'bebida', label: 'Bebida' },
+  { value: 'embalagem', label: 'Embalagem' }, { value: 'outro', label: 'Outro' },
+];
+const CATEGORIA_LABELS = Object.fromEntries(CATEGORIAS.map(item => [item.value, item.label]));
+const SUGESTOES = [
+  { nome: 'Carne de hambúrguer 120 g', categoria: 'proteina', unidadeCompra: 'cx' as UnidadeCompra, unidadeBase: 'un' as UnidadeBase },
+  { nome: 'Pão de hambúrguer', categoria: 'pao', unidadeCompra: 'pct' as UnidadeCompra, unidadeBase: 'un' as UnidadeBase },
+  { nome: 'Queijo muçarela fatiado', categoria: 'laticinio', unidadeCompra: 'kg' as UnidadeCompra, unidadeBase: 'g' as UnidadeBase },
+  { nome: 'Molho especial', categoria: 'molho', unidadeCompra: 'l' as UnidadeCompra, unidadeBase: 'ml' as UnidadeBase },
+  { nome: 'Embalagem para hambúrguer', categoria: 'embalagem', unidadeCompra: 'cx' as UnidadeCompra, unidadeBase: 'un' as UnidadeBase },
+];
+
+const vazio: Omit<Insumo, 'id' | 'createdAt' | 'updatedAt'> = {
+  nome: '', categoria: 'proteina', unidadeCompra: 'cx', precoCompra: 0,
+  quantidadeEmbalagem: 1, unidadesPorEmbalagem: 1, pesoPorUnidade: 0,
+  unidadeBase: 'un', ativo: true,
+};
+
+export default function InsumosPage() {
+  const { insumos, loading, adicionar, editar, remover } = useInsumos();
+  const [modal, setModal] = useState(false);
+  const [editando, setEditando] = useState<Insumo | null>(null);
+  const [form, setForm] = useState(vazio);
+  const [excluir, setExcluir] = useState<string | null>(null);
+  const [busca, setBusca] = useState('');
+
+  const totalAtivos = insumos.filter(i => i.ativo).length;
+  const categorias = useMemo(() => new Set(insumos.map(i => i.categoria)).size, [insumos]);
+  const insumosFiltrados = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase('pt-BR');
+    if (!termo) return insumos;
+    return insumos.filter(item => `${item.nome} ${item.categoria}`.toLocaleLowerCase('pt-BR').includes(termo));
+  }, [busca, insumos]);
+  const abrir = (item?: Insumo) => { setEditando(item || null); setForm(item ? { ...vazio, ...item } : vazio); setModal(true); };
+  const abrirSugestao = (sugestao: typeof SUGESTOES[number]) => { setEditando(null); setForm({ ...vazio, ...sugestao }); setModal(true); };
+  const fechar = () => { setModal(false); setEditando(null); setForm(vazio); };
+  const atualizar = (campo: keyof typeof form, valor: string | number | boolean) => setForm(prev => ({ ...prev, [campo]: valor }));
+  const salvar = () => {
+    if (!form.nome.trim() || form.precoCompra < 0 || form.quantidadeEmbalagem <= 0) return;
+    const dados = { ...form, nome: form.nome.trim(), unidadesPorEmbalagem: form.unidadesPorEmbalagem || undefined, pesoPorUnidade: form.pesoPorUnidade || undefined };
+    if (editando) editar(editando.id, dados); else adicionar(dados);
+    fechar();
+  };
+
+  return (
+    <Layout>
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2"><Package className="w-6 h-6 text-teal-600" /><h1 className="text-2xl font-bold text-stone-900 dark:text-white">Insumos e Embalagens</h1></div>
+            <p className="text-stone-600 dark:text-stone-400 mt-1">Cadastre suas compras uma vez e reutilize o custo calculado em qualquer ficha técnica.</p>
+          </div>
+          <Button onClick={() => abrir()} className="w-full sm:w-auto"><Plus className="w-4 h-4" />Novo insumo</Button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card><CardContent><p className="text-sm text-stone-500">Insumos ativos</p><p className="text-2xl font-bold text-stone-900 dark:text-white">{totalAtivos}</p></CardContent></Card>
+          <Card><CardContent><p className="text-sm text-stone-500">Categorias usadas</p><p className="text-2xl font-bold text-stone-900 dark:text-white">{categorias}</p></CardContent></Card>
+          <Card className="bg-teal-50 dark:bg-teal-900/20 border-teal-200"><CardContent className="flex gap-3"><Info className="w-5 h-5 text-teal-600 shrink-0" /><p className="text-sm text-teal-900 dark:text-teal-100">Exemplo: caixa de 20 carnes por R$ 80 = R$ 4,00 por unidade. Se cada uma tem 120 g, a ficha técnica pode usar 1 unidade ou 120 g.</p></CardContent></Card>
+        </div>
+
+        <Card><CardContent className="p-0 overflow-x-auto">
+          <div className="p-4 border-b border-stone-100 dark:border-stone-800 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+            <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Digite para buscar carne, pão, queijo..." iconLeft={<Search className="w-4 h-4" />} className="max-w-xl" aria-label="Buscar insumo" />
+            <p className="text-sm text-stone-500">{insumosFiltrados.length} de {insumos.length} insumos</p>
+          </div>
+          {loading ? <div className="p-8 text-center text-stone-500">Carregando catálogo...</div> : insumos.length === 0 ? <div className="p-12 text-center"><Box className="w-12 h-12 mx-auto text-stone-300 mb-4" /><h2 className="font-semibold text-lg">Nenhum insumo cadastrado</h2><p className="text-stone-500 mt-1 mb-4">Comece pela carne, queijo, pão e embalagens que sua operação mais usa.</p><Button onClick={() => abrir()}><Plus className="w-4 h-4" />Adicionar primeiro insumo</Button></div> : insumosFiltrados.length === 0 ? <div className="p-10 text-center text-stone-500">Nenhum insumo encontrado. Tente outro termo ou cadastre um novo.</div> : <table className="w-full min-w-[850px] text-sm"><thead className="bg-stone-50 dark:bg-stone-900/50"><tr className="text-left text-stone-500"><th className="p-4">Insumo</th><th className="p-4">Compra</th><th className="p-4 text-right">Preço</th><th className="p-4 text-right">Custo calculado</th><th className="p-4">Base</th><th className="p-4">Status</th><th className="p-4"></th></tr></thead><tbody className="divide-y divide-stone-100 dark:divide-stone-800">{insumosFiltrados.map(item => <tr key={item.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-900/40"><td className="p-4"><p className="font-semibold text-stone-900 dark:text-white">{item.nome}</p><p className="text-xs text-stone-500">{CATEGORIA_LABELS[item.categoria] || item.categoria}</p></td><td className="p-4">{item.quantidadeEmbalagem} {item.unidadeCompra}{item.unidadesPorEmbalagem ? ` · ${item.unidadesPorEmbalagem} un` : ''}{item.pesoPorUnidade ? ` · ${item.pesoPorUnidade} g/un` : ''}</td><td className="p-4 text-right">{formatarMoeda(item.precoCompra)}</td><td className="p-4 text-right font-semibold text-teal-700 dark:text-teal-300">{formatarMoeda(custoPorUnidadeBase(item))} / {item.unidadeBase}</td><td className="p-4">{quantidadeBase(item).toLocaleString('pt-BR')} {item.unidadeBase}</td><td className="p-4"><Badge variant={item.ativo ? 'success' : 'default'} size="sm">{item.ativo ? 'Ativo' : 'Inativo'}</Badge></td><td className="p-4"><div className="flex justify-end gap-1"><button onClick={() => abrir(item)} className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-teal-50 text-stone-500 hover:text-teal-600" aria-label={`Editar ${item.nome}`}><Edit className="w-4 h-4" /></button><button onClick={() => setExcluir(item.id)} className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-red-50 text-stone-500 hover:text-red-600" aria-label={`Excluir ${item.nome}`}><Trash2 className="w-4 h-4" /></button></div></td></tr>)}</tbody></table>}
+        </CardContent></Card>
+
+        <Card className="border-teal-100 dark:border-teal-900/50"><CardContent><div className="flex items-center gap-2 mb-3"><Search className="w-4 h-4 text-teal-600" /><h2 className="font-semibold text-stone-900 dark:text-white">Sugestões rápidas</h2></div><p className="text-sm text-stone-500 mb-3">Clique para começar o cadastro. Depois ajuste preço, embalagem e gramatura da sua operação.</p><div className="flex flex-wrap gap-2">{SUGESTOES.map(sugestao => <button key={sugestao.nome} onClick={() => abrirSugestao(sugestao)} className="rounded-full border border-stone-200 dark:border-stone-700 px-3 py-2 text-sm text-stone-700 dark:text-stone-200 hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-colors">+ {sugestao.nome}</button>)}</div></CardContent></Card>
+
+        <Modal isOpen={modal} onClose={fechar} title={editando ? 'Editar insumo' : 'Novo insumo'} size="lg">
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4"><Input label="Nome do insumo" placeholder="Ex.: Carne 120 g" value={form.nome} onChange={e => atualizar('nome', e.target.value)} /><Select label="Categoria" options={CATEGORIAS} value={form.categoria} onChange={e => atualizar('categoria', e.target.value)} /></div>
+            <div className="grid sm:grid-cols-2 gap-4"><Select label="Unidade de compra" options={UNIDADE_COMPRA} value={form.unidadeCompra} onChange={e => atualizar('unidadeCompra', e.target.value as UnidadeCompra)} /><Input label="Preço da embalagem (R$)" type="number" min="0" step="0.01" value={form.precoCompra} onChange={e => atualizar('precoCompra', Number(e.target.value))} /></div>
+            <div className="grid sm:grid-cols-2 gap-4"><Input label="Quantidade da embalagem" type="number" min="0.001" step="0.001" value={form.quantidadeEmbalagem} onChange={e => atualizar('quantidadeEmbalagem', Number(e.target.value))} helperText="Ex.: 10 kg, 500 g, 1 caixa" /><Select label="Unidade usada na ficha" options={UNIDADE_BASE} value={form.unidadeBase} onChange={e => atualizar('unidadeBase', e.target.value as UnidadeBase)} helperText="A base usada para calcular o custo" /></div>
+            {(form.unidadeCompra === 'cx' || form.unidadeCompra === 'pct') && <div className="grid sm:grid-cols-2 gap-4"><Input label="Unidades dentro da embalagem" type="number" min="1" step="1" value={form.unidadesPorEmbalagem || ''} onChange={e => atualizar('unidadesPorEmbalagem', Number(e.target.value))} placeholder="Ex.: 20" /><Input label="Peso por unidade (g), opcional" type="number" min="0" step="0.01" value={form.pesoPorUnidade || ''} onChange={e => atualizar('pesoPorUnidade', Number(e.target.value))} placeholder="Ex.: 120" /></div>}
+            <div className="rounded-xl bg-stone-50 dark:bg-stone-900 p-4 text-sm"><p className="text-stone-500">Custo calculado automaticamente</p><p className="text-xl font-bold text-teal-700 dark:text-teal-300">{formatarMoeda(custoPorUnidadeBase(form))} / {form.unidadeBase}</p><p className="text-xs text-stone-500 mt-1">Esse valor será usado ao selecionar o insumo na ficha técnica.</p></div>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2"><Button variant="ghost" onClick={fechar}>Cancelar</Button><Button onClick={salvar} disabled={!form.nome.trim() || form.quantidadeEmbalagem <= 0}>Salvar insumo</Button></div>
+          </div>
+        </Modal>
+        <Modal isOpen={!!excluir} onClose={() => setExcluir(null)} title="Excluir insumo" size="sm"><p className="text-stone-600 dark:text-stone-300 mb-6">Esse insumo deixará de aparecer para novas fichas. Produtos antigos continuam preservados.</p><div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setExcluir(null)}>Cancelar</Button><Button variant="danger" onClick={() => { if (excluir) remover(excluir); setExcluir(null); }}>Excluir</Button></div></Modal>
+      </div>
+    </Layout>
+  );
+}

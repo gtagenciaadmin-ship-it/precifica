@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { NotaFiscal, ItemNotaFiscal, AlertaPreco, FiltroPeriodo, ResumoDespesasPeriodo, ProdutoServico } from '@/types';
-import { getFromStorage, saveToStorage, gerarId } from '@/lib/utils';
+import { getFromStorage, saveToStorage, gerarId, EVENTO_DADOS_ATUALIZADOS } from '@/lib/utils';
 
 const STORAGE_KEY = 'precifica_notas_fiscais';
 const ALERTAS_KEY = 'precifica_alertas_preco';
@@ -26,13 +26,30 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   });
 
   // Carregar do localStorage
-  useEffect(() => {
-    const notasSalvas = getFromStorage<NotaFiscal[]>(STORAGE_KEY, []);
-    const alertasSalvos = getFromStorage<AlertaPreco[]>(ALERTAS_KEY, []);
-    setNotas(notasSalvas);
-    setAlertas(alertasSalvos);
-    setLoading(false);
+  const recarregarDoStorage = useCallback(() => {
+    setNotas(getFromStorage<NotaFiscal[]>(STORAGE_KEY, []));
+    setAlertas(getFromStorage<AlertaPreco[]>(ALERTAS_KEY, []));
   }, []);
+
+  useEffect(() => {
+    recarregarDoStorage();
+    setLoading(false);
+  }, [recarregarDoStorage]);
+
+  // Mantém a página sincronizada quando outra parte do app grava notas
+  // (ex.: o modal de upload usa uma instância própria deste hook).
+  useEffect(() => {
+    const aoAtualizar = (evento: Event) => {
+      const chave = (evento as CustomEvent<{ key?: string }>).detail?.key;
+      if (!chave || chave === STORAGE_KEY || chave === ALERTAS_KEY) recarregarDoStorage();
+    };
+    window.addEventListener(EVENTO_DADOS_ATUALIZADOS, aoAtualizar);
+    window.addEventListener('storage', recarregarDoStorage);
+    return () => {
+      window.removeEventListener(EVENTO_DADOS_ATUALIZADOS, aoAtualizar);
+      window.removeEventListener('storage', recarregarDoStorage);
+    };
+  }, [recarregarDoStorage]);
 
   // Salvar notas
   const salvarNotas = useCallback((novasNotas: NotaFiscal[]) => {
@@ -142,8 +159,11 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   }, []);
 
   // ===== PROCESSAMENTO DE IMAGEM/PDF (OCR via IA - API Route) =====
-  const processarArquivoComIA = useCallback(async (file: File): Promise<Partial<NotaFiscal> | null> => {
+  const processarArquivoComIA = useCallback(async (arquivo: File): Promise<Partial<NotaFiscal> | null> => {
     try {
+      // Fotos de celular chegam com 3–8 MB; reduzimos antes de enviar para
+      // acelerar a leitura da IA e evitar estourar o tempo da função no servidor.
+      const file = await reduzirImagem(arquivo);
       const formData = new FormData();
       formData.append('file', file);
 
@@ -153,21 +173,23 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await response.json().catch(() => ({}));
         console.error('Erro API IA:', error);
-        return null;
+        throw new Error(error.error || 'Não foi possível processar o arquivo com a IA.');
       }
 
       const data = await response.json();
       if (!data.sucesso || !data.nota) {
         console.error('Erro no retorno da IA:', data);
-        return null;
+        throw new Error(data.error || 'A IA não conseguiu identificar os dados da nota fiscal.');
       }
 
       return data.nota;
     } catch (error) {
       console.error('Erro ao processar com IA:', error);
-      return null;
+      throw error instanceof Error
+        ? error
+        : new Error('Não foi possível processar o arquivo com a IA.');
     }
   }, []);
 
@@ -190,7 +212,9 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       valorDesconto: notaParcial.valorDesconto || 0,
       valorImpostos: notaParcial.valorImpostos || 0,
       status: 'processada',
-      arquivoOriginal: arquivo ? await fileToBase64(arquivo) : undefined,
+      // Não guardamos a foto/PDF em base64: arquivos de celular passam fácil de 5 MB
+      // e estouram a cota do localStorage, quebrando o salvamento das notas.
+      arquivoNome: arquivo?.name,
       processadaEm: new Date().toISOString(),
     };
 
@@ -250,6 +274,12 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     }
   }, [produtos, alertas, salvarAlertas]);
 
+  // ===== EDITAR NOTA =====
+  const atualizarNota = useCallback((id: string, dados: Partial<NotaFiscal>) => {
+    const atualizadas = notas.map(n => (n.id === id ? { ...n, ...dados } : n));
+    salvarNotas(atualizadas);
+  }, [notas, salvarNotas]);
+
   // ===== RESOLVER ALERTA =====
   const resolverAlerta = useCallback((alertaId: string, acao: AlertaPreco['acao']) => {
     const alertasAtualizados = alertas.map(a =>
@@ -297,8 +327,10 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   // ===== RESUMO DO PERÍODO =====
   const getResumoPeriodo = useCallback((): ResumoDespesasPeriodo => {
     const { dataInicio, dataFim } = filtroPeriodo;
-    const ini = new Date(dataInicio);
-    const fim = new Date(dataFim);
+    const dataInicioEfetiva = dataInicio || '1970-01-01';
+    const dataFimEfetiva = dataFim || dataInicioEfetiva;
+    const ini = new Date(`${dataInicioEfetiva}T00:00:00`);
+    const fim = new Date(`${dataFimEfetiva}T23:59:59.999`);
     fim.setHours(23, 59, 59, 999);
 
     const notasPeriodo = notas.filter(n => {
@@ -314,6 +346,64 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     // Total gasto
     const totalGasto = notasPeriodo.reduce((sum, n) => sum + n.valorTotal, 0);
     const totalItens = notasPeriodo.reduce((sum, n) => sum + n.itens.length, 0);
+
+    // Compara o período selecionado com um período imediatamente anterior de
+    // mesma duração. Os preços são médias ponderadas pela quantidade comprada.
+    const duracaoPeriodo = fim.getTime() - ini.getTime() + 1;
+    const fimAnterior = new Date(ini.getTime() - 1);
+    const inicioAnterior = new Date(fimAnterior.getTime() - duracaoPeriodo + 1);
+    const dataAnteriorInicio = inicioAnterior.toISOString().split('T')[0];
+    const dataAnteriorFim = fimAnterior.toISOString().split('T')[0];
+    const notasPeriodoAnterior = notas.filter(n => {
+      const data = new Date(n.dataEmissao);
+      return data >= inicioAnterior && data <= fimAnterior;
+    });
+    const totalAnterior = notasPeriodoAnterior.reduce((sum, n) => sum + n.valorTotal, 0);
+    const normalizarDescricao = (descricao: string) => descricao.trim().toLowerCase().replace(/\s+/g, ' ');
+    const precosPorItem = new Map<string, { descricao: string; unidade: string; atualValor: number; atualQuantidade: number; anteriorValor: number; anteriorQuantidade: number }>();
+    const acumularItens = (lista: NotaFiscal[], periodo: 'atual' | 'anterior') => {
+      lista.forEach(nota => nota.itens.forEach(item => {
+        const chave = normalizarDescricao(item.descricao);
+        if (!chave) return;
+        const registro = precosPorItem.get(chave) || {
+          descricao: item.descricao,
+          unidade: item.unidade || 'un',
+          atualValor: 0,
+          atualQuantidade: 0,
+          anteriorValor: 0,
+          anteriorQuantidade: 0,
+        };
+        const quantidade = item.quantidade > 0 ? item.quantidade : 1;
+        if (periodo === 'atual') {
+          registro.atualValor += item.valorUnitario * quantidade;
+          registro.atualQuantidade += quantidade;
+        } else {
+          registro.anteriorValor += item.valorUnitario * quantidade;
+          registro.anteriorQuantidade += quantidade;
+        }
+        precosPorItem.set(chave, registro);
+      }));
+    };
+    acumularItens(notasPeriodo, 'atual');
+    acumularItens(notasPeriodoAnterior, 'anterior');
+    const itensComparados = Array.from(precosPorItem.values())
+      .filter(item => item.atualQuantidade > 0 && item.anteriorQuantidade > 0)
+      .map(item => {
+        const precoAtual = item.atualValor / item.atualQuantidade;
+        const precoAnterior = item.anteriorValor / item.anteriorQuantidade;
+        const diferenca = precoAtual - precoAnterior;
+        return {
+          descricao: item.descricao,
+          unidade: item.unidade,
+          precoAtual,
+          precoAnterior,
+          diferenca,
+          variacaoPercentual: precoAnterior > 0 ? (diferenca / precoAnterior) * 100 : 0,
+        };
+      })
+      .filter(item => Math.abs(item.diferenca) >= 0.01)
+      .sort((a, b) => Math.abs(b.variacaoPercentual) - Math.abs(a.variacaoPercentual))
+      .slice(0, 8);
 
     // Por categoria (usar NCM ou descrição para agrupar)
     const categoriaMap = new Map<string, { total: number; qtd: number }>();
@@ -368,9 +458,17 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       });
 
     return {
-      periodo: { inicio: dataInicio, fim: dataFim },
+      periodo: { inicio: dataInicioEfetiva, fim: dataFimEfetiva },
       totalGasto,
       totalItens,
+      comparacaoPeriodo: {
+        periodoAnterior: { inicio: dataAnteriorInicio, fim: dataAnteriorFim },
+        totalAnterior,
+        diferencaTotal: totalGasto - totalAnterior,
+        variacaoPercentual: totalAnterior > 0 ? ((totalGasto - totalAnterior) / totalAnterior) * 100 : 0,
+        notasAnterior: notasPeriodoAnterior.length,
+        itens: itensComparados,
+      },
       alertasPreco: alertasPeriodo,
       gastosPorCategoria,
       gastosPorFornecedor,
@@ -402,6 +500,7 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     adicionarNota,
     processarXMLNFe,
     processarArquivoComIA,
+    atualizarNota,
     resolverAlerta,
     excluirNota,
     atualizarFiltroPeriodo,
@@ -410,12 +509,33 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   };
 }
 
-// Helper para converter arquivo para base64
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-  });
+/**
+ * Reduz fotos de celular antes de enviar para a IA (menos tempo e menos dados).
+ */
+async function reduzirImagem(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || typeof document === 'undefined') return file;
+
+  const LADO_MAXIMO = 1600;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height));
+    if (escala === 1 && file.size < 900 * 1024) {
+      bitmap.close();
+      return file;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * escala);
+    canvas.height = Math.round(bitmap.height * escala);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
 }

@@ -1,4 +1,4 @@
-import type { Empresa, CustoFixo, Funcionario, CustoVariavel, ProdutoServico, Configuracoes, BackupData } from '@/types';
+import type { Empresa, CustoFixo, Funcionario, CustoVariavel, ProdutoServico, Configuracoes, BackupData, Insumo } from '@/types';
 import { formatarMoeda, formatarPercentual } from './calculos';
 
 /**
@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   funcionarios: 'pricing_funcionarios',
   custosVariaveis: 'pricing_custos_variaveis',
   produtosServicos: 'pricing_produtos_servicos',
+  insumos: 'pricing_insumos',
   configuracoes: 'pricing_configuracoes',
 } as const;
 
@@ -217,10 +218,15 @@ export function getFromStorage<T>(key: string, defaultValue: T): T {
   }
 }
 
+export const EVENTO_DADOS_ATUALIZADOS = 'precifica:dados-atualizados';
+
 export function saveToStorage<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    // Avisa os outros componentes/hooks que leem o mesmo dado (ex.: modal de
+    // upload grava notas e o resumo da página precisa se atualizar na hora).
+    window.dispatchEvent(new CustomEvent(EVENTO_DADOS_ATUALIZADOS, { detail: { key } }));
   } catch (error) {
     console.error('Erro ao salvar no localStorage:', error);
   }
@@ -269,6 +275,14 @@ export function saveProdutosServicos(produtos: ProdutoServico[]): void {
   saveToStorage(STORAGE_KEYS.produtosServicos, produtos);
 }
 
+export function getInsumos(): Insumo[] {
+  return getFromStorage<Insumo[]>(STORAGE_KEYS.insumos, []);
+}
+
+export function saveInsumos(insumos: Insumo[]): void {
+  saveToStorage(STORAGE_KEYS.insumos, insumos);
+}
+
 export function getConfiguracoes(): Configuracoes {
   return getFromStorage<Configuracoes>(STORAGE_KEYS.configuracoes, CONFIGURACOES_PADRAO);
 }
@@ -311,6 +325,7 @@ export function exportarBackup(): BackupData {
     funcionarios: getFuncionarios(),
     custosVariaveis: getCustosVariaveis(),
     produtosServicos: getProdutosServicos(),
+    insumos: getInsumos(),
     configuracoes: getConfiguracoes(),
     exportedAt: new Date().toISOString(),
   };
@@ -325,6 +340,7 @@ export function importarBackup(data: BackupData): void {
   saveFuncionarios(data.funcionarios || []);
   saveCustosVariaveis(data.custosVariaveis || []);
   saveProdutosServicos(data.produtosServicos || []);
+  saveInsumos(data.insumos || []);
   saveConfiguracoes(data.configuracoes || CONFIGURACOES_PADRAO);
 }
 

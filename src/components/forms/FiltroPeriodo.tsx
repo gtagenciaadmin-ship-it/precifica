@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Button, Input } from '@/components/ui';
-import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Calendar, CalendarDays, ChevronLeft, ChevronRight, ChartColumn, Settings2, TrendingUp, X } from 'lucide-react';
 import { formatarData } from '@/lib/calculos';
 
 type PresetValue = 'hoje' | 'semana' | 'mes' | 'trimestre' | 'ano' | 'personalizado';
@@ -22,12 +22,12 @@ interface FiltroPeriodoProps {
 }
 
 const PRESETS = [
-  { value: 'hoje', label: 'Hoje', icon: '📅' },
-  { value: 'semana', label: 'Últimos 7 dias', icon: '📆' },
-  { value: 'mes', label: 'Este mês', icon: '🗓️' },
-  { value: 'trimestre', label: 'Este trimestre', icon: '📊' },
-  { value: 'ano', label: 'Este ano', icon: '📈' },
-  { value: 'personalizado', label: 'Personalizado', icon: '⚙️' },
+  { value: 'hoje', label: 'Hoje', icon: Calendar },
+  { value: 'semana', label: 'Últimos 7 dias', icon: CalendarDays },
+  { value: 'mes', label: 'Este mês', icon: Calendar },
+  { value: 'trimestre', label: 'Este trimestre', icon: ChartColumn },
+  { value: 'ano', label: 'Este ano', icon: TrendingUp },
+  { value: 'personalizado', label: 'Personalizado', icon: Settings2 },
 ] as const;
 
 export function FiltroPeriodo({ filtro, onChange, onPreset }: FiltroPeriodoProps) {
@@ -95,7 +95,7 @@ export function FiltroPeriodo({ filtro, onChange, onPreset }: FiltroPeriodoProps
             onClick={() => handlePresetClick(preset.value)}
             className="flex items-center gap-1"
           >
-            <span>{preset.icon}</span>
+            <preset.icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
             <span>{preset.label}</span>
           </Button>
         ))}
@@ -110,7 +110,7 @@ export function FiltroPeriodo({ filtro, onChange, onPreset }: FiltroPeriodoProps
           <button
             type="button"
             onClick={() => abrirCalendario('inicio')}
-            className="w-full px-4 py-2.5 text-left bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 transition-colors"
+            className="w-full px-4 py-2.5 text-left bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg hover:border-teal-400 dark:hover:border-teal-600 transition-colors"
           >
             <div className="flex items-center justify-between">
               <span className="font-medium text-stone-900 dark:text-stone-100">
@@ -128,7 +128,7 @@ export function FiltroPeriodo({ filtro, onChange, onPreset }: FiltroPeriodoProps
           <button
             type="button"
             onClick={() => abrirCalendario('fim')}
-            className="w-full px-4 py-2.5 text-left bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-600 transition-colors"
+            className="w-full px-4 py-2.5 text-left bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg hover:border-teal-400 dark:hover:border-teal-600 transition-colors"
           >
             <div className="flex items-center justify-between">
               <span className="font-medium text-stone-900 dark:text-stone-100">
@@ -178,7 +178,7 @@ export function FiltroPeriodo({ filtro, onChange, onPreset }: FiltroPeriodoProps
                     !item.mesAtual
                       ? 'text-stone-300 dark:text-stone-600'
                       : item.data.toISOString().split('T')[0] === filtro[mostraCalendario === 'inicio' ? 'dataInicio' : 'dataFim']
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-teal-600 text-white'
                         : 'text-stone-900 dark:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-700'
                   }`}
                 >

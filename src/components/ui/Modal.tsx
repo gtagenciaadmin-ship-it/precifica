@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, ReactNode, useEffect, useRef, useCallback } from 'react';
+import { ReactNode, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { X } from 'lucide-react';
@@ -38,6 +38,24 @@ export function Modal({
     onClose();
   }, [onClose]);
 
+  const trapFocus = useCallback((e: KeyboardEvent) => {
+    if (!contentRef.current) return;
+    const focusableElements = contentRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+    if (!firstElement || !lastElement) return;
+
+    if (e.shiftKey && document.activeElement === firstElement) {
+      e.preventDefault();
+      lastElement.focus();
+    } else if (!e.shiftKey && document.activeElement === lastElement) {
+      e.preventDefault();
+      firstElement.focus();
+    }
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement;
@@ -64,33 +82,15 @@ export function Modal({
         previousActiveElement.current?.focus();
       };
     }
-  }, [isOpen, closeOnEscape, handleClose]);
+  }, [isOpen, closeOnEscape, handleClose, trapFocus]);
 
-  const trapFocus = (e: KeyboardEvent) => {
-    if (!contentRef.current) return;
-    const focusableElements = contentRef.current.querySelectorAll<
-      HTMLElement
-    >(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
-
-    if (e.shiftKey && document.activeElement === firstElement) {
-      e.preventDefault();
-      lastElement.focus();
-    } else if (!e.shiftKey && document.activeElement === lastElement) {
-      e.preventDefault();
-      firstElement.focus();
-    }
-  };
-
-  // Fechamento por toque/click: um único handler no overlay. Fecha quando
-  // o clique acontece fora do conteúdo do modal (fundo ou área de padding),
-  // então não há duplo disparo nem preventDefault competindo com o click.
-  const handleOverlayClick = useCallback((e: React.MouseEvent) => {
+  const handleOverlayClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (!closeOnOverlayClick) return;
-    if (contentRef.current && !contentRef.current.contains(e.target as Node)) {
+    // Check if click/touch is on the overlay itself (not the modal content)
+    const target = e.target as HTMLElement;
+    if (target === overlayRef.current || target.classList.contains('modal-overlay')) {
+      e.preventDefault();
+      e.stopPropagation();
       handleClose();
     }
   }, [closeOnOverlayClick, handleClose]);
@@ -117,20 +117,20 @@ export function Modal({
   const modalContent = (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/50"
       onClick={handleOverlayClick}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
       aria-describedby={description ? 'modal-description' : undefined}
     >
-      <div className="absolute inset-0 bg-black/50 transition-opacity" aria-hidden="true" />
-      <div className="relative flex min-h-full items-start justify-center p-4 pb-20">
+      <div className="flex min-h-full items-start justify-center p-4 pb-20">
         <div
           ref={contentRef}
           tabIndex={-1}
+          onClick={(e) => e.stopPropagation()}
           className={clsx(
-            'w-full max-h-[90vh] bg-white dark:bg-stone-800 rounded-xl shadow-xl transform transition-all overflow-y-auto',
+            'relative z-10 w-full max-h-[90vh] bg-white dark:bg-stone-800 rounded-xl shadow-xl overflow-y-auto',
             responsiveSize
           )}
         >
@@ -161,7 +161,7 @@ export function Modal({
               )}
             </div>
           )}
-          <div className="p-6">{children}</div>
+          <div className="p-4 sm:p-6">{children}</div>
         </div>
       </div>
     </div>

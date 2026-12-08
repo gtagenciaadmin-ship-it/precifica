@@ -55,27 +55,6 @@ export function useProdutos(
     saveProdutosServicos(atualizados);
   }, [produtos]);
 
-  /**
-   * Cadastra vários produtos de uma vez (importação por planilha): gera um
-   * id para cada item, salva uma única vez no localStorage e devolve a
-   * quantidade cadastrada. Os produtos já existentes não são tocados.
-   */
-  const adicionarVarios = useCallback((novos: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>[]) => {
-    const agora = new Date().toISOString();
-    const criados: ProdutoServico[] = novos.map((produto) => ({
-      ...produto,
-      ingredientes: produto.ingredientes || [],
-      canaisVenda: produto.canaisVenda || [],
-      id: gerarId(),
-      createdAt: agora,
-      updatedAt: agora,
-    }));
-    const atualizados = [...produtos, ...criados];
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-    return criados.length;
-  }, [produtos]);
-
   const editar = useCallback((id: string, dados: Partial<ProdutoServico>) => {
     const atualizados = produtos.map(p =>
       p.id === id ? { ...p, ...dados, updatedAt: new Date().toISOString() } : p
@@ -184,7 +163,10 @@ export function useProdutos(
     const precoSugerido = calcularPrecoSugerido(custoTotal, produto.margemLucroDesejada);
     const margemAtual = calcularMargemLucro(produto.precoVendaAtual, custoTotal);
     const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
-    const lucro = faturamento - (custoTotal * produto.quantidadeVendidaMes);
+    // Lucro por unidade e lucro mensal são coisas diferentes: antes o lucro
+    // mensal era exibido como "Lucro/Unid." e multiplicado de novo pela quantidade.
+    const lucroUnitario = produto.precoVendaAtual - custoTotal;
+    const lucro = lucroUnitario * produto.quantidadeVendidaMes;
 
     // Calcular resultados por canal
     const canaisComCalculos = produto.canaisVenda.map(canal =>
@@ -198,6 +180,7 @@ export function useProdutos(
       precoSugerido: validarCalculo(precoSugerido, 'precoSugerido'),
       margemAtual: validarCalculo(margemAtual, 'margemAtual'),
       faturamento: validarCalculo(faturamento, 'faturamento'),
+      lucroUnitario: validarCalculo(lucroUnitario, 'lucroUnitario'),
       lucro: validarCalculo(lucro, 'lucro'),
       canaisVenda: canaisComCalculos,
     };
@@ -272,7 +255,6 @@ export function useProdutos(
     produtos,
     loading,
     adicionar,
-    adicionarVarios,
     editar,
     remover,
     alternarAtivo,

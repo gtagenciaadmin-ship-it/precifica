@@ -40,15 +40,15 @@ export function Table<T>({
 }: TableProps<T>) {
   if (loading) {
     return (
-      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+      <div className="overflow-x-auto rounded-lg border border-stone-200 dark:border-stone-700">
         <table className="w-full">
           <thead>
-            <tr className="bg-gray-50 dark:bg-gray-800">
+            <tr className="bg-stone-50 dark:bg-stone-800">
               {columns.map((column) => (
                 <th
                   key={column.key}
                   className={clsx(
-                    'px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider',
+                    'px-4 py-3 text-left text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider',
                     column.headerClassName,
                     column.align === 'center' && 'text-center',
                     column.align === 'right' && 'text-right'
@@ -60,12 +60,12 @@ export function Table<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+          <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
             {[...Array(5)].map((_, i) => (
               <tr key={i} className="animate-pulse">
                 {columns.map((column) => (
                   <td key={column.key} className="px-4 py-3">
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
+                    <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded w-3/4" />
                   </td>
                 ))}
               </tr>
@@ -78,23 +78,23 @@ export function Table<T>({
 
   if (data.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-8 text-center">
-        <p className="text-gray-500 dark:text-gray-400">{emptyMessage}</p>
+      <div className="rounded-lg border border-stone-200 dark:border-stone-700 p-8 text-center">
+        <p className="text-stone-500 dark:text-stone-400">{emptyMessage}</p>
       </div>
     );
   }
 
   return (
-    <div className={clsx('overflow-x-auto rounded-lg', bordered && 'border border-gray-200 dark:border-gray-700', className)}>
+    <div className={clsx('overflow-x-auto rounded-lg', bordered && 'border border-stone-200 dark:border-stone-700', className)}>
       <table className="w-full" role="grid">
         <thead>
-          <tr className="bg-gray-50 dark:bg-gray-800">
+          <tr className="bg-stone-50 dark:bg-stone-800">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
                 className={clsx(
-                  'px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider',
+                  'px-4 py-3 text-left text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider',
                   column.headerClassName,
                   column.align === 'center' && 'text-center',
                   column.align === 'right' && 'text-right'
@@ -106,14 +106,14 @@ export function Table<T>({
             ))}
           </tr>
         </thead>
-        <tbody className={clsx('divide-y divide-gray-200 dark:divide-gray-700', 'bg-white dark:bg-gray-800')}>
+        <tbody className={clsx('divide-y divide-stone-200 dark:divide-stone-700', 'bg-white dark:bg-stone-800')}>
           {data.map((row, rowIndex) => (
             <tr
               key={keyExtractor(row)}
               className={clsx(
                 'transition-colors',
-                striped && rowIndex % 2 === 0 && 'bg-gray-50 dark:bg-gray-800/50',
-                hoverable && 'hover:bg-gray-100 dark:hover:bg-gray-700/50',
+                striped && rowIndex % 2 === 0 && 'bg-stone-50 dark:bg-stone-800/50',
+                hoverable && 'hover:bg-stone-100 dark:hover:bg-stone-700/50',
                 onRowClick && 'cursor-pointer'
               )}
               onClick={() => onRowClick?.(row)}
@@ -122,7 +122,7 @@ export function Table<T>({
                 <td
                   key={column.key}
                   className={clsx(
-                    'px-4 py-3 text-sm text-gray-900 dark:text-gray-100',
+                    'px-4 py-3 text-sm text-stone-900 dark:text-stone-100',
                     column.className,
                     column.align === 'center' && 'text-center',
                     column.align === 'right' && 'text-right'
@@ -159,12 +159,12 @@ export function Pagination({
   const pages = showPageNumbers ? getPageNumbers(currentPage, totalPages, maxPageNumbers) : [];
 
   return (
-    <nav className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700" aria-label="Paginação">
+    <nav className="flex items-center justify-between px-4 py-3 border-t border-stone-200 dark:border-stone-700" aria-label="Paginação">
       <div className="flex items-center gap-2">
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed dark:text-gray-400 dark:hover:bg-gray-700"
+          className="p-2 rounded-lg text-stone-500 hover:bg-stone-100 disabled:opacity-50 disabled:cursor-not-allowed dark:text-stone-400 dark:hover:bg-stone-700"
           aria-label="Página anterior"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -178,10 +178,10 @@ export function Pagination({
             className={clsx(
               'w-8 h-8 rounded-lg text-sm font-medium transition-colors',
               page === '...'
-                ? 'text-gray-400 cursor-default'
+                ? 'text-stone-400 cursor-default'
                 : page === currentPage
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
+                ? 'bg-teal-600 text-white'
+                : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-700'
             )}
             aria-label={page === '...' ? 'Mais páginas' : `Página ${page}`}
             aria-current={page === currentPage ? 'page' : undefined}
@@ -193,7 +193,7 @@ export function Pagination({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed dark:text-gray-400 dark:hover:bg-gray-700"
+          className="p-2 rounded-lg text-stone-500 hover:bg-stone-100 disabled:opacity-50 disabled:cursor-not-allowed dark:text-stone-400 dark:hover:bg-stone-700"
           aria-label="Próxima página"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -201,7 +201,7 @@ export function Pagination({
           </svg>
         </button>
       </div>
-      <span className="text-sm text-gray-500 dark:text-gray-400">
+      <span className="text-sm text-stone-500 dark:text-stone-400">
         Página {currentPage} de {totalPages}
       </span>
     </nav>

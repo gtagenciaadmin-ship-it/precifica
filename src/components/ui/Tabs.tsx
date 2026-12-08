@@ -84,7 +84,7 @@ export function TabsTrigger({ value, children, className, disabled }: TabsTrigge
         isActive
           ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-50 shadow-sm'
           : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
-        'min-h-[48px] px-4 py-2',
+        'min-h-[44px] px-4 py-2',
         className
       )}
     >
@@ -97,19 +97,17 @@ interface TabsContentProps {
   value: string;
   children: ReactNode;
   className?: string;
-  forceMount?: boolean;
 }
 
-export function TabsContent({ value, children, className, forceMount = false }: TabsContentProps) {
+export function TabsContent({ value, children, className }: TabsContentProps) {
   const { value: currentValue } = useTabsContext();
   const isActive = currentValue === value;
 
-  if (!isActive && !forceMount) return null;
+  if (!isActive) return null;
 
   return (
     <div
       role="tabpanel"
-      hidden={!isActive}
       className={clsx('mt-4 animate-in fade-in-0 duration-200', className)}
     >
       {children}
