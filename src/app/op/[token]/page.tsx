@@ -18,6 +18,7 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
   const [linkData, setLinkData] = useState<{ nome: string; checklistModeloId?: string; validade: string } | null>(null);
   const [tabAtiva, setTabAtiva] = useState<'inicio' | 'afazeres' | 'compras'>('inicio');
   const [salvando, setSalvando] = useState(false);
+  const [execucaoId, setExecucaoId] = useState<string | null>(null);
 
   const { sessao, carregando: carregandoSessao, iniciar, sair } = useSessaoFuncionario(token);
   const { obterPorToken } = useLinksOperacionais();
@@ -60,7 +61,7 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
     : null;
 
   const temAfazeres = !!checklistModelo;
-  const abasDisponiveis = temAfazeres ? ['inicio', 'afazeres', 'compras'] as const : ['inicio', 'compras'] as const;
+  const totalTabs = temAfazeres ? 3 : 2;
 
   const handleEntrar = (nome: string) => {
     if (!nome.trim()) return;
@@ -79,6 +80,7 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
         observacoesGerais: dados.observacoesGerais,
         statusGeral: 'em_andamento',
       });
+      setExecucaoId(execucao.id);
       showToast('success', 'Progresso salvo!');
     } catch (error) {
       showToast('error', 'Erro ao salvar progresso');
@@ -90,11 +92,13 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
   const handleFinalizarAfazeres = async (dados: any) => {
     setSalvando(true);
     try {
-      await finalizarExecucao('', {
-        tarefas: dados.tarefas,
-        observacoesGerais: dados.observacoesGerais,
-        statusGeral: 'finalizada',
-      });
+      if (execucaoId) {
+        await finalizarExecucao(execucaoId, {
+          tarefas: dados.tarefas,
+          observacoesGerais: dados.observacoesGerais,
+          statusGeral: 'finalizada',
+        });
+      }
       showToast('success', 'Checklist finalizado com sucesso!');
       setTabAtiva('inicio');
     } catch (error) {
@@ -210,7 +214,7 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
               <User className="w-6 h-6 text-teal-600 dark:text-teal-400" />
             </div>
             <div>
-              <p className="font-semibold text-stone-950 dark:text-stone-50">{sessao?.nome}</p>
+              <p className="font-semibold text-stone-950 dark:text-stone-50">{sessao!.nome}</p>
               <p className="text-sm text-teal-700 dark:text-teal-300">
                 {linkData?.nome}
               </p>
@@ -223,27 +227,27 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
 
         {/* Tabs */}
         <Tabs value={tabAtiva} onValueChange={setTabAtiva} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 bg-stone-100 dark:bg-stone-800 p-1 rounded-lg">
-            <TabsTrigger value="inicio" className="min-h-[44px] touch-manipulation">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 bg-stone-100 dark:bg-stone-800 p-1 rounded-lg">
+            <TabsTrigger value="inicio" className="min-h-[48px] touch-manipulation">
               <Home className="w-4 h-4 mr-1" /> Início
             </TabsTrigger>
             {temAfazeres && (
-              <TabsTrigger value="afazeres" className="min-h-[44px] touch-manipulation">
+              <TabsTrigger value="afazeres" className="min-h-[48px] touch-manipulation">
                 <ClipboardList className="w-4 h-4 mr-1" /> Afazeres
               </TabsTrigger>
             )}
-            <TabsTrigger value="compras" className="min-h-[44px] touch-manipulation">
+            <TabsTrigger value="compras" className="min-h-[48px] touch-manipulation">
               <Package className="w-4 h-4 mr-1" /> Compras
             </TabsTrigger>
           </TabsList>
 
           {/* INÍCIO */}
-          <TabsContent value="inicio" className="space-y-6 pt-4">
+          <TabsContent value="inicio" className="space-y-6 pt-4" forceMount>
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Home className="w-5 h-5" />
-                  Bem-vindo, {sessao?.nome}!
+                  Bem-vindo, {sessao!.nome}!
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -302,7 +306,7 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
 
           {/* AFAZERES */}
           {temAfazeres && (
-            <TabsContent value="afazeres" className="space-y-6 pt-4">
+            <TabsContent value="afazeres" className="space-y-6 pt-4" forceMount>
               <ChecklistExecutor
                 checklist={{
                   id: checklistModelo!.id,
@@ -320,7 +324,7 @@ export default function OperacionalPublicoPage({ params }: { params: Promise<{ t
           )}
 
           {/* COMPRAS */}
-          <TabsContent value="compras" className="space-y-6 pt-4">
+          <TabsContent value="compras" className="space-y-6 pt-4" forceMount>
             <ComprasExecutor
               funcionarioNome={sessao!.nome}
               linkToken={token}

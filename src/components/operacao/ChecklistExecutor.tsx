@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { Button, Input, Textarea, Card, CardHeader, CardTitle, CardContent, Badge, Modal } from '@/components/ui';
-import { Camera, Image as ImgIcon, X, CheckCircle2, Loader2, Save, AlertTriangle } from 'lucide-react';
+import { Camera, Image as ImgIcon, X, CheckCircle2, Loader2, Save, AlertTriangle, WifiOff } from 'lucide-react';
 import { ExecucaoChecklist, ExecucaoTarefa, StatusTarefa } from '@/types/operacao';
 import { formatarStatusTarefa, corStatusTarefa } from '@/hooks/useOperacao';
 import { clsx } from 'clsx';
@@ -76,7 +76,7 @@ export function ChecklistExecutor({
       atualizarTarefa(tarefaId, 'foto', reader.result as string);
     };
     reader.readAsDataURL(file);
-    e.target.value = ''; // native input
+    e.target.value = '';
   };
 
   const removerFoto = (tarefaId: string) => {
@@ -309,8 +309,17 @@ function CameraCapture({ onCapturar, onArquivoSelecionado }: { onCapturar: (base
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [httpsOk, setHttpsOk] = useState(true);
+
+  useEffect(() => {
+    setHttpsOk(window.location.protocol === 'https:' || window.location.hostname === 'localhost');
+  }, []);
 
   const iniciarCamera = async () => {
+    if (!httpsOk) {
+      setErro('Câmera requer HTTPS. Use o link seguro ou abra a galeria.');
+      return;
+    }
     try {
       setErro(null);
       const mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -323,7 +332,7 @@ function CameraCapture({ onCapturar, onArquivoSelecionado }: { onCapturar: (base
       }
       setUsarCamera(true);
     } catch (error) {
-      setErro('Não foi possível acessar a câmera');
+      setErro('Não foi possível acessar a câmera. Verifique as permissões.');
     }
   };
 
@@ -353,11 +362,23 @@ function CameraCapture({ onCapturar, onArquivoSelecionado }: { onCapturar: (base
     }, 'image/jpeg', 0.8);
   };
 
+  useEffect(() => {
+    return () => pararCamera();
+  }, []);
+
   return (
     <div className="space-y-4">
+      {!httpsOk && (
+        <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-700 dark:text-amber-300 text-sm flex items-center gap-2">
+          <WifiOff className="w-4 h-4" />
+          <span>Câmera requer HTTPS. Funciona apenas em links seguros (https://) ou localhost.</span>
+        </div>
+      )}
+
       {erro && (
-        <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
-          {erro}
+        <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4" />
+          <span>{erro}</span>
         </div>
       )}
 
@@ -366,6 +387,7 @@ function CameraCapture({ onCapturar, onArquivoSelecionado }: { onCapturar: (base
           <Button
             variant="secondary"
             onClick={iniciarCamera}
+            disabled={!httpsOk}
             className="w-full min-h-[48px] touch-manipulation"
           >
             <Camera className="w-4 h-4 mr-2" />
