@@ -54,15 +54,57 @@ export default function OperacaoPage() {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from('tenant_members').select('tenant_id').eq('user_id', user.id).eq('is_active', true).limit(1).maybeSingle().then(({ data }) => {
-      if (data?.tenant_id) {
-        setTenantId(data.tenant_id);
-        carregar(data.tenant_id);
+    let cancelado = false;
+    const resolverEmpresa = async () => {
+      setLoading(true);
+      setMessage('');
+
+      const membership = await supabase
+        .from('tenant_members')
+        .select('tenant_id')
+        .eq('user_id', user.id)
+        .eq('is_active', true)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      let id = membership.data?.tenant_id || null;
+
+      // O superadministrador pode operar a primeira empresa cadastrada mesmo
+      // que ainda não exista um tenant_member específico para o seu usuário.
+      if (!id && user.email?.toLowerCase() === 'gtagenciaadmin@gmail.com') {
+        const primeiraEmpresa = await supabase
+          .from('tenants')
+          .select('id')
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        id = primeiraEmpresa.data?.id || null;
+      }
+
+      // Contas recém-confirmadas podem ter sido criadas antes da execução do
+      // bootstrap. Inicializa o tenant de forma idempotente nesse caso.
+      if (!id) {
+        const metadata = (user.user_metadata || {}) as Record<string, unknown>;
+        const nomeEmpresa = typeof metadata.company_name === 'string' && metadata.company_name.trim()
+          ? metadata.company_name.trim()
+          : 'Minha empresa';
+        const bootstrap = await supabase.rpc('bootstrap_tenant', { tenant_name: nomeEmpresa });
+        if (!bootstrap.error) id = bootstrap.data as string;
+        else if (!cancelado) setMessage(`Não foi possível vincular sua empresa: ${bootstrap.error.message}`);
+      }
+
+      if (cancelado) return;
+      if (id) {
+        setTenantId(id);
+        await carregar(id);
       } else {
         setLoading(false);
-        setMessage('Não encontramos uma empresa vinculada a este acesso.');
+        if (!message) setMessage('Não encontramos uma empresa vinculada a este acesso. Cadastre ou confirme sua empresa antes de gerar o link.');
       }
-    });
+    };
+    resolverEmpresa();
+    return () => { cancelado = true; };
   }, [carregar, supabase, user]);
 
   const salvarLink = async () => {
@@ -130,7 +172,7 @@ export default function OperacaoPage() {
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <Card><CardHeader><CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-teal-600" />Montar afazeres</CardTitle><CardDescription>Estas tarefas aparecem na aba Afazeres do link do funcionário.</CardDescription></CardHeader><CardContent className="space-y-3">
           {tasks.map((task, index) => <div key={task.id} className="flex items-center gap-2"><span className="w-6 text-center text-xs text-stone-400">{index + 1}</span><Input aria-label={`Tarefa ${index + 1}`} value={task.label} onChange={event => editarTarefa(task.id, event.target.value)} placeholder="Ex.: Conferir validade dos produtos" /><label className="flex shrink-0 items-center gap-1 text-xs text-stone-500"><input type="checkbox" checked={task.required} onChange={event => setTasks(current => current.map(item => item.id === task.id ? { ...item, required: event.target.checked } : item))} />Obrigatória</label><button type="button" aria-label="Remover tarefa" onClick={() => removerTarefa(task.id)} className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></div>)}
-          <div className="flex flex-wrap gap-2 pt-2"><Button variant="secondary" onClick={adicionarTarefa}>Adicionar tarefa</Button><Button onClick={salvarLink} loading={saving}>Salvar e gerar link</Button></div>
+          <div className="flex flex-wrap gap-2 pt-2"><Button variant="secondary" onClick={adicionarTarefa} disabled={!tenantId}>Adicionar tarefa</Button><Button onClick={salvarLink} loading={saving} disabled={!tenantId || tasks.some(task => !task.label.trim())}>Salvar e gerar link</Button></div>
         </CardContent></Card>
 
         <Card className="border-teal-200 dark:border-teal-900"><CardHeader><CardTitle className="flex items-center gap-2"><ExternalLink className="h-5 w-5 text-teal-600" />Link do funcionário</CardTitle><CardDescription>O funcionário não precisa criar login. Envie este link pelo WhatsApp.</CardDescription></CardHeader><CardContent className="space-y-3">{linkPublico ? <><div className="break-all rounded-xl bg-stone-50 p-3 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-200">{linkPublico}</div><div className="flex flex-wrap gap-2"><Button onClick={copiarLink}><Copy className="mr-2 h-4 w-4" />Copiar link</Button><a href={linkPublico} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800">Testar link</a></div></> : <p className="text-sm text-stone-500">Salve os afazeres para gerar o link operacional.</p>}</CardContent></Card>
