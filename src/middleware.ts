@@ -30,6 +30,6 @@ export const config = {
      * - api/auth
      * - operacional público (/op/)
      */
-    '/((?!_next/static|_next/image|favicon.ico|public|login|api/auth|op).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public|login|api/auth|op/).*)',
   ],
 };
