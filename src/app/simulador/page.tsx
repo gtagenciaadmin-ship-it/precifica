@@ -7,6 +7,7 @@ import { useSimulador } from '@/hooks/useSimulador';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
 import { Calculator, AlertTriangle, CheckCircle, TrendingUp, Target, Info } from 'lucide-react';
+import type { SimuladorInput } from '@/types';
 
 export default function SimuladorPage() {
   const { config } = useConfiguracoes();
@@ -16,39 +17,46 @@ export default function SimuladorPage() {
   const [taxaPixPadrao, setTaxaPixPadrao] = useState(config.taxaPixPadrao);
   const [taxaDeliveryPadrao, setTaxaDeliveryPadrao] = useState(config.taxaDeliveryPadrao);
   const [impostosPadrao, setImpostosPadrao] = useState(config.impostosPadrao);
+  const [valoresDigitados, setValoresDigitados] = useState<Partial<Record<keyof SimuladorInput, string>>>({});
 
-  const handleTaxaChange = (field: string, value: string) => {
-    const num = parseFloat(value.replace(',', '.') || '0');
-    switch (field) {
-      case 'taxaCartao':
-        setTaxaCartaoPadrao(num);
-        setInput(prev => ({ ...prev, taxaCartao: num }));
-        break;
-      case 'taxaPix':
-        setTaxaPixPadrao(num);
-        setInput(prev => ({ ...prev, taxaPix: num }));
-        break;
-      case 'taxaDelivery':
-        setTaxaDeliveryPadrao(num);
-        setInput(prev => ({ ...prev, taxaDelivery: num }));
-        break;
-      case 'impostos':
-        setImpostosPadrao(num);
-        setInput(prev => ({ ...prev, impostos: num }));
-        break;
-    }
-    calcular();
+  const valorExibido = (field: keyof SimuladorInput) => valoresDigitados[field] ?? String(input[field]);
+
+  const handleNumericChange = (field: keyof SimuladorInput, value: string) => {
+    setValoresDigitados(prev => ({ ...prev, [field]: value }));
+    const normalizado = value.replace(',', '.').trim();
+    const numero = normalizado === '' || normalizado === '.' ? 0 : Number(normalizado);
+    if (!Number.isFinite(numero)) return;
+
+    if (field === 'taxaCartao') setTaxaCartaoPadrao(numero);
+    if (field === 'taxaPix') setTaxaPixPadrao(numero);
+    if (field === 'taxaDelivery') setTaxaDeliveryPadrao(numero);
+    if (field === 'impostos') setImpostosPadrao(numero);
+    calcular({ [field]: numero });
+  };
+
+  const handleNumericBlur = (field: keyof SimuladorInput) => {
+    const valor = valoresDigitados[field];
+    if (valor === undefined) return;
+    const numero = Number(valor.replace(',', '.'));
+    setValoresDigitados(prev => {
+      const proximo = { ...prev };
+      delete proximo[field];
+      return proximo;
+    });
+    if (Number.isFinite(numero)) calcular({ [field]: numero });
   };
 
   const usarPadroes = () => {
-    setInput(prev => ({
-      ...prev,
+    const novosValores = {
+      ...input,
       taxaCartao: taxaCartaoPadrao,
       taxaPix: taxaPixPadrao,
       taxaDelivery: taxaDeliveryPadrao,
       impostos: impostosPadrao,
-    }));
-    calcular();
+    };
+    setInput(novosValores);
+    setValoresDigitados({});
+    calcular(novosValores);
   };
 
   const preencherExemplo = (exemplo: 'restaurante' | 'loja' | 'servico') => {
@@ -59,7 +67,8 @@ export default function SimuladorPage() {
     };
     const ex = exemplos[exemplo];
     setInput(ex);
-    calcular();
+    setValoresDigitados({});
+    calcular(ex);
   };
 
   return (
@@ -88,29 +97,25 @@ export default function SimuladorPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   label="Preço de Venda (R$) *"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   step="0.01"
                   min="0"
-                  value={input.precoVenda}
-                  onChange={(e) => {
-                    const val = parseFloat(e.target.value.replace(',', '.') || '0');
-                    setInput(prev => ({ ...prev, precoVenda: val }));
-                    calcular();
-                  }}
+                  value={valorExibido('precoVenda')}
+                  onChange={(e) => handleNumericChange('precoVenda', e.target.value)}
+                  onBlur={() => handleNumericBlur('precoVenda')}
                   placeholder="Ex: 45,00"
                 />
 
                 <Input
                   label="Custo do Produto/Serviço (R$) *"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   step="0.01"
                   min="0"
-                  value={input.custoProduto}
-                  onChange={(e) => {
-                    const val = parseFloat(e.target.value.replace(',', '.') || '0');
-                    setInput(prev => ({ ...prev, custoProduto: val }));
-                    calcular();
-                  }}
+                  value={valorExibido('custoProduto')}
+                  onChange={(e) => handleNumericChange('custoProduto', e.target.value)}
+                  onBlur={() => handleNumericBlur('custoProduto')}
                   placeholder="Ex: 15,00"
                   helperText="Custo direto de compra ou produção"
                 />
@@ -124,46 +129,54 @@ export default function SimuladorPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <Input
                     label="Taxa Cartão (%)"
-                    type="number"
+                    type="text"
+                  inputMode="decimal"
                     step="0.01"
                     min="0"
                     max="100"
-                    value={input.taxaCartao}
-                    onChange={(e) => handleTaxaChange('taxaCartao', e.target.value)}
+                    value={valorExibido('taxaCartao')}
+                    onChange={(e) => handleNumericChange('taxaCartao', e.target.value)}
+                    onBlur={() => handleNumericBlur('taxaCartao')}
                     placeholder="Ex: 3,5"
                   />
 
                   <Input
                     label="Taxa Pix (%)"
-                    type="number"
+                    type="text"
+                  inputMode="decimal"
                     step="0.01"
                     min="0"
                     max="100"
-                    value={input.taxaPix}
-                    onChange={(e) => handleTaxaChange('taxaPix', e.target.value)}
+                    value={valorExibido('taxaPix')}
+                    onChange={(e) => handleNumericChange('taxaPix', e.target.value)}
+                    onBlur={() => handleNumericBlur('taxaPix')}
                     placeholder="Ex: 0,99"
                   />
 
                   <Input
                     label="Taxa Delivery (%)"
-                    type="number"
+                    type="text"
+                  inputMode="decimal"
                     step="0.01"
                     min="0"
                     max="100"
-                    value={input.taxaDelivery}
-                    onChange={(e) => handleTaxaChange('taxaDelivery', e.target.value)}
+                    value={valorExibido('taxaDelivery')}
+                    onChange={(e) => handleNumericChange('taxaDelivery', e.target.value)}
+                    onBlur={() => handleNumericBlur('taxaDelivery')}
                     placeholder="Ex: 27"
                     helperText="iFood, Rappi, 99, etc."
                   />
 
                   <Input
                     label="Impostos (%)"
-                    type="number"
+                    type="text"
+                  inputMode="decimal"
                     step="0.1"
                     min="0"
                     max="100"
-                    value={input.impostos}
-                    onChange={(e) => handleTaxaChange('impostos', e.target.value)}
+                    value={valorExibido('impostos')}
+                    onChange={(e) => handleNumericChange('impostos', e.target.value)}
+                    onBlur={() => handleNumericBlur('impostos')}
                     placeholder="Ex: 12,5"
                     helperText="Simples, ICMS, etc."
                   />
@@ -172,15 +185,13 @@ export default function SimuladorPage() {
 
               <Input
                 label="Outros Custos Fixos por Venda (R$)"
-                type="number"
+                type="text"
+                  inputMode="decimal"
                 step="0.01"
                 min="0"
-                value={input.outrosCustos}
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value.replace(',', '.') || '0');
-                  setInput(prev => ({ ...prev, outrosCustos: val }));
-                  calcular();
-                }}
+                value={valorExibido('outrosCustos')}
+                onChange={(e) => handleNumericChange('outrosCustos', e.target.value)}
+                onBlur={() => handleNumericBlur('outrosCustos')}
                 placeholder="Ex: 3,50"
                 helperText="Embalagem, frete fixo, etc. (valor fixo por venda)"
               />
@@ -198,7 +209,7 @@ export default function SimuladorPage() {
                 <Button variant="outline" onClick={() => preencherExemplo('servico')}>
                   Ex: Serviço
                 </Button>
-                <Button variant="ghost" onClick={resetar}>
+                <Button variant="ghost" onClick={() => { resetar(); setValoresDigitados({}); }}>
                   Limpar
                 </Button>
               </div>

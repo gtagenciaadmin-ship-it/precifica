@@ -342,6 +342,21 @@ export interface ResumoDespesasPeriodo {
   periodo: { inicio: string; fim: string };
   totalGasto: number;
   totalItens: number;
+  comparacaoPeriodo: {
+    periodoAnterior: { inicio: string; fim: string };
+    totalAnterior: number;
+    diferencaTotal: number;
+    variacaoPercentual: number;
+    notasAnterior: number;
+    itens: {
+      descricao: string;
+      unidade: string;
+      precoAtual: number;
+      precoAnterior: number;
+      diferenca: number;
+      variacaoPercentual: number;
+    }[];
+  };
   alertasPreco: AlertaPreco[];
   gastosPorCategoria: { categoria: string; total: number; qtd: number }[];
   gastosPorFornecedor: { fornecedor: string; total: number; qtd: number }[];

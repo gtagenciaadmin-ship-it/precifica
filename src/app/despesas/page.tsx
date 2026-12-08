@@ -200,6 +200,67 @@ export default function DespesasPage() {
                 ))}
               </div>
 
+              {/* Comparação com o período anterior */}
+              <Card className="overflow-hidden border-teal-100 dark:border-teal-900/40">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <TrendingUp className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                        Comparação com o período anterior
+                      </CardTitle>
+                      <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+                        {formatarData(resumo.comparacaoPeriodo.periodoAnterior.inicio)} até {formatarData(resumo.comparacaoPeriodo.periodoAnterior.fim)}
+                      </p>
+                    </div>
+                    <Badge variant={resumo.comparacaoPeriodo.diferencaTotal > 0 ? 'danger' : 'success'}>
+                      {resumo.comparacaoPeriodo.diferencaTotal > 0 ? 'Gasto maior' : 'Gasto menor'}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-800/60">
+                      <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Período atual</p>
+                      <p className="mt-1 text-lg font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(resumo.totalGasto)}</p>
+                    </div>
+                    <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-800/60">
+                      <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Período anterior</p>
+                      <p className="mt-1 text-lg font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(resumo.comparacaoPeriodo.totalAnterior)}</p>
+                    </div>
+                    <div className={`rounded-xl p-3 ${resumo.comparacaoPeriodo.diferencaTotal > 0 ? 'bg-red-50 dark:bg-red-900/20' : 'bg-emerald-50 dark:bg-emerald-900/20'}`}>
+                      <p className="text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">Variação</p>
+                      <p className={`mt-1 text-lg font-semibold ${resumo.comparacaoPeriodo.diferencaTotal > 0 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
+                        {resumo.comparacaoPeriodo.diferencaTotal > 0 ? '+' : ''}{formatarMoeda(resumo.comparacaoPeriodo.diferencaTotal)} ({resumo.comparacaoPeriodo.variacaoPercentual > 0 ? '+' : ''}{formatarPercentual(resumo.comparacaoPeriodo.variacaoPercentual)})
+                      </p>
+                    </div>
+                  </div>
+
+                  {resumo.comparacaoPeriodo.itens.length > 0 ? (
+                    <div>
+                      <p className="mb-2 text-sm font-medium text-stone-700 dark:text-stone-300">Itens que mudaram de preço</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {resumo.comparacaoPeriodo.itens.map((item) => (
+                          <div key={`${item.descricao}-${item.unidade}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-stone-900 dark:text-stone-100">{item.descricao}</p>
+                              <p className="text-xs text-stone-500 dark:text-stone-400">{formatarMoeda(item.precoAnterior)} → {formatarMoeda(item.precoAtual)} por {item.unidade}</p>
+                            </div>
+                            <Badge variant={item.diferenca > 0 ? 'danger' : 'success'} size="sm" className="shrink-0">
+                              {item.diferenca > 0 ? '+' : ''}{formatarPercentual(item.variacaoPercentual)}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="rounded-xl bg-stone-50 p-3 text-sm text-stone-500 dark:bg-stone-800/60 dark:text-stone-400">
+                      Ainda não há itens presentes nos dois períodos para comparar. Ao importar mais notas, essa análise será preenchida automaticamente.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
               {/* Gastos por Categoria */}
               <div className="grid gap-6 lg:grid-cols-2">
                 <Card>

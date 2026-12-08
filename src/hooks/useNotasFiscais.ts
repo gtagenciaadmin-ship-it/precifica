@@ -327,8 +327,10 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
   // ===== RESUMO DO PERÍODO =====
   const getResumoPeriodo = useCallback((): ResumoDespesasPeriodo => {
     const { dataInicio, dataFim } = filtroPeriodo;
-    const ini = new Date(dataInicio);
-    const fim = new Date(dataFim);
+    const dataInicioEfetiva = dataInicio || '1970-01-01';
+    const dataFimEfetiva = dataFim || dataInicioEfetiva;
+    const ini = new Date(`${dataInicioEfetiva}T00:00:00`);
+    const fim = new Date(`${dataFimEfetiva}T23:59:59.999`);
     fim.setHours(23, 59, 59, 999);
 
     const notasPeriodo = notas.filter(n => {
@@ -344,6 +346,64 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
     // Total gasto
     const totalGasto = notasPeriodo.reduce((sum, n) => sum + n.valorTotal, 0);
     const totalItens = notasPeriodo.reduce((sum, n) => sum + n.itens.length, 0);
+
+    // Compara o período selecionado com um período imediatamente anterior de
+    // mesma duração. Os preços são médias ponderadas pela quantidade comprada.
+    const duracaoPeriodo = fim.getTime() - ini.getTime() + 1;
+    const fimAnterior = new Date(ini.getTime() - 1);
+    const inicioAnterior = new Date(fimAnterior.getTime() - duracaoPeriodo + 1);
+    const dataAnteriorInicio = inicioAnterior.toISOString().split('T')[0];
+    const dataAnteriorFim = fimAnterior.toISOString().split('T')[0];
+    const notasPeriodoAnterior = notas.filter(n => {
+      const data = new Date(n.dataEmissao);
+      return data >= inicioAnterior && data <= fimAnterior;
+    });
+    const totalAnterior = notasPeriodoAnterior.reduce((sum, n) => sum + n.valorTotal, 0);
+    const normalizarDescricao = (descricao: string) => descricao.trim().toLowerCase().replace(/\s+/g, ' ');
+    const precosPorItem = new Map<string, { descricao: string; unidade: string; atualValor: number; atualQuantidade: number; anteriorValor: number; anteriorQuantidade: number }>();
+    const acumularItens = (lista: NotaFiscal[], periodo: 'atual' | 'anterior') => {
+      lista.forEach(nota => nota.itens.forEach(item => {
+        const chave = normalizarDescricao(item.descricao);
+        if (!chave) return;
+        const registro = precosPorItem.get(chave) || {
+          descricao: item.descricao,
+          unidade: item.unidade || 'un',
+          atualValor: 0,
+          atualQuantidade: 0,
+          anteriorValor: 0,
+          anteriorQuantidade: 0,
+        };
+        const quantidade = item.quantidade > 0 ? item.quantidade : 1;
+        if (periodo === 'atual') {
+          registro.atualValor += item.valorUnitario * quantidade;
+          registro.atualQuantidade += quantidade;
+        } else {
+          registro.anteriorValor += item.valorUnitario * quantidade;
+          registro.anteriorQuantidade += quantidade;
+        }
+        precosPorItem.set(chave, registro);
+      }));
+    };
+    acumularItens(notasPeriodo, 'atual');
+    acumularItens(notasPeriodoAnterior, 'anterior');
+    const itensComparados = Array.from(precosPorItem.values())
+      .filter(item => item.atualQuantidade > 0 && item.anteriorQuantidade > 0)
+      .map(item => {
+        const precoAtual = item.atualValor / item.atualQuantidade;
+        const precoAnterior = item.anteriorValor / item.anteriorQuantidade;
+        const diferenca = precoAtual - precoAnterior;
+        return {
+          descricao: item.descricao,
+          unidade: item.unidade,
+          precoAtual,
+          precoAnterior,
+          diferenca,
+          variacaoPercentual: precoAnterior > 0 ? (diferenca / precoAnterior) * 100 : 0,
+        };
+      })
+      .filter(item => Math.abs(item.diferenca) >= 0.01)
+      .sort((a, b) => Math.abs(b.variacaoPercentual) - Math.abs(a.variacaoPercentual))
+      .slice(0, 8);
 
     // Por categoria (usar NCM ou descrição para agrupar)
     const categoriaMap = new Map<string, { total: number; qtd: number }>();
@@ -398,9 +458,17 @@ export function useNotasFiscais(produtos: ProdutoServico[] = []) {
       });
 
     return {
-      periodo: { inicio: dataInicio, fim: dataFim },
+      periodo: { inicio: dataInicioEfetiva, fim: dataFimEfetiva },
       totalGasto,
       totalItens,
+      comparacaoPeriodo: {
+        periodoAnterior: { inicio: dataAnteriorInicio, fim: dataAnteriorFim },
+        totalAnterior,
+        diferencaTotal: totalGasto - totalAnterior,
+        variacaoPercentual: totalAnterior > 0 ? ((totalGasto - totalAnterior) / totalAnterior) * 100 : 0,
+        notasAnterior: notasPeriodoAnterior.length,
+        itens: itensComparados,
+      },
       alertasPreco: alertasPeriodo,
       gastosPorCategoria,
       gastosPorFornecedor,
