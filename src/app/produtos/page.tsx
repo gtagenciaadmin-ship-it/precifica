@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Layout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button, Badge, Modal, Table, Input } from '@/components/ui';
-import { ProdutoForm } from '@/components/forms';
+import { ProdutoForm, ImportarProdutosModal } from '@/components/forms';
 import { useProdutos } from '@/hooks/useProdutos';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useCustosFixos } from '@/hooks/useCustosFixos';
@@ -13,7 +13,7 @@ import { useEmpresa } from '@/hooks/useEmpresa';
 import { useToast } from '@/hooks/useToast';
 import { CATEGORIA_PRODUTO_LABELS } from '@/types';
 import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
-import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, Target, AlertTriangle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, Target, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Upload } from 'lucide-react';
 
 export default function ProdutosPage() {
   const { custos: custosVariaveis } = useCustosVariaveis();
@@ -21,7 +21,7 @@ export default function ProdutosPage() {
   const { config } = useConfiguracoes();
   const { funcionarios, total: totalFolha } = useFuncionarios(config);
   const { empresa } = useEmpresa();
-  const { produtos, loading, adicionar, editar, remover, alternarAtivo, getProdutoComCalculos } = useProdutos(
+  const { produtos, loading, adicionar, adicionarVarios, editar, remover, alternarAtivo, getProdutoComCalculos } = useProdutos(
     custosVariaveis,
     custosFixos,
     funcionarios,
@@ -30,6 +30,7 @@ export default function ProdutosPage() {
   const { showToast } = useToast();
 
   const [showModal, setShowModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [editingProduto, setEditingProduto] = useState<typeof produtos[0] | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -61,6 +62,20 @@ export default function ProdutosPage() {
 
   const handleDelete = (id: string) => {
     setDeleteConfirm(id);
+  };
+
+  const handleImportar = (dados: Parameters<typeof adicionarVarios>[0], duplicados: number) => {
+    try {
+      const quantidade = adicionarVarios(dados);
+      showToast(
+        'success',
+        duplicados > 0
+          ? `${quantidade} produto(s) importado(s) com sucesso! ${duplicados} duplicado(s) ignorado(s).`
+          : `${quantidade} produto(s) importado(s) com sucesso!`
+      );
+    } catch (error) {
+      showToast('error', 'Erro ao importar produtos. Tente novamente.');
+    }
   };
 
   const confirmDelete = () => {
@@ -120,10 +135,16 @@ export default function ProdutosPage() {
               Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
-          <Button onClick={() => handleOpenModal()} className="w-full sm:w-auto">
-            <Plus className="w-4 h-4" />
-            Novo Produto/Serviço
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setShowImportModal(true)} className="w-full sm:w-auto">
+              <Upload className="w-4 h-4" />
+              Importar planilha
+            </Button>
+            <Button onClick={() => handleOpenModal()} className="w-full sm:w-auto">
+              <Plus className="w-4 h-4" />
+              Novo Produto/Serviço
+            </Button>
+          </div>
         </div>
 
         {/* KPIs */}
@@ -529,6 +550,15 @@ export default function ProdutosPage() {
             })
           )}
         </div>
+
+        {/* Modal de Importação por Planilha */}
+        <ImportarProdutosModal
+          isOpen={showImportModal}
+          onClose={() => setShowImportModal(false)}
+          custosVariaveis={custosVariaveis}
+          nomesExistentes={produtos.map((p) => p.nome)}
+          onConfirmar={handleImportar}
+        />
 
         {/* Modal de Cadastro/Edição */}
         <Modal
