@@ -3,9 +3,8 @@
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { Layout } from '@/components/layout';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Button, Input } from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input } from '@/components/ui';
 import { Lock, Mail, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Suspense } from 'react';
 
@@ -119,18 +118,7 @@ function LoginForm() {
             )}
           </Button>
         </form>
-
-        <div className="text-center text-sm text-gray-500">
-          <p>Credenciais padrão:</p>
-          <p className="font-mono text-xs bg-gray-100 px-2 py-1 rounded">gustavo / gustavo25@</p>
-        </div>
       </CardContent>
-
-      <CardFooter className="flex flex-col gap-2">
-        <p className="text-sm text-center text-gray-500">
-          Não tem conta? <Link href="/register" className="text-blue-600 hover:underline">Criar conta</Link>
-        </p>
-      </CardFooter>
     </Card>
   );
 }

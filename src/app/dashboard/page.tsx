@@ -319,10 +319,10 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <table className="w-full" role="table">
+              <table className="w-full min-w-[760px]" role="table">
                 <thead>
                   <tr className="border-b border-stone-200 dark:border-stone-700">
-                    <th className="text-left py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Produto</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider min-w-[160px]">Produto</th>
                     <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Qtd.</th>
                     <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Preço</th>
                     <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Faturamento</th>
@@ -352,7 +352,7 @@ export default function DashboardPage() {
 
                     return (
                       <tr key={produto.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors">
-                        <td className="py-3 px-4 font-medium text-stone-950 dark:text-stone-50">{produto.nome}</td>
+                        <td className="py-3 px-4 font-medium text-stone-950 dark:text-stone-50 min-w-[160px]">{produto.nome}</td>
                         <td className="py-3 px-4 text-right text-stone-600 dark:text-stone-400">{formatarNumero(produto.quantidadeVendidaMes)}</td>
                         <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(produto.precoVendaAtual)}</td>
                         <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(faturamento)}</td>
