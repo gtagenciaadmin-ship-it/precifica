@@ -45,7 +45,7 @@ export default function OperacaoAcessoPage({ params }: { params: Promise<{ token
     setEnviando(true); setErro('');
     const { error } = await supabase.from('operation_submissions').insert({ link_id: link.id, tenant_id: link.tenant_id, employee_name: nome.trim(), completed_tasks: concluidas, purchase_items: compras });
     setEnviando(false);
-    if (error) { setErro('Não foi possível enviar agora. Verifique sua conexão e tente novamente.'); return; }
+    if (error) { setErro(`Não foi possível enviar: ${error.message}`); return; }
     setEnviado(true);
   };
 
