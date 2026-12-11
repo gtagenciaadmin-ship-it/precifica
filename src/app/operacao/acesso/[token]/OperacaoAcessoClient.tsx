@@ -26,9 +26,25 @@ export default function OperacaoAcessoPage({ params }: { params: Promise<{ token
 
   useEffect(() => {
     if (!token) return;
-    supabase.from('operation_links').select('id, tenant_id, tasks, name').eq('token', token).eq('active', true).maybeSingle().then(({ data, error }) => {
+    supabase.from('operation_links').select('id, tenant_id, tasks, name').eq('token', token).eq('active', true).maybeSingle().then(async ({ data, error }) => {
       if (error || !data) setErro('Este link não existe, foi revogado ou expirou.');
-      else setLink(data as LinkRow);
+      else {
+        const row = data as LinkRow;
+        setLink(row);
+        const accessKey = `precifica-operation-access:${row.id}`;
+        try {
+          if (!sessionStorage.getItem(accessKey)) {
+            sessionStorage.setItem(accessKey, '1');
+            await supabase.from('operation_link_accesses').insert({
+              link_id: row.id,
+              tenant_id: row.tenant_id,
+              user_agent: navigator.userAgent,
+            });
+          }
+        } catch {
+          // O registro de auditoria não pode impedir o uso do link operacional.
+        }
+      }
     });
   }, [supabase, token]);
 
