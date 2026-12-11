@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Layout } from '@/components/layout';
 import { Card, CardContent, Button, Badge, Modal, Input, Select } from '@/components/ui';
 import { useInsumos, custoPorUnidadeBase, quantidadeBase } from '@/hooks/useInsumos';
 import type { Insumo, UnidadeCompra, UnidadeBase } from '@/types';
 import { formatarMoeda } from '@/lib/calculos';
-import { Box, Edit, Info, Package, Plus, Search, Trash2 } from 'lucide-react';
+import { Box, Download, Edit, FileSpreadsheet, Info, Package, Plus, Search, Trash2 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 const UNIDADE_COMPRA: { value: UnidadeCompra; label: string }[] = [
   { value: 'kg', label: 'Quilograma (kg)' }, { value: 'g', label: 'Grama (g)' },
@@ -38,12 +39,15 @@ const vazio: Omit<Insumo, 'id' | 'createdAt' | 'updatedAt'> = {
 };
 
 export default function InsumosPage() {
-  const { insumos, loading, adicionar, editar, remover } = useInsumos();
+  const { insumos, loading, adicionar, editar, remover, importar } = useInsumos();
   const [modal, setModal] = useState(false);
   const [editando, setEditando] = useState<Insumo | null>(null);
   const [form, setForm] = useState(vazio);
   const [excluir, setExcluir] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
+  const [importando, setImportando] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const totalAtivos = insumos.filter(i => i.ativo).length;
   const categorias = useMemo(() => new Set(insumos.map(i => i.categoria)).size, [insumos]);
@@ -62,6 +66,52 @@ export default function InsumosPage() {
     if (editando) editar(editando.id, dados); else adicionar(dados);
     fechar();
   };
+  const importarPlanilha = async (arquivo?: File) => {
+    if (!arquivo) return;
+    setImportando(true);
+    setImportMessage('');
+    try {
+      const buffer = await arquivo.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const linhas = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+      const normalizar = (valor: unknown) => String(valor ?? '').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      const valor = (linha: Record<string, unknown>, ...nomes: string[]) => {
+        const chave = Object.keys(linha).find(item => nomes.includes(normalizar(item)));
+        return chave ? linha[chave] : '';
+      };
+      const numero = (item: unknown, padrao = 0) => {
+        const n = Number(String(item ?? '').replace(/R\$\s?/g, '').replace(/\./g, '').replace(',', '.'));
+        return Number.isFinite(n) ? n : padrao;
+      };
+      const unidades = new Set(['kg', 'g', 'l', 'ml', 'cx', 'pct', 'un']);
+      const bases = new Set(['g', 'ml', 'un']);
+      const dados = linhas.map(linha => {
+        const nome = String(valor(linha, 'nome', 'insumo', 'produto', 'descricao')).trim();
+        const unidadeCompraRaw = String(valor(linha, 'unidadecompra', 'unidade', 'uncompra')).trim().toLowerCase();
+        const unidadeBaseRaw = String(valor(linha, 'unidadebase', 'base', 'unbase')).trim().toLowerCase();
+        return {
+          nome,
+          categoria: String(valor(linha, 'categoria', 'grupo') || 'outro').trim().toLowerCase(),
+          unidadeCompra: (unidades.has(unidadeCompraRaw) ? unidadeCompraRaw : 'un') as UnidadeCompra,
+          precoCompra: numero(valor(linha, 'precocompra', 'preco', 'valor', 'custocompra')),
+          quantidadeEmbalagem: numero(valor(linha, 'quantidadeembalagem', 'quantidade', 'qtdembalagem'), 1),
+          unidadesPorEmbalagem: numero(valor(linha, 'unidadesporembalagem', 'unidades', 'qtdunidades')) || undefined,
+          pesoPorUnidade: numero(valor(linha, 'pesoporunidade', 'gramasporunidade', 'gramatura')) || undefined,
+          unidadeBase: (bases.has(unidadeBaseRaw) ? unidadeBaseRaw : 'un') as UnidadeBase,
+          ativo: String(valor(linha, 'ativo', 'status') || 'sim').toLowerCase() !== 'nao',
+        };
+      }).filter(item => item.nome && item.precoCompra >= 0 && item.quantidadeEmbalagem > 0);
+      if (!dados.length) throw new Error('Nenhuma linha válida foi encontrada. Use o modelo de importação.');
+      const quantidade = importar(dados);
+      setImportMessage(`${quantidade} insumo(s) importado(s). Linhas vazias ou incompletas foram ignoradas.`);
+    } catch (error) {
+      setImportMessage(error instanceof Error ? error.message : 'Não foi possível ler a planilha.');
+    } finally {
+      setImportando(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
 
   return (
     <Layout>
@@ -71,8 +121,15 @@ export default function InsumosPage() {
             <div className="flex items-center gap-2"><Package className="w-6 h-6 text-teal-600" /><h1 className="text-2xl font-bold text-stone-900 dark:text-white">Insumos e Embalagens</h1></div>
             <p className="text-stone-600 dark:text-stone-400 mt-1">Cadastre suas compras uma vez e reutilize o custo calculado em qualquer ficha técnica.</p>
           </div>
-          <Button onClick={() => abrir()} className="w-full sm:w-auto"><Plus className="w-4 h-4" />Novo insumo</Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={importando} className="w-full sm:w-auto"><FileSpreadsheet className="w-4 h-4" />{importando ? 'Importando...' : 'Importar planilha'}</Button>
+            <a href="/modelos/modelo-importacao-insumos.csv" download className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-200 px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"><Download className="w-4 h-4" />Baixar modelo</a>
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={event => importarPlanilha(event.target.files?.[0])} />
+            <Button onClick={() => abrir()} className="w-full sm:w-auto"><Plus className="w-4 h-4" />Novo insumo</Button>
+          </div>
         </div>
+
+        {importMessage && <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">{importMessage}</div>}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card><CardContent><p className="text-sm text-stone-500">Insumos ativos</p><p className="text-2xl font-bold text-stone-900 dark:text-white">{totalAtivos}</p></CardContent></Card>

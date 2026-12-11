@@ -64,7 +64,16 @@ export function useInsumos() {
     saveInsumos(atualizados);
   }, [insumos]);
 
-  return { insumos, loading, adicionar, editar, remover, recarregar };
+  const importar = useCallback((dados: Omit<Insumo, 'id' | 'createdAt' | 'updatedAt'>[]) => {
+    const agora = new Date().toISOString();
+    const novos = dados.map(item => ({ ...item, id: gerarId(), createdAt: agora, updatedAt: agora }));
+    const atualizados = [...insumos, ...novos];
+    setInsumos(atualizados);
+    saveInsumos(atualizados);
+    return novos.length;
+  }, [insumos]);
+
+  return { insumos, loading, adicionar, editar, remover, importar, recarregar };
 }
 
 export const UNIDADES_BASE_OPTIONS: { value: UnidadeBase; label: string }[] = [
