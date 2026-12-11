@@ -173,7 +173,7 @@ export default function SimuladorPage() {
                   />
 
                   <Input
-                    label="Taxa Delivery (%)"
+                    label="Delivery (%)"
                     type="text"
                     inputMode="decimal"
                     step="0.01"
