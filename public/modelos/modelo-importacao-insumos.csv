@@ -1,0 +1,6 @@
+nome,categoria,unidade_compra,preco_compra,quantidade_embalagem,unidades_por_embalagem,peso_por_unidade,unidade_base,ativo
+Carne de hambúrguer 120 g,proteina,cx,80,1,20,120,un,sim
+Queijo muçarela,laticinio,kg,35,1,,,g,sim
+Pão de hambúrguer,pao,pct,18,1,12,,un,sim
+Molho especial,molho,l,22,1,,,ml,sim
+Embalagem para hambúrguer,embalagem,cx,45,1,100,,un,sim
