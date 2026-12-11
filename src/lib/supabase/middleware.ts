@@ -6,7 +6,7 @@ export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const pathname = request.nextUrl.pathname;
-  const isPublic = pathname === '/login' || pathname === '/register' || pathname === '/reset-password' || pathname.startsWith('/operacao/acesso/') || pathname.startsWith('/api/auth') || pathname.startsWith('/_next');
+  const isPublic = pathname === '/login' || pathname === '/register' || pathname === '/reset-password' || pathname.startsWith('/operacao/acesso/') || pathname.startsWith('/api/auth') || pathname.startsWith('/_next') || pathname.startsWith('/modelos/');
 
   // Fail closed: sem a configuração do Supabase, não deixar as telas internas
   // abertas publicamente. A tela de login continua acessível para exibir o erro.
