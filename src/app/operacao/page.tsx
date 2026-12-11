@@ -39,7 +39,7 @@ export default function OperacaoPage() {
     ]);
     if (linkResult.error || submissionsResult.error || stockResult.error) {
       const error = linkResult.error || submissionsResult.error || stockResult.error;
-      setMessage(`Não foi possível carregar a Operação: ${error?.message || 'erro desconhecido'}. Execute a migração 0007_operacao_sem_recursao_links.sql no Supabase e atualize esta página.`);
+      setMessage(`Não foi possível carregar a Operação: ${error?.message || 'erro desconhecido'}. Execute as migrações 0007_operacao_sem_recursao_links.sql e 0008_grants_operacao.sql no Supabase e atualize esta página.`);
       setLoading(false);
       return;
     }
