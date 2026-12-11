@@ -49,6 +49,18 @@ export default function DashboardPage() {
   const { config } = useConfiguracoes();
 
   const [periodo, setPeriodo] = useState<'atual' | '3meses' | 'personalizado'>('atual');
+  const [mesAtual, setMesAtual] = useState(0);
+  const [mesInicial, setMesInicial] = useState('');
+  const [mesFinal, setMesFinal] = useState('');
+
+  useEffect(() => {
+    const hoje = new Date();
+    const mes = hoje.getMonth();
+    const ano = hoje.getFullYear();
+    setMesAtual(mes);
+    setMesInicial(`${ano}-${String(Math.max(0, mes - 2) + 1).padStart(2, '0')}`);
+    setMesFinal(`${ano}-${String(mes + 1).padStart(2, '0')}`);
+  }, []);
 
   // App recém-criado: nada cadastrado ainda.
   const appZerado =
@@ -102,6 +114,14 @@ export default function DashboardPage() {
     produtos, custosVariaveis, custosFixos, funcionarios, config
   );
   const comparacaoMensal = gerarComparacaoMensal();
+  const comparacaoFiltrada = (() => {
+    if (periodo === 'atual') return comparacaoMensal.slice(mesAtual, mesAtual + 1);
+    if (periodo === '3meses') return comparacaoMensal.slice(Math.max(0, mesAtual - 2), mesAtual + 1);
+    const inicio = Number(mesInicial.split('-')[1]) - 1;
+    const fim = Number(mesFinal.split('-')[1]) - 1;
+    if (!Number.isInteger(inicio) || !Number.isInteger(fim) || inicio > fim) return comparacaoMensal;
+    return comparacaoMensal.slice(Math.max(0, inicio), Math.min(comparacaoMensal.length, fim + 1));
+  })();
 
   if (loading) {
     return (
@@ -261,9 +281,10 @@ export default function DashboardPage() {
               Visão geral da precificação e da saúde financeira do negócio
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-stone-600 dark:text-stone-400">Período:</label>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <label className="text-sm text-stone-600 dark:text-stone-400" htmlFor="periodo-dashboard">Período:</label>
             <select
+              id="periodo-dashboard"
               value={periodo}
               onChange={(e) => setPeriodo(e.target.value as typeof periodo)}
               className="px-3 py-2 border border-stone-200 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors appearance-none bg-no-repeat bg-right pr-8"
@@ -276,6 +297,12 @@ export default function DashboardPage() {
               <option value="3meses">Últimos 3 Meses</option>
               <option value="personalizado">Personalizado</option>
             </select>
+            {periodo === 'personalizado' && <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+              <label htmlFor="mes-inicial">De</label>
+              <input id="mes-inicial" type="month" value={mesInicial} onChange={(e) => setMesInicial(e.target.value)} className="rounded-lg border border-stone-200 bg-white px-2 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50" />
+              <label htmlFor="mes-final">até</label>
+              <input id="mes-final" type="month" value={mesFinal} min={mesInicial} onChange={(e) => setMesFinal(e.target.value)} className="rounded-lg border border-stone-200 bg-white px-2 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50" />
+            </div>}
           </div>
         </div>
 
@@ -431,7 +458,7 @@ export default function DashboardPage() {
               <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Evolução do Faturamento</CardTitle>
             </CardHeader>
             <CardContent>
-              <EvolucaoFaturamentoChart data={comparacaoMensal.map(m => ({
+              <EvolucaoFaturamentoChart data={comparacaoFiltrada.map(m => ({
                 name: m.mes,
                 Faturamento: m.faturamento,
                 Lucro: m.lucro,
