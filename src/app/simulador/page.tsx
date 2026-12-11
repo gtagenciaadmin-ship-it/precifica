@@ -8,6 +8,7 @@ import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
 import { Calculator, AlertTriangle, CheckCircle, TrendingUp, Target, Info } from 'lucide-react';
 import type { SimuladorInput } from '@/types';
+import { clsx } from 'clsx';
 
 export default function SimuladorPage() {
   const { config } = useConfiguracoes();
@@ -86,12 +87,19 @@ export default function SimuladorPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Formulário de Entrada */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Dados da Simulação</CardTitle>
-              <CardDescription>
-                Preencha os valores abaixo. O resultado é calculado em tempo real.
-              </CardDescription>
+          <Card className="overflow-hidden border-stone-200/80 shadow-sm dark:border-stone-800">
+            <CardHeader className="border-b border-stone-200/70 bg-gradient-to-br from-teal-50 via-white to-white dark:border-stone-800 dark:from-teal-950/30 dark:via-stone-900 dark:to-stone-900">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-sm shadow-teal-600/20">
+                  <Calculator className="h-5 w-5" />
+                </div>
+                <div>
+                  <CardTitle>Dados da Simulação</CardTitle>
+                  <CardDescription className="mt-1">
+                    Configure custos e taxas para enxergar o preço mínimo com segurança.
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -121,16 +129,25 @@ export default function SimuladorPage() {
                 />
               </div>
 
-              <div className="border-t border-stone-200 dark:border-stone-700 pt-6">
-                <h4 className="font-medium text-stone-900 dark:text-white mb-4 flex items-center gap-2">
-                  <Info className="w-4 h-4 text-teal-600" />
-                  Taxas e Impostos (% sobre preço de venda)
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-teal-100 bg-teal-50/60 p-4 dark:border-teal-900/60 dark:bg-teal-950/20 sm:p-5">
+                <div className="mb-4 flex items-start gap-3">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm dark:bg-stone-900 dark:text-teal-300">
+                    <Info className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-stone-900 dark:text-white">
+                      Taxas e impostos
+                    </h4>
+                    <p className="mt-0.5 text-xs leading-5 text-stone-600 dark:text-stone-400">
+                      Percentuais aplicados uma vez sobre o preço de venda.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <Input
                     label="Taxa Cartão (%)"
                     type="text"
-                  inputMode="decimal"
+                    inputMode="decimal"
                     step="0.01"
                     min="0"
                     max="100"
@@ -138,12 +155,13 @@ export default function SimuladorPage() {
                     onChange={(e) => handleNumericChange('taxaCartao', e.target.value)}
                     onBlur={() => handleNumericBlur('taxaCartao')}
                     placeholder="Ex: 3,5"
+                    className="h-11 text-right tabular-nums"
                   />
 
                   <Input
                     label="Taxa Pix (%)"
                     type="text"
-                  inputMode="decimal"
+                    inputMode="decimal"
                     step="0.01"
                     min="0"
                     max="100"
@@ -151,12 +169,13 @@ export default function SimuladorPage() {
                     onChange={(e) => handleNumericChange('taxaPix', e.target.value)}
                     onBlur={() => handleNumericBlur('taxaPix')}
                     placeholder="Ex: 0,99"
+                    className="h-11 text-right tabular-nums"
                   />
 
                   <Input
                     label="Taxa Delivery (%)"
                     type="text"
-                  inputMode="decimal"
+                    inputMode="decimal"
                     step="0.01"
                     min="0"
                     max="100"
@@ -164,13 +183,13 @@ export default function SimuladorPage() {
                     onChange={(e) => handleNumericChange('taxaDelivery', e.target.value)}
                     onBlur={() => handleNumericBlur('taxaDelivery')}
                     placeholder="Ex: 27"
-                    helperText="iFood, Rappi, 99, etc."
+                    className="h-11 text-right tabular-nums"
                   />
 
                   <Input
                     label="Impostos (%)"
                     type="text"
-                  inputMode="decimal"
+                    inputMode="decimal"
                     step="0.1"
                     min="0"
                     max="100"
@@ -178,23 +197,29 @@ export default function SimuladorPage() {
                     onChange={(e) => handleNumericChange('impostos', e.target.value)}
                     onBlur={() => handleNumericBlur('impostos')}
                     placeholder="Ex: 12,5"
-                    helperText="Simples, ICMS, etc."
+                    className="h-11 text-right tabular-nums"
                   />
                 </div>
+                <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">
+                  Delivery pode representar comissão de iFood, 99Food ou outro marketplace. Informe a taxa do canal que está simulando.
+                </p>
               </div>
 
-              <Input
-                label="Outros Custos Fixos por Venda (R$)"
-                type="text"
+              <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4 dark:border-stone-800 dark:bg-stone-900/50">
+                <Input
+                  label="Outros Custos Fixos por Venda (R$)"
+                  type="text"
                   inputMode="decimal"
-                step="0.01"
-                min="0"
-                value={valorExibido('outrosCustos')}
-                onChange={(e) => handleNumericChange('outrosCustos', e.target.value)}
-                onBlur={() => handleNumericBlur('outrosCustos')}
-                placeholder="Ex: 3,50"
-                helperText="Embalagem, frete fixo, etc. (valor fixo por venda)"
-              />
+                  step="0.01"
+                  min="0"
+                  value={valorExibido('outrosCustos')}
+                  onChange={(e) => handleNumericChange('outrosCustos', e.target.value)}
+                  onBlur={() => handleNumericBlur('outrosCustos')}
+                  placeholder="Ex: 3,50"
+                  helperText="Embalagem, frete fixo ou qualquer valor que não seja percentual."
+                  className="h-11 tabular-nums"
+                />
+              </div>
 
               <div className="flex flex-wrap gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
                 <Button variant="secondary" onClick={usarPadroes}>
@@ -242,7 +267,7 @@ export default function SimuladorPage() {
                           {resultado.estaNoPrejuizo ? 'PREJUÍZO' : 'LUCRATIVO'}
                         </span>
                       </div>
-                      <p className={clsx('whitespace-nowrap text-2xl font-bold sm:text-3xl', resultado.estaNoPrejuizo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400')}>
+                      <p className={clsx('whitespace-nowrap text-2xl font-bold tabular-nums sm:text-3xl', resultado.estaNoPrejuizo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400')}>
                         {formatarMoeda(resultado.lucroPorVenda)}
                       </p>
                       <p className="text-sm text-stone-600 dark:text-stone-400">Lucro por Venda</p>
@@ -412,6 +437,3 @@ export default function SimuladorPage() {
     </Layout>
   );
 }
-
-// Import necessário
-import { clsx } from 'clsx';

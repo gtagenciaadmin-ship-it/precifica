@@ -12,11 +12,9 @@ import {
   calcularTotalFolha,
   calcularCustoTotalProduto,
   calcularCMV,
-  calcularCustosVariaveisUnitarios,
   calcularMargemContribuicao,
   calcularMargemContribuicaoPercentual,
   calcularLucroUnitario,
-  calcularPrecoMinimo,
   validarCalculo,
 } from '@/lib/calculos';
 
@@ -94,20 +92,22 @@ export function useProdutos(
 
   // ===== CÁLCULOS DE CANAIS DE VENDA =====
   const calcularCustosCanal = useCallback((canal: CanalVendaConfig, precoVenda: number): number => {
-    const taxas = {
-      maquininha: canal.taxaMaquininha,
-      pix: canal.taxaPix,
-      delivery: canal.taxaPagamentoOnline, // usando delivery para pagamento online
-      pagamentoOnline: canal.taxaPagamentoOnline,
-      impostos: canal.impostos,
-      comissaoVendedor: canal.comissaoVendedor,
-    };
-    return calcularCustosVariaveisUnitarios(
-      precoVenda,
-      taxas,
-      canal.embalagem,
-      canal.custoEntrega + canal.custoMotoboy
-    );
+    // Todas as taxas percentuais entram uma única vez. Antes, comissão da
+    // plataforma, publicidade e desconto ficavam fora do cálculo e o
+    // pagamento online era contado em duplicidade.
+    const percentualTotal = (
+      canal.comissaoPlataforma +
+      canal.taxaPublicidade +
+      canal.desconto +
+      canal.taxaMaquininha +
+      canal.taxaPix +
+      canal.taxaPagamentoOnline +
+      canal.impostos +
+      canal.comissaoVendedor
+    ) / 100;
+    const custosPercentuais = precoVenda * percentualTotal;
+    const custosFixos = canal.embalagem + canal.custoEntrega + canal.custoMotoboy;
+    return validarCalculo(custosPercentuais + custosFixos, 'custosCanal');
   }, []);
 
   const calcularResultadoCanal = useCallback((
@@ -121,7 +121,20 @@ export function useProdutos(
     const margemContribuicao = calcularMargemContribuicao(precoVenda, custoCanal + custosVariaveisGerais);
     const margemContribuicaoPct = calcularMargemContribuicaoPercentual(precoVenda, custoCanal + custosVariaveisGerais);
     const lucro = calcularLucroUnitario(precoVenda, custoTotal);
-    const precoMinimo = calcularPrecoMinimo(custoTotal, 0); // preço mínimo para não ter prejuízo
+    const percentualTotal = (
+      canal.comissaoPlataforma +
+      canal.taxaPublicidade +
+      canal.desconto +
+      canal.taxaMaquininha +
+      canal.taxaPix +
+      canal.taxaPagamentoOnline +
+      canal.impostos +
+      canal.comissaoVendedor
+    ) / 100;
+    const custosFixosCanal = canal.embalagem + canal.custoEntrega + canal.custoMotoboy;
+    const precoMinimo = percentualTotal < 1
+      ? validarCalculo((custoDireto + custosVariaveisGerais + custosFixosCanal) / (1 - percentualTotal), 'precoMinimoCanal')
+      : 0;
 
     return {
       ...canal,
