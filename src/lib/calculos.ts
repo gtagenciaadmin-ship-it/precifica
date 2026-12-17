@@ -436,9 +436,10 @@ export function calcularPontoEquilibrio(
   });
 
   if (faturamentoTotal > 0) {
-    custoVariavelMedio = custoVariavelMedio / produtosAtivos.reduce((sum, p) => sum + p.quantidadeVendidaMes, 1);
-    precoMedio = precoMedio / faturamentoTotal * faturamentoTotal; // preço médio ponderado
-    precoMedio = faturamentoTotal / produtosAtivos.reduce((sum, p) => sum + p.quantidadeVendidaMes, 1);
+    // Unidades vendidas no mês (sem o "+1" que existia antes e distorcia a média)
+    const unidadesTotais = produtosAtivos.reduce((sum, p) => sum + p.quantidadeVendidaMes, 0);
+    custoVariavelMedio = custoVariavelMedio / unidadesTotais;
+    precoMedio = faturamentoTotal / unidadesTotais; // preço médio ponderado pelas unidades
   }
 
   const margemContribuicao = precoMedio - custoVariavelMedio;
