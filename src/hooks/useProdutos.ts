@@ -272,6 +272,7 @@ export function useProdutos(
     remover,
     alternarAtivo,
     calcularCustoTotal,
+    calcularCustoTotalIngredientes,
     calcularPrecoSugeridoProduto,
     calcularMargemAtual,
     getProdutoComCalculos,
