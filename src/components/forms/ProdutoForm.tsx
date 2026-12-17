@@ -18,10 +18,13 @@ import {
 import { Input, Select, Button, Badge } from '@/components/ui';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
 import { custoPorUnidadeBase } from '@/hooks/useInsumos';
-import { Plus, Trash2, Edit2, X, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, AlertTriangle, CheckCircle } from 'lucide-react';
+import type { RascunhoProduto } from '@/hooks/useProdutos';
+import { Plus, Trash2, Edit2, X, AlertTriangle } from 'lucide-react';
 
 interface ProdutoFormProps {
   produto?: ProdutoServico | null;
+  /** Rascunho para criar um novo item a partir de outro (ex.: duplicar). Não é salvo até o usuário confirmar. */
+  rascunho?: RascunhoProduto | null;
   custosVariaveis: CustoVariavel[];
   insumos?: Insumo[];
   onSave: (dados: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>) => void;
@@ -33,7 +36,14 @@ const CATEGORIA_OPTIONS = Object.entries(CATEGORIA_PRODUTO_LABELS).map(([value, 
 const UNIDADE_OPTIONS = Object.entries(UNIDADE_LABELS).map(([value, label]) => ({ value, label }));
 const CANAL_OPTIONS = Object.entries(CANAL_VENDA_LABELS).map(([value, label]) => ({ value, label }));
 
-export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, loading, onCancel }: ProdutoFormProps) {
+const celulaInput = 'w-full min-h-[40px] rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100';
+
+const numeroDoCampo = (valor: string): number => {
+  const n = parseFloat(valor.replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], onSave, loading, onCancel }: ProdutoFormProps) {
   const [formData, setFormData] = useState<Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>>({
     nome: '',
     categoria: 'produto',
@@ -49,7 +59,7 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
 
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [activeSection, setActiveSection] = useState<'basico' | 'ingredientes' | 'canais'>('basico');
-  const [editandoIngrediente, setEditandoIngrediente] = useState<Ingrediente | null>(null);
+  const [focoIngredienteId, setFocoIngredienteId] = useState<string | null>(null);
   const [editandoCanal, setEditandoCanal] = useState<CanalVendaConfig | null>(null);
   const [touched, setTouched] = useState<Partial<Record<string, boolean>>>({});
 
@@ -68,6 +78,8 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
         canaisVenda: produto.canaisVenda || [],
         ativo: produto.ativo,
       });
+    } else if (rascunho) {
+      setFormData({ ...rascunho });
     } else {
       setFormData({
         nome: '',
@@ -83,9 +95,8 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
       });
     }
     setActiveSection('basico');
-    setEditandoIngrediente(null);
     setEditandoCanal(null);
-  }, [produto]);
+  }, [produto, rascunho]);
 
   const custosAtivos = custosVariaveis.filter(c => c.ativo);
 
@@ -97,9 +108,14 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
     }, 0);
   };
 
-  const custoDiretoCalculado = formData.ingredientes.length > 0
-    ? calcularCMVIngredientes(formData.ingredientes)
+  // Linhas sem nome não entram no cálculo nem são salvas
+  const ingredientesValidos = formData.ingredientes.filter(i => i.nome.trim());
+  const custoDiretoCalculado = ingredientesValidos.length > 0
+    ? calcularCMVIngredientes(ingredientesValidos)
     : formData.custoDireto;
+  const margemBrutaAtual = formData.precoVendaAtual > 0
+    ? ((formData.precoVendaAtual - custoDiretoCalculado) / formData.precoVendaAtual) * 100
+    : 0;
 
   const validate = () => {
     const newErrors: Partial<Record<string, string>> = {};
@@ -130,6 +146,7 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
       // Salvar com custo direto calculado dos ingredientes se houver
       const dadosParaSalvar = {
         ...formData,
+        ingredientes: ingredientesValidos,
         custoDireto: custoDiretoCalculado,
       };
       onSave(dadosParaSalvar);
@@ -178,7 +195,6 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
     });
     setErrors({});
     setTouched({});
-    setEditandoIngrediente(null);
     setEditandoCanal(null);
     setActiveSection('basico');
   };
@@ -194,50 +210,46 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
     formData.margemLucroDesejada <= 100 &&
     formData.quantidadeVendidaMes >= 0;
 
-  // ===== INGREDIENTES =====
-  const handleIngredienteSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editandoIngrediente) return;
+  // ===== FICHA TÉCNICA (TABELA INLINE) =====
+  const calcularCustoLinha = (ing: Pick<Ingrediente, 'quantidade' | 'custoUnitario' | 'perdaPercentual'>) =>
+    ing.quantidade * ing.custoUnitario * (1 + ing.perdaPercentual / 100);
 
-    const custoTotal = editandoIngrediente.quantidade * editandoIngrediente.custoUnitario *
-      (1 + editandoIngrediente.perdaPercentual / 100);
-
-    if (formData.ingredientes.some(i => i.id === editandoIngrediente.id)) {
-      handleChange('ingredientes', formData.ingredientes.map(i =>
-        i.id === editandoIngrediente.id ? { ...editandoIngrediente, custoTotal } : i
-      ));
-    } else {
-      handleChange('ingredientes', [...formData.ingredientes, { ...editandoIngrediente, custoTotal, id: crypto.randomUUID() }]);
-    }
-    setEditandoIngrediente(null);
+  const atualizarIngrediente = (id: string, campos: Partial<Ingrediente>) => {
+    handleChange('ingredientes', formData.ingredientes.map(i => {
+      if (i.id !== id) return i;
+      const atualizado = { ...i, ...campos };
+      return { ...atualizado, custoTotal: calcularCustoLinha(atualizado) };
+    }));
   };
 
-  const abrirEdicaoIngrediente = (ing: Ingrediente) => {
-    setEditandoIngrediente({ ...ing });
-  };
-
-  const novoIngrediente = () => {
-    setEditandoIngrediente({
-      id: '',
+  const adicionarLinhaIngrediente = () => {
+    const nova: Ingrediente = {
+      id: crypto.randomUUID(),
       nome: '',
       quantidade: 0,
       unidade: 'g',
       custoUnitario: 0,
       perdaPercentual: 0,
       custoTotal: 0,
-    });
+    };
+    handleChange('ingredientes', [...formData.ingredientes, nova]);
+    setFocoIngredienteId(nova.id);
   };
 
-  const selecionarInsumo = (insumoId: string) => {
-    const insumo = insumos.find(item => item.id === insumoId);
-    if (!insumo || !editandoIngrediente) return;
-    setEditandoIngrediente({
-      ...editandoIngrediente,
-      insumoId: insumo.id,
-      nome: insumo.nome,
-      unidade: insumo.unidadeBase,
-      custoUnitario: custoPorUnidadeBase(insumo),
-    });
+  // Se o nome digitado bater com um insumo do catálogo, preenche unidade e custo sozinho.
+  const escolherNomeIngrediente = (id: string, nomeDigitado: string) => {
+    const termo = nomeDigitado.trim().toLocaleLowerCase('pt-BR');
+    const insumo = insumos.find(i => i.ativo && i.nome.trim().toLocaleLowerCase('pt-BR') === termo);
+    if (insumo) {
+      atualizarIngrediente(id, {
+        nome: insumo.nome,
+        insumoId: insumo.id,
+        unidade: insumo.unidadeBase,
+        custoUnitario: custoPorUnidadeBase(insumo),
+      });
+    } else {
+      atualizarIngrediente(id, { nome: nomeDigitado, insumoId: undefined });
+    }
   };
 
   const removerIngrediente = (id: string) => {
@@ -413,163 +425,141 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
           Produto/Serviço ativo
         </label>
       </div>
-
-      {/* Navegação entre seções */}
-      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
-        <Button type="button" variant="ghost" size="md" disabled={true} className="opacity-50 min-h-[44px]">
-          Anterior
-        </Button>
-        <Button type="button" variant="primary" size="md" onClick={() => setActiveSection('ingredientes')} className="min-h-[44px] touch-manipulation">
-          Próximo: Ficha Técnica <ChevronRight className="w-4 h-4 ml-1" />
-        </Button>
-      </div>
     </div>
   );
 
   const renderSecaoIngredientes = () => (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Ficha Técnica / Ingredientes</h3>
-        <Button variant="secondary" size="sm" onClick={novoIngrediente}>
-          <Plus className="w-4 h-4 mr-1" /> Adicionar Ingrediente
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Ficha técnica</h3>
+          <p className="text-sm text-stone-500 dark:text-stone-400">
+            Digite direto na tabela. Nomes do catálogo de Insumos preenchem unidade e custo sozinhos.
+          </p>
+        </div>
+        <Button type="button" variant="secondary" size="sm" onClick={adicionarLinhaIngrediente} className="min-h-[44px] sm:min-h-0">
+          <Plus className="w-4 h-4 mr-1" /> Adicionar linha
         </Button>
       </div>
 
+      <datalist id="insumos-catalogo">
+        {insumos.filter(i => i.ativo).map(i => (
+          <option key={i.id} value={i.nome} />
+        ))}
+      </datalist>
+
       {formData.ingredientes.length === 0 ? (
-        <div className="text-center py-12 bg-stone-50 dark:bg-stone-800 rounded-lg border-2 border-dashed border-stone-200 dark:border-stone-700">
-          <p className="text-stone-500 dark:text-stone-400 mb-4">Nenhum ingrediente cadastrado</p>
-          <Button variant="outline" onClick={novoIngrediente}>
-            <Plus className="w-4 h-4 mr-1" /> Adicionar primeiro ingrediente
+        <div className="text-center py-10 bg-stone-50 dark:bg-stone-800 rounded-lg border-2 border-dashed border-stone-200 dark:border-stone-700">
+          <p className="text-stone-500 dark:text-stone-400 mb-4">Nenhum ingrediente nesta ficha ainda</p>
+          <Button type="button" variant="outline" onClick={adicionarLinhaIngrediente}>
+            <Plus className="w-4 h-4 mr-1" /> Adicionar primeira linha
           </Button>
         </div>
       ) : (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-stone-200 dark:border-stone-700">
-                  <th className="text-left pb-2 font-medium text-stone-500 dark:text-stone-400">Ingrediente</th>
-                  <th className="text-right pb-2 font-medium text-stone-500 dark:text-stone-400 w-24">Qtd</th>
-                  <th className="text-right pb-2 font-medium text-stone-500 dark:text-stone-400 w-28">Custo/Un</th>
-                  <th className="text-right pb-2 font-medium text-stone-500 dark:text-stone-400 w-20">Perda</th>
-                  <th className="text-right pb-2 font-medium text-stone-500 dark:text-stone-400 w-28">Total</th>
-                  <th className="text-right pb-2 font-medium text-stone-500 dark:text-stone-400 w-16"></th>
+        <div className="overflow-x-auto rounded-lg border border-stone-200 dark:border-stone-700">
+          <table className="w-full text-sm">
+            <thead className="bg-stone-50 dark:bg-stone-800/60">
+              <tr className="text-left text-stone-500 dark:text-stone-400">
+                <th className="px-3 py-2 font-medium min-w-[200px]">Ingrediente / insumo</th>
+                <th className="px-3 py-2 font-medium text-right w-24">Qtd</th>
+                <th className="px-3 py-2 font-medium w-28">Unidade</th>
+                <th className="px-3 py-2 font-medium text-right w-32">Custo/unid. (R$)</th>
+                <th className="px-3 py-2 font-medium text-right w-24">Perda %</th>
+                <th className="px-3 py-2 font-medium text-right w-28">Total</th>
+                <th className="px-2 py-2 w-12"><span className="sr-only">Remover</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {formData.ingredientes.map((ing) => (
+                <tr key={ing.id} className="border-t border-stone-100 dark:border-stone-800">
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="text"
+                      list="insumos-catalogo"
+                      value={ing.nome}
+                      onChange={(e) => escolherNomeIngrediente(ing.id, e.target.value)}
+                      placeholder="Ex: Carne 120 g"
+                      aria-label="Nome do ingrediente"
+                      autoFocus={ing.id === focoIngredienteId}
+                      className={celulaInput}
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      value={ing.quantidade || ''}
+                      onChange={(e) => atualizarIngrediente(ing.id, { quantidade: numeroDoCampo(e.target.value) })}
+                      aria-label="Quantidade"
+                      className={`${celulaInput} text-right`}
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <select
+                      value={ing.unidade}
+                      onChange={(e) => atualizarIngrediente(ing.id, { unidade: e.target.value })}
+                      aria-label="Unidade"
+                      className={celulaInput}
+                    >
+                      {UNIDADE_OPTIONS.map(o => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      value={ing.custoUnitario || ''}
+                      onChange={(e) => atualizarIngrediente(ing.id, { custoUnitario: numeroDoCampo(e.target.value) })}
+                      aria-label="Custo por unidade"
+                      className={`${celulaInput} text-right`}
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      max="100"
+                      value={ing.perdaPercentual || ''}
+                      onChange={(e) => atualizarIngrediente(ing.id, { perdaPercentual: numeroDoCampo(e.target.value) })}
+                      aria-label="Perda em percentual"
+                      className={`${celulaInput} text-right`}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5 text-right font-medium text-stone-900 dark:text-stone-100 whitespace-nowrap">
+                    {formatarMoeda(calcularCustoLinha(ing))}
+                  </td>
+                  <td className="px-2 py-1.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => removerIngrediente(ing.id)}
+                      aria-label="Remover linha"
+                      className="p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-stone-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {formData.ingredientes.map((ing) => (
-                  <tr key={ing.id} className="border-b border-stone-100 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/50">
-                    <td className="py-3 font-medium text-stone-900 dark:text-stone-100">{ing.nome}</td>
-                    <td className="py-3 text-right text-stone-600 dark:text-stone-300">
-                      {ing.quantidade} {UNIDADE_LABELS[ing.unidade] || ing.unidade}
-                    </td>
-                    <td className="py-3 text-right text-stone-600 dark:text-stone-300">
-                      {formatarMoeda(ing.custoUnitario)}/{UNIDADE_LABELS[ing.unidade] || ing.unidade}
-                    </td>
-                    <td className="py-3 text-right text-stone-600 dark:text-stone-300">
-                      {ing.perdaPercentual}%
-                    </td>
-                    <td className="py-3 text-right font-medium text-stone-900 dark:text-stone-100">
-                      {formatarMoeda(ing.custoTotal)}
-                    </td>
-                    <td className="py-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => abrirEdicaoIngrediente(ing)} aria-label="Editar">
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
-                        <Button variant="danger" size="sm" onClick={() => removerIngrediente(ing.id)} aria-label="Remover">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                <tr className="bg-stone-50 dark:bg-stone-800/50 font-semibold">
-                  <td className="py-3 text-stone-900 dark:text-stone-100">Total CMV</td>
-                  <td colSpan={3} className="py-3 text-right text-stone-600 dark:text-stone-300"></td>
-                  <td className="py-3 text-right text-stone-900 dark:text-stone-100">{formatarMoeda(custoDiretoCalculado)}</td>
-                  <td className="py-3"></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
-      {/* Navegação entre seções */}
-      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
-        <Button type="button" variant="secondary" size="md" onClick={() => setActiveSection('basico')} className="min-h-[44px] touch-manipulation">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Anterior: Básico
-        </Button>
-        <Button type="button" variant="primary" size="md" onClick={() => setActiveSection('canais')} className="min-h-[44px] touch-manipulation">
-          Próximo: Canais de Venda <ChevronRight className="w-4 h-4 ml-1" />
-        </Button>
-      </div>
-
-      {/* Modal de ingrediente */}
-      {editandoIngrediente && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditandoIngrediente(null)}>
-          <div className="w-full max-w-md bg-white dark:bg-stone-800 rounded-xl shadow-xl p-6" onClick={e => e.stopPropagation()}>
-            <h4 className="text-lg font-semibold mb-4">{editandoIngrediente.id ? 'Editar' : 'Novo'} Ingrediente</h4>
-            <form onSubmit={handleIngredienteSubmit} className="space-y-4">
-              {insumos.length > 0 && (
-                <Select
-                  label="Usar insumo cadastrado (opcional)"
-                  value={editandoIngrediente.insumoId || ''}
-                  onChange={(e) => selecionarInsumo(e.target.value)}
-                  options={insumos.filter(i => i.ativo).map(i => ({ value: i.id, label: `${i.nome} — ${formatarMoeda(custoPorUnidadeBase(i))}/${i.unidadeBase}` }))}
-                  placeholder="Escolha carne, queijo, embalagem..."
-                />
-              )}
-              <Input
-                label="Nome *"
-                value={editandoIngrediente.nome}
-                onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, nome: e.target.value })}
-                placeholder="Ex: Carne bovina, Cebola, Farinha"
-                autoFocus
-              />
-              <div className="grid gap-4 md:grid-cols-3">
-                <Input
-                  label="Quantidade *"
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  value={editandoIngrediente.quantidade}
-                  onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, quantidade: parseFloat(e.target.value.replace(',', '.') || '0') })}
-                />
-                <Select
-                  label="Unidade *"
-                  value={editandoIngrediente.unidade}
-                  onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, unidade: e.target.value })}
-                  options={UNIDADE_OPTIONS}
-                />
-                <Input
-                  label="Custo Unitário (R$) *"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={editandoIngrediente.custoUnitario}
-                  onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, custoUnitario: parseFloat(e.target.value.replace(',', '.') || '0') })}
-                />
-              </div>
-              <Input
-                label="Perda (%) *"
-                type="number"
-                step="0.1"
-                min="0"
-                max="100"
-                value={editandoIngrediente.perdaPercentual}
-                onChange={(e) => setEditandoIngrediente({ ...editandoIngrediente, perdaPercentual: parseFloat(e.target.value.replace(',', '.') || '0') })}
-                helperText="Ex: 10% para descarte/cozimento"
-              />
-              <div className="flex justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-700">
-                <Button type="button" variant="secondary" onClick={() => setEditandoIngrediente(null)}>Cancelar</Button>
-                <Button type="submit">{editandoIngrediente.id ? 'Salvar' : 'Adicionar'}</Button>
-              </div>
-            </form>
-          </div>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-stone-50 dark:bg-stone-800/50 font-semibold">
+                <td colSpan={5} className="px-3 py-2 text-stone-900 dark:text-stone-100">Total CMV da ficha</td>
+                <td className="px-3 py-2 text-right text-stone-900 dark:text-stone-100 whitespace-nowrap">{formatarMoeda(custoDiretoCalculado)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       )}
+      <p className="text-xs text-stone-500 dark:text-stone-400">Linhas sem nome são ignoradas ao salvar.</p>
     </div>
   );
 
@@ -780,21 +770,27 @@ export function ProdutoForm({ produto, custosVariaveis, insumos = [], onSave, lo
           </div>
         </div>
       )}
-
-      {/* Navegação entre seções */}
-      <div className="pt-4 border-t border-stone-200 dark:border-stone-700 flex justify-between">
-        <Button type="button" variant="secondary" size="md" onClick={() => setActiveSection('ingredientes')} className="min-h-[44px] touch-manipulation">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Anterior: Ficha Técnica
-        </Button>
-        <span className="flex items-center text-sm text-stone-500 dark:text-stone-400">
-          Última etapa
-        </span>
-      </div>
     </div>
   );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Resumo fixo: custo, preço e margem, visível em qualquer aba */}
+      <div className="grid grid-cols-3 gap-2 rounded-xl bg-stone-50 dark:bg-stone-800 p-3 text-center">
+        <div>
+          <p className="text-xs text-stone-500 dark:text-stone-400">CMV da ficha</p>
+          <p className="font-semibold text-stone-900 dark:text-stone-100">{formatarMoeda(custoDiretoCalculado)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-stone-500 dark:text-stone-400">Preço de venda</p>
+          <p className="font-semibold text-stone-900 dark:text-stone-100">{formatarMoeda(formData.precoVendaAtual)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-stone-500 dark:text-stone-400">Margem bruta</p>
+          <p className="font-semibold text-stone-900 dark:text-stone-100">{formatarPercentual(margemBrutaAtual)}</p>
+        </div>
+      </div>
+
       {/* Navigation Tabs - horizontally scrollable on mobile */}
       <div className="flex overflow-x-auto border-b border-stone-200 dark:border-stone-700 -mx-2 px-2" role="tablist">
         {[
