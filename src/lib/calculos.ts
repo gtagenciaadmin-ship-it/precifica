@@ -523,7 +523,10 @@ export function gerarRelatorioLucratividadeProduto(
     .map(produto => {
       const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
       const custoVariavel = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual);
-      const rateio = calcularRateioCustosFixosFolha(produto, produtos, totalCustosFixos, totalFolha);
+      // Rateio vem POR UNIDADE; multiplicamos pela quantidade vendida para
+      // ficar na mesma base mensal do restante dos custos.
+      const rateioPorUnidade = calcularRateioCustosFixosFolha(produto, produtos, totalCustosFixos, totalFolha);
+      const rateio = rateioPorUnidade * produto.quantidadeVendidaMes;
       const custoDiretoTotal = (produto.custoDireto + custoVariavel) * produto.quantidadeVendidaMes;
       const custoTotal = custoDiretoTotal + rateio;
       const lucro = faturamento - custoTotal;

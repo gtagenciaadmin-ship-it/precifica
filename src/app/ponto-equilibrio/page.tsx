@@ -70,13 +70,13 @@ export default function PontoEquilibrioPage() {
         {/* Cards Principais */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-red-100 dark:bg-red-900/30 rounded-lg">
                 <DollarSign className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Custos Fixos Totais</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(custosFixosTotais)}</p>
+                <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white break-words">{formatarMoeda(custosFixosTotais)}</p>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   Fixos: {formatarMoeda(totalCustosFixos)} + Folha: {formatarMoeda(totalFolha)}
                 </p>
@@ -85,13 +85,13 @@ export default function PontoEquilibrioPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
                 <Package className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Custo Variável Médio/Unid.</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white break-words">
                   {pontoEquilibrio ? formatarMoeda(pontoEquilibrio.custosVariaveisMedios) : '—'}
                 </p>
               </div>
@@ -99,13 +99,13 @@ export default function PontoEquilibrioPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <ArrowUpRight className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Margem de Contribuição</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white break-words">
                   {pontoEquilibrio ? formatarMoeda(pontoEquilibrio.margemContribuicao) : '—'}
                 </p>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -116,13 +116,13 @@ export default function PontoEquilibrioPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+            <CardContent className="flex items-center gap-4 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
                 <Target className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Faturamento Atual</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(faturamentoAtual)}</p>
+                <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white break-words">{formatarMoeda(faturamentoAtual)}</p>
               </div>
             </CardContent>
           </Card>
@@ -219,14 +219,14 @@ export default function PontoEquilibrioPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="p-6 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-center">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Meta de Faturamento</p>
-                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                      <p className="text-2xl sm:text-3xl font-bold break-words text-amber-600 dark:text-amber-400">
                         {formatarMoeda(empresa.metaFaturamentoMensal)}
                       </p>
                     </div>
 
                     <div className="p-6 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-center">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Meta de Lucro</p>
-                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                      <p className="text-2xl sm:text-3xl font-bold break-words text-amber-600 dark:text-amber-400">
                         {formatarMoeda(empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100))}
                       </p>
                     </div>
@@ -248,7 +248,7 @@ export default function PontoEquilibrioPage() {
                         {pontoEquilibrio.faltandoParaMeta > 0 ? 'Faltando para Meta' : 'Meta Atingida!'}
                       </span>
                     </div>
-                    <p className="text-3xl font-bold">
+                    <p className="text-2xl sm:text-3xl font-bold break-words">
                       {pontoEquilibrio.faltandoParaMeta > 0
                         ? 'text-amber-600 dark:text-amber-400'
                         : 'text-emerald-600 dark:text-emerald-400'}
