@@ -5,6 +5,7 @@ import { Layout } from '@/components/layout';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from '@/components/ui';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
+import { ServicosTimes } from '@/components/operacao/ServicosTimes';
 import { ClipboardCheck, Copy, ExternalLink, PackagePlus, RefreshCw, ShoppingCart, Trash2, Warehouse } from 'lucide-react';
 
 type Task = { id: string; label: string; required: boolean };
@@ -185,6 +186,8 @@ export default function OperacaoPage() {
         <Button variant="outline" onClick={() => tenantId && carregar(tenantId)}><RefreshCw className="mr-2 h-4 w-4" />Atualizar painel</Button>
       </div>
       {message && <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">{message}</div>}
+
+      {tenantId && <section className="space-y-4"><div><h2 className="text-lg font-bold text-stone-950 dark:text-white">Serviços e times</h2><p className="text-sm text-stone-500 dark:text-stone-400">Cada serviço vem pré-preenchido. Cada time tem seu próprio link e pode anexar fotos às tarefas.</p></div><ServicosTimes tenantId={tenantId} /></section>}
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <Card><CardHeader><CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-teal-600" />Montar afazeres</CardTitle><CardDescription>Estas tarefas aparecem na aba Afazeres do link do funcionário.</CardDescription></CardHeader><CardContent className="space-y-3">
