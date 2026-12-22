@@ -1,0 +1,49 @@
+# Regras financeiras do Precifica
+
+Todas as telas (Dashboard, Relatórios, Produtos e Serviços, Ponto de Equilíbrio) usam a mesma camada de cálculo em `src/lib/calculos.ts`. Os números mensais consideram somente produtos **ativos**.
+
+## Definições
+
+| Indicador | Fórmula | Observação |
+|---|---|---|
+| Faturamento bruto | Σ preço de venda × quantidade vendida no mês | Receita antes de qualquer custo |
+| CMV por unidade | Σ (custo unitário × quantidade × (1 + perda%)) dos ingredientes da ficha | Sem ficha, usa o custo direto salvo no produto |
+| CMV do mês | CMV por unidade × quantidade vendida | |
+| Custos variáveis do mês | Σ custos variáveis aplicados ao produto × quantidade | Percentuais sobre o preço de venda |
+| Margem de contribuição | Faturamento − CMV − Custos variáveis | Quanto sobra para cobrir custos operacionais |
+| Custos fixos | Σ custos fixos ativos | |
+| Folha | Σ custo de cada funcionário ativo | |
+| Custos operacionais | Custos fixos + Folha | |
+| Resultado operacional (lucro líquido estimado) | Margem de contribuição − Custos operacionais | Número usado no Dashboard e nos Relatórios |
+| Margem percentual | Resultado operacional ÷ Faturamento bruto × 100 | 0 quando não há faturamento |
+| Ponto de equilíbrio (unidades) | Custos fixos + folha ÷ Margem de contribuição por unidade | Margem por unidade = preço médio − CMV médio − custos variáveis médios |
+
+## Alocação por produto
+
+- Os custos operacionais são distribuídos entre os produtos **proporcionalmente ao faturamento** de cada um.
+- A soma das alocações é igual ao total de custos operacionais, então nenhum custo é contado duas vezes.
+- Se não houver faturamento no mês, nada é alocado por produto. O total continua no resultado da empresa, em `custosNaoAlocados`.
+
+## Regras de consistência
+
+- Faturamento nunca é tratado como lucro.
+- Taxas de canal entram uma única vez (ver `calcularCustosCanal` em `useProdutos.ts`).
+- Custo negativo não é zerado silenciosamente: aparece como está para que o erro de cadastro seja visto.
+- Produtos inativos não entram em nenhum indicador.
+
+## Testes
+
+`npm test` executa `src/lib/calculos.test.ts`, com casos calculados à mão, incluindo:
+
+- CMV com perda percentual.
+- Resultado da empresa com dois produtos e custos fixos.
+- Regressão do CMV no Dashboard.
+- Rateio que soma exatamente os custos operacionais.
+- Mês sem vendas.
+- Custo variável percentual descontado uma única vez.
+- Relatório de lucratividade igual ao resultado da camada central.
+
+## Pendências conhecidas
+
+- O CMV usa o preço atual dos insumos. Preservar o custo histórico exige a Fase 3 (dados no Supabase com histórico de preços).
+- Os custos fixos não são proporcionais ao período. O resultado considera o mês inteiro.

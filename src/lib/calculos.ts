@@ -3,6 +3,7 @@ import type {
   Funcionario,
   CustoVariavel,
   ProdutoServico,
+  Ingrediente,
   Empresa,
   SimuladorInput,
   SimuladorResult,
@@ -236,10 +237,9 @@ export function calcularCustoTotalProduto(
   // Rateio de custos fixos e folha (por unidade, baseado na participação no faturamento)
   const rateio = calcularRateioCustosFixosFolha(produto, todosProdutos, totalCustosFixos, totalFolha);
 
-  const custoTotal = custoDireto + custoVariavel + rateio;
-
-  // Validação: custo total não pode ser negativo
-  return Math.max(0, custoTotal);
+  // Sem Math.max: custo negativo indica erro de cadastro e deve aparecer, não ser zerado.
+  // A validação do formulário impede valores negativos ao salvar.
+  return custoDireto + custoVariavel + rateio;
 }
 
 /**
@@ -421,6 +421,8 @@ export function calcularPontoEquilibrio(
 
   // Calcula custos variáveis médios ponderados pelo faturamento
   let custoVariavelMedio = 0;
+  let cmvMedio = 0;
+  let cmvTotalMensal = 0;
   let faturamentoTotal = 0;
   let precoMedio = 0;
 
@@ -433,16 +435,20 @@ export function calcularPontoEquilibrio(
 
     const custoVariavelProduto = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual);
     custoVariavelMedio += custoVariavelProduto * produto.quantidadeVendidaMes;
+
+    // CMV entra na margem de contribuição, igual ao Dashboard e aos Relatórios.
+    cmvTotalMensal += calcularCMVProduto(produto) * produto.quantidadeVendidaMes;
   });
 
   if (faturamentoTotal > 0) {
     // Unidades vendidas no mês (sem o "+1" que existia antes e distorcia a média)
     const unidadesTotais = produtosAtivos.reduce((sum, p) => sum + p.quantidadeVendidaMes, 0);
     custoVariavelMedio = custoVariavelMedio / unidadesTotais;
+    cmvMedio = cmvTotalMensal / unidadesTotais;
     precoMedio = faturamentoTotal / unidadesTotais; // preço médio ponderado pelas unidades
   }
 
-  const margemContribuicao = precoMedio - custoVariavelMedio;
+  const margemContribuicao = precoMedio - cmvMedio - custoVariavelMedio;
   const margemContribuicaoPercentual = precoMedio > 0 ? (margemContribuicao / precoMedio) * 100 : 0;
 
   const pontoEquilibrioReais = margemContribuicaoPercentual > 0
@@ -453,9 +459,9 @@ export function calcularPontoEquilibrio(
     ? custosFixosTotais / margemContribuicao
     : 0;
 
-  const faturamentoAtual = produtosAtivos.reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
   const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
-  const lucroAtual = faturamentoAtual - custosFixosTotais - custoVariavelMedio * produtosAtivos.reduce((sum, p) => sum + p.quantidadeVendidaMes, 0);
+  // Lucro atual vem da camada central, com a mesma fórmula do Dashboard.
+  const lucroAtual = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, configuracoes).resultadoOperacional;
   const faltandoParaMeta = Math.max(0, metaLucro - lucroAtual);
 
   return {
@@ -509,6 +515,142 @@ export function gerarRelatorioCustosCategoria(
 /**
  * Relatório de lucratividade por produto
  */
+/**
+ * CAMADA FINANCEIRA CENTRAL
+ *
+ * Todas as telas (Dashboard, Relatórios, Produtos, Ponto de Equilíbrio) devem
+ * usar estas funções para os mesmos indicadores. Fórmulas documentadas em
+ * docs/regras-financeiras.md.
+ *
+ * Termos:
+ * - Faturamento bruto  = Σ preço de venda × quantidade vendida no mês (produtos ativos).
+ * - CMV                = Σ custo de ingredientes (ficha técnica) × quantidade.
+ * - Custos variáveis   = Σ custos variáveis aplicados ao produto × quantidade.
+ * - Margem de contribuição = Faturamento − CMV − Custos variáveis.
+ * - Custos operacionais = Custos fixos ativos + Folha de pagamento (mensal).
+ * - Resultado operacional (lucro líquido estimado) = Margem de contribuição − Custos operacionais.
+ *
+ * Alocação dos custos operacionais por produto: proporcional ao faturamento de cada
+ * produto. Se não houver faturamento no mês, nada é alocado por produto, mas o total
+ * é mantido em `custosNaoAlocados`, para que o resultado da empresa nunca perca custos.
+ */
+
+/** CMV de uma lista de ingredientes (ficha técnica), por unidade do produto. */
+export function calcularCMVIngredientes(ingredientes: Ingrediente[]): number {
+  return ingredientes.reduce((total, ing) => {
+    const perda = ing.custoUnitario * ing.quantidade * (ing.perdaPercentual / 100);
+    return total + ing.custoUnitario * ing.quantidade + perda;
+  }, 0);
+}
+
+/** CMV por unidade de um produto: ficha técnica quando houver; senão, o custo direto salvo. */
+export function calcularCMVProduto(produto: ProdutoServico): number {
+  if (produto.ingredientes && produto.ingredientes.length > 0) {
+    return calcularCMVIngredientes(produto.ingredientes);
+  }
+  return produto.custoDireto || 0;
+}
+
+export interface LinhaFinanceiraProduto {
+  id: string;
+  nome: string;
+  categoria: ProdutoServico['categoria'];
+  quantidadeVendida: number;
+  faturamento: number;
+  cmv: number;
+  custosVariaveis: number;
+  margemContribuicao: number;
+  rateioOperacional: number;
+  lucro: number;
+  margemPercentual: number;
+}
+
+export interface ResumoFinanceiro {
+  faturamentoBruto: number;
+  cmv: number;
+  custosVariaveis: number;
+  margemContribuicao: number;
+  custosFixos: number;
+  folha: number;
+  custosOperacionais: number;
+  custosNaoAlocados: number;
+  resultadoOperacional: number;
+  margemPercentual: number;
+  produtos: LinhaFinanceiraProduto[];
+}
+
+export function calcularResumoFinanceiro(
+  produtos: ProdutoServico[],
+  custosVariaveis: CustoVariavel[],
+  custosFixos: CustoFixo[],
+  funcionarios: Funcionario[],
+  configuracoes: Configuracoes
+): ResumoFinanceiro {
+  const ativos = produtos.filter(p => p.ativo);
+  const custosFixosTotal = calcularTotalCustosFixos(custosFixos);
+  const folha = calcularTotalFolha(funcionarios, configuracoes);
+  const custosOperacionais = custosFixosTotal + folha;
+
+  const faturamentoTotal = ativos.reduce(
+    (soma, p) => soma + p.precoVendaAtual * (p.quantidadeVendidaMes || 0),
+    0
+  );
+
+  const produtosFinanceiros: LinhaFinanceiraProduto[] = ativos.map(produto => {
+    const quantidade = produto.quantidadeVendidaMes || 0;
+    const faturamento = produto.precoVendaAtual * quantidade;
+    const cmv = calcularCMVProduto(produto) * quantidade;
+    const custosVariaveisProduto =
+      calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual) * quantidade;
+    const margemContribuicao = faturamento - cmv - custosVariaveisProduto;
+    const rateioOperacional = faturamentoTotal > 0
+      ? custosOperacionais * (faturamento / faturamentoTotal)
+      : 0;
+    const lucro = margemContribuicao - rateioOperacional;
+
+    return {
+      id: produto.id,
+      nome: produto.nome,
+      categoria: produto.categoria,
+      quantidadeVendida: quantidade,
+      faturamento,
+      cmv,
+      custosVariaveis: custosVariaveisProduto,
+      margemContribuicao,
+      rateioOperacional,
+      lucro,
+      margemPercentual: faturamento > 0 ? (lucro / faturamento) * 100 : 0,
+    };
+  });
+
+  const soma = (campo: keyof LinhaFinanceiraProduto) =>
+    produtosFinanceiros.reduce((total, linha) => total + (linha[campo] as number), 0);
+
+  const cmv = soma('cmv');
+  const custosVariaveisTotal = soma('custosVariaveis');
+  const margemContribuicao = faturamentoTotal - cmv - custosVariaveisTotal;
+  const rateioAlocado = soma('rateioOperacional');
+  const custosNaoAlocados = custosOperacionais - rateioAlocado;
+  const resultadoOperacional = margemContribuicao - custosOperacionais;
+
+  return {
+    faturamentoBruto: faturamentoTotal,
+    cmv,
+    custosVariaveis: custosVariaveisTotal,
+    margemContribuicao,
+    custosFixos: custosFixosTotal,
+    folha,
+    custosOperacionais,
+    custosNaoAlocados,
+    resultadoOperacional,
+    margemPercentual: faturamentoTotal > 0 ? (resultadoOperacional / faturamentoTotal) * 100 : 0,
+    produtos: produtosFinanceiros,
+  };
+}
+
+/**
+ * Relatório de lucratividade por produto, a partir da camada financeira central.
+ */
 export function gerarRelatorioLucratividadeProduto(
   produtos: ProdutoServico[],
   custosVariaveis: CustoVariavel[],
@@ -516,37 +658,20 @@ export function gerarRelatorioLucratividadeProduto(
   funcionarios: Funcionario[],
   configuracoes: Configuracoes
 ): RelatorioLucratividadeProduto[] {
-  const totalCustosFixos = calcularTotalCustosFixos(custosFixos);
-  const totalFolha = calcularTotalFolha(funcionarios, configuracoes);
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, configuracoes);
 
-  return produtos
-    .filter(p => p.ativo)
-    .map(produto => {
-      const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
-      const custoVariavel = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual);
-      // Rateio vem POR UNIDADE; multiplicamos pela quantidade vendida para
-      // ficar na mesma base mensal do restante dos custos.
-      const rateioPorUnidade = calcularRateioCustosFixosFolha(produto, produtos, totalCustosFixos, totalFolha);
-      const rateio = rateioPorUnidade * produto.quantidadeVendidaMes;
-      const custoDiretoTotal = (produto.custoDireto + custoVariavel) * produto.quantidadeVendidaMes;
-      const custoTotal = custoDiretoTotal + rateio;
-      const lucro = faturamento - custoTotal;
-      // Lucro antes do rateio de custos fixos: é o mesmo número exibido na tabela.
-      const lucroDireto = faturamento - custoDiretoTotal;
-      const margemLucro = faturamento > 0 ? (lucro / faturamento) * 100 : 0;
-
-      return {
-        id: produto.id,
-        nome: produto.nome,
-        categoria: produto.categoria,
-        faturamento,
-        custoTotal,
-        lucro,
-        lucroDireto,
-        margemLucro,
-        quantidadeVendida: produto.quantidadeVendidaMes,
-      };
-    })
+  return resumo.produtos
+    .map(linha => ({
+      id: linha.id,
+      nome: linha.nome,
+      categoria: linha.categoria,
+      faturamento: linha.faturamento,
+      custoTotal: linha.cmv + linha.custosVariaveis + linha.rateioOperacional,
+      lucro: linha.lucro,
+      lucroDireto: linha.margemContribuicao,
+      margemLucro: linha.margemPercentual,
+      quantidadeVendida: linha.quantidadeVendida,
+    }))
     .sort((a, b) => b.lucro - a.lucro);
 }
 

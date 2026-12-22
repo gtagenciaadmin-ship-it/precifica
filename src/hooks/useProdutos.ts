@@ -11,7 +11,7 @@ import {
   calcularTotalCustosFixos,
   calcularTotalFolha,
   calcularCustoTotalProduto,
-  calcularCMV,
+  calcularCMVIngredientes,
   calcularMargemContribuicao,
   calcularMargemContribuicaoPercentual,
   calcularLucroUnitario,
@@ -75,14 +75,6 @@ export function useProdutos(
   }, [produtos, editar]);
 
   // ===== CÁLCULOS DE INGREDIENTES (FICHA TÉCNICA) =====
-  const calcularCMVIngredientes = useCallback((ingredientes: Ingrediente[]): number => {
-    return ingredientes.reduce((total, ing) => {
-      const perda = ing.custoUnitario * ing.quantidade * (ing.perdaPercentual / 100);
-      const custoIngrediente = ing.custoUnitario * ing.quantidade + perda;
-      return total + custoIngrediente;
-    }, 0);
-  }, []);
-
   const calcularCustoTotalIngredientes = useCallback((produto: ProdutoServico): number => {
     if (produto.ingredientes && produto.ingredientes.length > 0) {
       return calcularCMVIngredientes(produto.ingredientes);
