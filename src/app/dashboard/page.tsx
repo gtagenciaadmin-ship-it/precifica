@@ -40,7 +40,7 @@ export default function DashboardPage() {
     useConfiguracoes().config
   );
   const { custos: custosVariaveis, loading: loadingCustosVariaveis } = useCustosVariaveis();
-  const { produtos, loading: loadingProdutos } = useProdutos(
+  const { produtos, loading: loadingProdutos, calcularCustoTotalIngredientes } = useProdutos(
     custosVariaveis,
     custosFixos,
     funcionarios,
@@ -94,7 +94,13 @@ export default function DashboardPage() {
       return sum + custoVariavel;
     }, 0);
 
-  const lucroLiquido = faturamentoTotal - custosFixosTotais - custoVariavelTotal;
+  // CMV (custo direto dos ingredientes/ficha técnica) por produto, na mesma
+  // base usada pela aba Produtos e Serviços (calcularCustoTotalIngredientes).
+  const cmvTotal = produtos
+    .filter(p => p.ativo)
+    .reduce((sum, p) => sum + calcularCustoTotalIngredientes(p) * p.quantidadeVendidaMes, 0);
+
+  const lucroLiquido = faturamentoTotal - cmvTotal - custoVariavelTotal - custosFixosTotais;
   const margemLucro = faturamentoTotal > 0 ? (lucroLiquido / faturamentoTotal) * 100 : 0;
 
   const pontoEquilibrio = empresa ? calcularPontoEquilibrio(
