@@ -15,6 +15,7 @@ import {
   formatarNumero,
   gerarRelatorioCustosCategoria,
   gerarRelatorioLucratividadeProduto,
+  calcularResumoFinanceiro,
   gerarRelatorioFolhaPagamento,
   gerarRelatorioTaxas,
   gerarComparacaoMensal,
@@ -269,10 +270,12 @@ export default function RelatoriosPage() {
     { id: 'taxas', label: 'Taxas e Apps', icon: Package },
     { id: 'comparacao', label: 'Comparação Mensal', icon: BarChart3 },
   ] as const;
-  const totalFaturamentoDashboard = relatorioLucratividade.reduce((s, item) => s + item.faturamento, 0);
-  const totalLucroDashboard = relatorioLucratividade.reduce((s, item) => s + item.lucro, 0);
-  // Composição completa (CMV + variáveis + fixos + folha), na mesma base do "Lucro estimado":
-  // Faturamento − Custos = Lucro.
+  // Totais vêm da mesma camada central usada pelo Dashboard. O lucro da empresa
+  // inclui custos fixos e folha mesmo sem vendas no mês (ver custosNaoAlocados).
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const totalFaturamentoDashboard = resumo.faturamentoBruto;
+  const totalLucroDashboard = resumo.resultadoOperacional;
+  // Composição completa (CMV + variáveis + fixos + folha): Faturamento − Custos = Lucro.
   const totalCustosDashboard = totalFaturamentoDashboard - totalLucroDashboard;
   const margemDashboard = totalFaturamentoDashboard > 0 ? (totalLucroDashboard / totalFaturamentoDashboard) * 100 : 0;
   const melhorProduto = [...relatorioLucratividade].sort((a, b) => b.lucro - a.lucro)[0];
