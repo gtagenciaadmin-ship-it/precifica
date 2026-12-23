@@ -1,3 +1,4 @@
+import { CATEGORIA_CUSTO_FIXO_LABELS } from '@/types';
 import type {
   CustoFixo,
   Funcionario,
@@ -12,7 +13,6 @@ import type {
   RelatorioLucratividadeProduto,
   RelatorioFolhaPagamento,
   RelatorioTaxas,
-  ComparacaoMensal,
   Configuracoes,
 } from '@/types';
 
@@ -487,7 +487,7 @@ export function gerarRelatorioCustosCategoria(
 
   // Custos fixos
   custosFixos.filter(c => c.ativo).forEach(c => {
-    const label = c.categoria;
+    const label = CATEGORIA_CUSTO_FIXO_LABELS[c.categoria] ?? c.categoria;
     if (!categorias[label]) categorias[label] = { total: 0, quantidade: 0 };
     categorias[label].total += c.valor;
     categorias[label].quantidade += 1;
@@ -753,36 +753,4 @@ export function gerarRelatorioTaxas(
     quantidadeTransacoes: data.quantidade,
     percentualFaturamento: faturamentoTotal > 0 ? (data.total / faturamentoTotal) * 100 : 0,
   })).sort((a, b) => b.total - a.total);
-}
-
-/**
- * Simple seeded pseudo-random for deterministic builds
- */
-function seededRandom(seed: number): number {
-  const x = Math.sin(seed) * 10000;
-  return x - Math.floor(x);
-}
-
-/**
- * Comparação mensal (dados simulados para demonstração)
- */
-export function gerarComparacaoMensal(): ComparacaoMensal[] {
-  const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  return meses.map((mes, i) => {
-    const base = 50000 + i * 2000 + seededRandom(i + 1) * 10000;
-    const custosFixos = 15000 + seededRandom(i + 100) * 3000;
-    const custosVariaveis = base * 0.3;
-    const folha = 12000 + seededRandom(i + 200) * 2000;
-    const lucro = base - custosFixos - custosVariaveis - folha;
-    const margem = base > 0 ? (lucro / base) * 100 : 0;
-    return {
-      mes,
-      faturamento: base,
-      custosFixos,
-      custosVariaveis,
-      folha,
-      lucro,
-      margem,
-    };
-  });
 }

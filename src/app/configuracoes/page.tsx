@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, 
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { useBackup } from '@/hooks/useBackup';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useTema } from '@/hooks/useTema';
 import { formatarMoeda, formatarNumero } from '@/lib/calculos';
 import { Settings, Palette, Database, Shield, Bell, Moon, Sun, Monitor, Download, Upload, Trash2, AlertTriangle, CheckCircle } from 'lucide-react';
 
@@ -13,6 +14,7 @@ export default function ConfiguracoesPage() {
   const { config, loading, atualizar, resetar } = useConfiguracoes();
   const { exportar, importar, limparTodosDados } = useBackup();
   const { empresa } = useEmpresa();
+  const { tema: temaAtual, definirTema } = useTema();
 
   const [showImportModal, setShowImportModal] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -82,11 +84,11 @@ export default function ConfiguracoesPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               {temas.map((tema) => {
                 const Icon = tema.icon;
-                const isActive = config.tema === tema.value;
+                const isActive = temaAtual === tema.value;
                 return (
                   <button
                     key={tema.value}
-                    onClick={() => atualizar({ tema: tema.value })}
+                    onClick={() => definirTema(tema.value)}
                     className={clsx(
                       'flex flex-col items-center gap-3 p-6 rounded-lg border-2 transition-all',
                       isActive
@@ -336,7 +338,7 @@ export default function ConfiguracoesPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Versão</p>
-                <p className="font-medium text-stone-900 dark:text-white">1.0.0</p>
+                <p className="font-medium text-stone-900 dark:text-white">2.0</p>
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Tecnologia</p>

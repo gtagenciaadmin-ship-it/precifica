@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/layout';
 import { Card, CardContent, Button, Badge, Modal, Input, Select } from '@/components/ui';
 import { useInsumos, custoPorUnidadeBase, quantidadeBase } from '@/hooks/useInsumos';
@@ -44,7 +45,14 @@ export default function InsumosPage() {
   const [editando, setEditando] = useState<Insumo | null>(null);
   const [form, setForm] = useState(vazio);
   const [excluir, setExcluir] = useState<string | null>(null);
-  const [busca, setBusca] = useState('');
+  // A busca do topo abre esta página com ?busca=nome
+  const buscaDaUrl = useSearchParams().get('busca') ?? '';
+  const [busca, setBusca] = useState(buscaDaUrl);
+  const [ultimaBuscaDaUrl, setUltimaBuscaDaUrl] = useState(buscaDaUrl);
+  if (buscaDaUrl !== ultimaBuscaDaUrl) {
+    setUltimaBuscaDaUrl(buscaDaUrl);
+    setBusca(buscaDaUrl);
+  }
   const [importando, setImportando] = useState(false);
   const [importMessage, setImportMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);

@@ -3,122 +3,87 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { clsx } from 'clsx';
+import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
 import { useMobileMenu } from '@/context/MobileMenuContext';
 import { useAuth } from '@/components/auth/AuthProvider';
-import {
-  LayoutDashboard,
-  Building2,
-  CreditCard,
-  Users,
-  Package,
-  Box,
-  Calculator,
-  Scale,
-  FileText,
-  Settings,
-  ShieldCheck,
-  ClipboardCheck,
-} from 'lucide-react';
-
-const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Empresa', href: '/empresa', icon: Building2 },
-  { name: 'Custos Fixos', href: '/custos-fixos', icon: CreditCard },
-  { name: 'Folha de Pagamento', href: '/folha', icon: Users },
-  { name: 'Custos Variáveis', href: '/custos-variaveis', icon: Package },
-  { name: 'Produtos e Serviços', href: '/produtos', icon: Box },
-  { name: 'Insumos e Embalagens', href: '/insumos', icon: Package },
-  { name: 'Despesas & Notas', href: '/despesas', icon: CreditCard },
-  { name: 'Operação', href: '/operacao', icon: ClipboardCheck },
-  { name: 'Simulador de Preço', href: '/simulador', icon: Calculator },
-  { name: 'Ponto de Equilíbrio', href: '/ponto-equilibrio', icon: Scale },
-  { name: 'Relatórios', href: '/relatorios', icon: FileText },
-  { name: 'Configurações', href: '/configuracoes', icon: Settings },
-];
+import { useEmpresa } from '@/hooks/useEmpresa';
+import { useMenuRecolhido } from '@/hooks/useMenuRecolhido';
+import { Logo } from './Logo';
+import { NAVEGACAO } from './navegacao';
 
 export function Sidebar() {
   const pathname = usePathname();
   const { isOpen, close } = useMobileMenu();
   const { profile, user } = useAuth();
+  const { empresa } = useEmpresa();
+  const { recolhido, alternar } = useMenuRecolhido();
   const canAccessAdmin = ['super_admin', 'admin_suporte'].includes(profile?.role || '')
     || user?.email?.toLowerCase() === 'gtagenciaadmin@gmail.com';
 
+  const itens = canAccessAdmin
+    ? [...NAVEGACAO, { nome: 'Administração', href: '/admin', icone: ShieldCheck }]
+    : NAVEGACAO;
+  // Recolhido só vale no computador: no celular o menu abre sempre completo.
+  const texto = recolhido ? 'lg:hidden' : '';
 
   return (
     <>
       {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={close}
-          aria-hidden="true"
-        />
+        <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={close} aria-hidden="true" />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 overflow-hidden bg-gradient-to-b from-stone-950 via-teal-950 to-stone-950 text-white border-r border-teal-900/60 shadow-[12px_0_32px_-18px_rgba(15,23,42,0.7)] transform transition-transform duration-200 ease-in-out ${
-        isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-      }`}>
-
-      <div className="flex h-16 items-center justify-between px-6 border-b border-white/10 bg-white/[0.04]">
-        <Link
-          href="/dashboard"
-          onClick={close}
-          className="flex items-center gap-2 w-full min-h-[44px] touch-manipulation"
-        >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-300 to-teal-500 shadow-lg shadow-teal-950/40 flex items-center justify-center">
-            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <span className="text-xl font-bold tracking-tight text-white">Precifica</span>
-        </Link>
-      </div>
-
-      <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto" aria-label="Navegação principal">
-        {navigation.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              onClick={close}
-              className={clsx(
-                'group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors w-full text-left min-h-[44px] touch-manipulation',
-                isActive
-                  ? 'bg-white/12 text-white shadow-inner shadow-white/5'
-                  : 'text-teal-50/65 hover:bg-white/8 hover:text-white'
-              )}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              {isActive && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-teal-300" aria-hidden="true" />
-              )}
-              <item.icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span className="truncate tracking-[-0.01em]">{item.name}</span>
-            </Link>
-          );
-        })}
-        {canAccessAdmin && (
-          <Link
-            href="/admin"
-            onClick={close}
-            className={clsx(
-              'group relative mt-4 flex items-center gap-3 border-t border-white/10 px-3 pt-4 text-sm font-semibold transition-colors w-full text-left min-h-[44px] touch-manipulation',
-              pathname === '/admin' || pathname.startsWith('/admin/')
-                ? 'text-emerald-300'
-                : 'text-emerald-300/80 hover:text-emerald-200'
-            )}
-            aria-current={pathname === '/admin' ? 'page' : undefined}
-          >
-            <ShieldCheck className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-            <span className="truncate">Administração</span>
-          </Link>
+      <aside
+        className={clsx(
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-stone-700/70 bg-sidebar text-white transition-[transform,width] duration-200 ease-in-out',
+          recolhido && 'lg:w-20',
+          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
-      </nav>
+      >
+        <Link href="/dashboard" onClick={close} className={clsx('flex h-20 shrink-0 items-center gap-3 px-5', recolhido && 'lg:justify-center lg:px-0')}>
+          <Logo className="h-9 w-9 shrink-0" />
+          <span className={clsx('min-w-0', texto)}>
+            <span className="block text-xl font-bold leading-tight tracking-tight">Precifica</span>
+            <span className="block truncate text-xs text-stone-400">{empresa?.nome || 'Custos. Preços. Lucro.'}</span>
+          </span>
+        </Link>
 
-      <div className="p-4 border-t border-white/10">
-        <p className="text-[11px] text-center text-teal-100/45">
-          Precifica v1.0 — precificação para pequenas empresas
-        </p>
-      </div>
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2" aria-label="Navegação principal">
+          {itens.map(({ nome, href, icone: Icone }) => {
+            const ativo = pathname === href || pathname.startsWith(href + '/');
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={close}
+                aria-current={ativo ? 'page' : undefined}
+                aria-label={nome}
+                title={recolhido ? nome : undefined}
+                className={clsx(
+                  'flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors touch-manipulation',
+                  recolhido && 'lg:justify-center',
+                  ativo
+                    ? 'bg-gradient-to-r from-teal-600 to-teal-700 text-white shadow-lg shadow-teal-600/20'
+                    : 'text-stone-300 hover:bg-white/5 hover:text-white'
+                )}
+              >
+                <Icone className={clsx('h-[18px] w-[18px] shrink-0', !ativo && 'text-violet-400')} aria-hidden="true" />
+                <span className={clsx('truncate', texto)}>{nome}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-stone-700/70 px-3 py-2">
+          <p className={clsx('px-2 text-[11px] text-stone-400', texto)}>Precifica v2.0</p>
+          <button
+            type="button"
+            onClick={alternar}
+            aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+            title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+            className={clsx('hidden h-11 w-11 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-white/5 hover:text-white lg:flex', recolhido && 'mx-auto')}
+          >
+            {recolhido ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          </button>
+        </div>
       </aside>
     </>
   );
