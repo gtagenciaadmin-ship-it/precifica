@@ -8,7 +8,7 @@ import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useProdutos } from '@/hooks/useProdutos';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
-import { formatarMoeda, formatarPercentual, formatarNumero, calcularPontoEquilibrio } from '@/lib/calculos';
+import { formatarMoeda, formatarPercentual, formatarNumero, calcularPontoEquilibrio, calcularResumoFinanceiro } from '@/lib/calculos';
 import { Scale, Target, TrendingUp, AlertTriangle, Calculator, DollarSign, Users, Package, ArrowUpRight, ArrowDownRight, Info } from 'lucide-react';
 
 export default function PontoEquilibrioPage() {
@@ -28,9 +28,8 @@ export default function PontoEquilibrioPage() {
     config
   ) : null;
 
-  const faturamentoAtual = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const faturamentoAtual = resumo.faturamentoBruto;
 
   const totalCustosFixos = custosFixos.filter(c => c.ativo).reduce((s, c) => s + c.valor, 0);
   const custosFixosTotais = totalCustosFixos + totalFolha;
@@ -54,7 +53,7 @@ export default function PontoEquilibrioPage() {
     );
   }
 
-  const unidadesVendidas = produtos.filter(p => p.ativo).reduce((soma, p) => soma + p.quantidadeVendidaMes, 0);
+  const unidadesVendidas = resumo.produtos.reduce((soma, p) => soma + p.quantidadeVendida, 0);
   const precoMedio = unidadesVendidas > 0 ? faturamentoAtual / unidadesVendidas : 0;
   const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
 

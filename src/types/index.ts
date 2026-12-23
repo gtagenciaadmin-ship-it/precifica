@@ -152,6 +152,26 @@ export interface CanalVendaConfig {
   alerta?: 'OK' | 'BAIXA MARGEM' | 'PREJUÍZO';
 }
 
+/** Canal de venda da empresa. As taxas são digitadas uma vez aqui e valem para todos os produtos. */
+export interface CanalEmpresa {
+  id: string;
+  nome: string;
+  comissao: number; // % cobrada pelo aplicativo ou parceiro
+  taxaPagamento: number; // % de cartão, Pix ou pagamento online
+  outrasTaxas: number; // %
+  taxaFixa: number; // R$ por unidade vendida
+  entrega: number; // R$ por unidade vendida
+  outrosCustos: number; // R$ por unidade vendida
+  usaEmbalagem: boolean; // false ignora a embalagem cadastrada no produto (ex.: salão)
+}
+
+/** Preço e vendas de um produto em um canal da empresa. */
+export interface VendaCanal {
+  canalId: string;
+  preco: number; // 0 usa o preço normal do produto
+  quantidade: number; // unidades no mês, já incluídas em quantidadeVendidaMes
+}
+
 export interface ProdutoServico {
   id: string;
   nome: string;
@@ -162,7 +182,8 @@ export interface ProdutoServico {
   precoVendaAtual: number;
   margemLucroDesejada: number;
   quantidadeVendidaMes: number;
-  canaisVenda: CanalVendaConfig[]; // Preço por canal
+  canaisVenda: CanalVendaConfig[]; // Formato antigo, com taxas por produto. Só para comparação.
+  vendasPorCanal?: VendaCanal[];
   ativo: boolean;
   createdAt: string;
   updatedAt: string;
@@ -242,6 +263,7 @@ export interface Configuracoes {
   encargosTrabalhistasPadrao: number; // percentual
   tema: 'light' | 'dark' | 'system';
   arredondamentoPsicologico: boolean;
+  canais?: CanalEmpresa[];
 }
 
 export interface BackupData {

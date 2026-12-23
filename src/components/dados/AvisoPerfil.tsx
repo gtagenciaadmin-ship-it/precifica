@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEstadoDados } from '@/hooks/useDados';
 
-const COM_LUCRO = ['/dashboard', '/relatorios', '/ponto-equilibrio', '/produtos', '/simulador'];
+const COM_LUCRO = ['/dashboard', '/relatorios', '/ponto-equilibrio', '/produtos', '/canais', '/simulador'];
 const SO_GESTOR = ['/custos-fixos', '/empresa', '/configuracoes'];
 
 /** Quem não é gestor não vê salários: sem este aviso o lucro pareceria maior do que é. */

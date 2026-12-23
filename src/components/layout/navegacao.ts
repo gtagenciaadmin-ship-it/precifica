@@ -1,8 +1,8 @@
 import {
-  Box, Building2, Calculator, ClipboardCheck, FileText, HandCoins, LayoutDashboard, Package, Receipt, Scale, Settings, Users, Wallet,
+  Box, Building2, Calculator, ClipboardCheck, FileText, HandCoins, LayoutDashboard, Package, Receipt, Scale, Settings, Store, Users, Wallet,
 } from 'lucide-react';
 
-/** Só páginas que existem. Canais de Venda e Precifica Intelligence entram aqui quando forem criadas. */
+/** Só páginas que existem. Precifica Intelligence entra aqui quando for criada. */
 export const NAVEGACAO = [
   { nome: 'Dashboard', href: '/dashboard', icone: LayoutDashboard },
   { nome: 'Minha Empresa', href: '/empresa', icone: Building2 },
@@ -12,6 +12,7 @@ export const NAVEGACAO = [
   { nome: 'Despesas e Notas', href: '/despesas', icone: Receipt },
   { nome: 'Insumos e Embalagens', href: '/insumos', icone: Package },
   { nome: 'Produtos e Serviços', href: '/produtos', icone: Box },
+  { nome: 'Canais de Venda', href: '/canais', icone: Store },
   { nome: 'Simulador de Preços', href: '/simulador', icone: Calculator },
   { nome: 'Ponto de Equilíbrio', href: '/ponto-equilibrio', icone: Scale },
   { nome: 'Operação', href: '/operacao', icone: ClipboardCheck },
