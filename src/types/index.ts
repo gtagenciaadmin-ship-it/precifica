@@ -51,6 +51,8 @@ export interface Insumo {
   unidadesPorEmbalagem?: number;
   pesoPorUnidade?: number;
   unidadeBase: UnidadeBase;
+  /** Na unidade base (g, ml ou un). Vazio ou zero: sem alerta de mínimo. */
+  estoqueMinimo?: number;
   ativo: boolean;
   createdAt: string;
   updatedAt: string;

@@ -649,7 +649,7 @@ export default function RelatoriosPage() {
               <div className="flex-1">
                 <p className="text-stone-700 dark:text-stone-300">
                   Faça backup de todos os dados do sistema (empresa, custos, funcionários, produtos, configurações)
-                  em formato JSON para restaurar posteriormente ou migrar para outra instalação. O histórico mensal não entra no backup.
+                  em formato JSON para restaurar posteriormente ou migrar para outra instalação. O histórico mensal e o estoque dos insumos não entram no backup.
                 </p>
               </div>
               <Button onClick={() => {
