@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
 
 export const maxDuration = 60;
 
@@ -32,10 +33,11 @@ async function chamarGemini(modelo: string, apiKey: string, prompt: string, mime
 
   try {
     return await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // A chave vai no cabeçalho: na URL ela poderia parar em logs.
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         signal: controller.signal,
         body: JSON.stringify({
           contents: [{
@@ -53,14 +55,25 @@ async function chamarGemini(modelo: string, apiKey: string, prompt: string, mime
   }
 }
 
+const RECUSAS_DE_USO: Record<string, { error: string; status: number }> = {
+  aguarde: { error: 'Você enviou muitas notas em pouco tempo. Aguarde alguns minutos e tente de novo.', status: 429 },
+  limite_diario: { error: 'Sua empresa atingiu o limite de leituras por IA nas últimas 24 horas. Cadastre a nota manualmente ou tente mais tarde.', status: 429 },
+  sem_empresa: { error: 'Crie sua empresa antes de usar a leitura por IA.', status: 403 },
+};
+
 export async function POST(request: NextRequest) {
   try {
+    // Confere o login aqui também, sem depender só do middleware.
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente.' }, { status: 401 });
+    }
+
     const apiKey = process.env.GOOGLE_AI_API_KEY;
     if (!apiKey) {
-      return NextResponse.json(
-        { error: 'GOOGLE_AI_API_KEY não configurada no servidor' },
-        { status: 500 }
-      );
+      console.error('GOOGLE_AI_API_KEY não configurada no servidor');
+      return NextResponse.json({ error: 'A leitura por IA não está disponível no momento.' }, { status: 503 });
     }
 
     const formData = await request.formData();
@@ -92,6 +105,14 @@ export async function POST(request: NextRequest) {
         { error: 'Arquivo muito grande (máximo 15 MB).' },
         { status: 413 }
       );
+    }
+
+    // Conta o uso só depois de validar o arquivo. Se não der para contar, não chama a IA.
+    const { data: uso, error: erroUso } = await supabase.rpc('registrar_uso_ia');
+    if (erroUso || uso !== 'ok') {
+      if (erroUso) console.error('Falha ao registrar uso da IA:', erroUso);
+      const recusa = RECUSAS_DE_USO[uso] ?? { error: 'A leitura por IA não está disponível no momento.', status: 503 };
+      return NextResponse.json({ error: recusa.error }, { status: recusa.status });
     }
 
     // Converter para base64
@@ -159,17 +180,14 @@ Regras:
     }
 
     if (!response || !response.ok) {
-      const descontinuado = ultimoErro.includes('not found') || ultimoErro.includes('NOT_FOUND');
+      console.error('Leitura por IA falhou:', diagnostico.join(' || '));
       return NextResponse.json(
         {
-          error: descontinuado
-            ? 'O modelo de IA configurado não está mais disponível no Google. Defina GOOGLE_AI_MODEL com um modelo ativo (ex.: gemini-3.8-flash).'
-            : ultimoErro.startsWith('Tempo esgotado')
-              ? 'A leitura da nota demorou mais que o limite de tempo. Tente novamente ou envie uma foto mais leve.'
-              : ultimoErro.includes('high demand')
+          error: ultimoErro.startsWith('Tempo esgotado')
+            ? 'A leitura da nota demorou mais que o limite de tempo. Tente novamente ou envie uma foto mais leve.'
+            : ultimoErro.includes('high demand')
               ? 'Os servidores da IA do Google estão sobrecarregados agora. Tente novamente em alguns minutos.'
-              : 'Não foi possível analisar o arquivo com a IA. Verifique se a GOOGLE_AI_API_KEY é válida e tem a API Generative Language ativa.',
-          details: `${ultimoErro.slice(0, 300)} | tentativas: ${diagnostico.join(' || ')}`.slice(0, 1200),
+              : 'Não foi possível ler a nota com a IA agora. Tente novamente ou cadastre a nota manualmente.',
         },
         { status: 502 }
       );
@@ -182,7 +200,7 @@ Regras:
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       return NextResponse.json(
-        { error: 'IA não retornou JSON válido', raw: text },
+        { error: 'A IA não conseguiu identificar os dados da nota fiscal.' },
         { status: 500 }
       );
     }
@@ -190,9 +208,9 @@ Regras:
     let notaParcial;
     try {
       notaParcial = JSON.parse(jsonMatch[0]);
-    } catch (e) {
+    } catch {
       return NextResponse.json(
-        { error: 'Erro ao parsear JSON da IA', raw: text },
+        { error: 'A IA não conseguiu identificar os dados da nota fiscal.' },
         { status: 500 }
       );
     }
@@ -207,7 +225,7 @@ Regras:
   } catch (error) {
     console.error('Erro na API de IA:', error);
     return NextResponse.json(
-      { error: 'Erro interno do servidor', message: error instanceof Error ? error.message : 'Erro desconhecido' },
+      { error: 'Não foi possível processar a nota. Tente novamente.' },
       { status: 500 }
     );
   }
