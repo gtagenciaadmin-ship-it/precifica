@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lerNumero } from '@/components/canais/CampoNumero';
 import type { CanalEmpresa, Configuracoes, CustoFixo, CustoVariavel, ProdutoServico } from '@/types';
-import { calcularCustoTotalProduto, calcularPontoEquilibrio, calcularPrecoCanal, calcularResumoFinanceiro, gerarRelatorioTaxas } from './calculos';
+import { calcularCustoTotalProduto, calcularPontoEquilibrio, calcularPrecoCanal, calcularResumoFinanceiro, gerarRelatorioCanais, gerarRelatorioTaxas } from './calculos';
 
 const canal = (dados: Partial<CanalEmpresa>): CanalEmpresa => ({
   id: 'ifood', nome: 'iFood', comissao: 25, taxaPagamento: 3, outrasTaxas: 0, taxaFixa: 0, entrega: 0, outrosCustos: 0, usaEmbalagem: true, ...dados,
@@ -95,6 +95,18 @@ describe('canais de venda', () => {
     expect(pe.pontoEquilibrioReais).toBeCloseTo(700 / (r.margemContribuicao / r.faturamentoBruto));
     const unitario = calcularCustoTotalProduto(comVendas, variaveis, fixos, [], config(canais), [comVendas]);
     expect(unitario).toBeCloseTo(10 + 7.6 + 700 * (40 / r.faturamentoBruto));
+  });
+
+  it('relatório por canal soma o resultado da empresa, também por produto', () => {
+    const canais = [canal({}), salao];
+    const lista = [comVendas, produto({ id: 'q', nome: 'Suco', precoVendaAtual: 25 })];
+    const r = resumir(lista, canais);
+    const rel = gerarRelatorioCanais(r, lista, variaveis, canais);
+    expect(rel.produtos.map(l => `${l.canal}/${l.produto}`)).toEqual(['iFood/Pizza', 'Salão/Pizza', 'Sem canal/Pizza', 'Sem canal/Suco']);
+    expect(rel.produtos.reduce((t, l) => t + l.lucro, 0)).toBeCloseTo(r.resultadoOperacional);
+    rel.canais.forEach(c => expect(rel.produtos.filter(l => l.canal === c.nome).reduce((t, l) => t + l.lucro, 0)).toBeCloseTo(c.lucro));
+    // Sem vendas atribuídas a um canal, não há relatório.
+    expect(gerarRelatorioCanais(resumir([produto({})], canais), [produto({})], variaveis, canais).canais).toEqual([]);
   });
 
   it('lê números no formato brasileiro', () => {

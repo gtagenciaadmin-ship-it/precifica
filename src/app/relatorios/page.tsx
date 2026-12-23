@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { CustosPorCategoriaChart, ESTILO_TOOLTIP } from '@/components/charts';
 import { Layout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button, Badge, Select, Table } from '@/components/ui';
@@ -22,14 +23,17 @@ import {
   calcularResumoFinanceiro,
   gerarRelatorioFolhaPagamento,
   gerarRelatorioTaxas,
+  gerarRelatorioCanais,
 } from '@/lib/calculos';
 import { exportarBackup } from '@/lib/utils';
-import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, BarChart3, AlertTriangle, Calendar, TrendingUp } from 'lucide-react';
+import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, BarChart3, AlertTriangle, Calendar, Store, TrendingUp } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { clsx } from 'clsx';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+
+const corResultado = (valor: number) => (valor >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400');
 
 export default function RelatoriosPage() {
   const { empresa } = useEmpresa();
@@ -40,7 +44,7 @@ export default function RelatoriosPage() {
   const { config } = useConfiguracoes();
 
   const historico = useHistorico();
-  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas' | 'historico'>('custos');
+  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas' | 'canais' | 'historico'>('custos');
   const [exportFormat, setExportFormat] = useState<'pdf' | 'excel'>('pdf');
 
   // Gerar relatórios
@@ -50,6 +54,10 @@ export default function RelatoriosPage() {
   );
   const relatorioFolha = gerarRelatorioFolhaPagamento(funcionarios, config);
   const relatorioTaxas = gerarRelatorioTaxas(produtos, custosVariaveis, config.canais);
+
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const relatorioCanais = gerarRelatorioCanais(resumo, produtos, custosVariaveis, config.canais);
+  const semMoeda = (valor: number) => valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const handleExport = () => {
     if (exportFormat === 'pdf') {
@@ -167,14 +175,33 @@ export default function RelatoriosPage() {
       );
     }
 
+    if (relatorioCanais.canais.length > 0) {
+      addSection(
+        'Canais de Venda (R$)',
+        ['Canal', 'Qtd.', 'Faturam.', 'Ingred.', 'Taxas', 'Outros var.', 'Fixos/folha', 'Lucro', 'Margem'],
+        relatorioCanais.canais.map(c => [
+          c.nome, formatarNumero(c.quantidadeVendida),
+          ...[c.faturamento, c.cmv, c.taxasCanal, c.custosVariaveis - c.taxasCanal, c.rateioOperacional, c.lucro].map(semMoeda),
+          formatarPercentual(c.margemPercentual),
+        ]),
+        { label: 'Resultado da empresa', value: formatarMoeda(resumo.resultadoOperacional) }
+      );
+      addSection(
+        'Produtos em cada canal (R$)',
+        ['Canal', 'Produto', 'Qtd.', 'Preço', 'Faturamento', 'Lucro', 'Margem'],
+        relatorioCanais.produtos.map(l => [
+          l.canal, l.produto, formatarNumero(l.quantidade), semMoeda(l.preco), semMoeda(l.faturamento), semMoeda(l.lucro), formatarPercentual(l.margemPercentual),
+        ])
+      );
+    }
+
     if (historico.meses.length > 0) {
       addSection(
         'Histórico Mensal (R$)',
         ['Mês', 'Faturamento', 'Ingredientes', 'Variáveis', 'Fixos', 'Folha', 'Lucro', 'Margem'],
         historico.meses.map(m => [
           nomeMes(m.mes, 'curto'),
-          ...[m.faturamento, m.cmv, m.custosVariaveis, m.custosFixos, m.folha, m.lucro]
-            .map(valor => valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+          ...[m.faturamento, m.cmv, m.custosVariaveis, m.custosFixos, m.folha, m.lucro].map(semMoeda),
           formatarPercentual(m.margem),
         ])
       );
@@ -230,12 +257,36 @@ export default function RelatoriosPage() {
       XLSX.utils.book_append_sheet(wb, ws4, 'Taxas');
     }
 
+    if (relatorioCanais.canais.length > 0) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(relatorioCanais.canais.map(c => ({
+        Canal: c.nome, Quantidade: c.quantidadeVendida, Faturamento: c.faturamento, Ingredientes: c.cmv, 'Taxas do Canal': c.taxasCanal,
+        'Outros Variáveis': c.custosVariaveis - c.taxasCanal, 'Fixos e Folha': c.rateioOperacional, Lucro: c.lucro, Margem: c.margemPercentual / 100,
+      }))), 'Canais');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(relatorioCanais.produtos.map(l => ({
+        Canal: l.canal, Produto: l.produto, Quantidade: l.quantidade, Preço: l.preco, Faturamento: l.faturamento, Lucro: l.lucro, Margem: l.margemPercentual / 100,
+      }))), 'Produtos por Canal');
+    }
+
     if (historico.meses.length > 0) {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(historico.meses.map(m => ({
         Mês: nomeMes(m.mes, 'curto'), Faturamento: m.faturamento, Ingredientes: m.cmv, 'Custos Variáveis': m.custosVariaveis,
         'Custos Fixos': m.custosFixos, Folha: m.folha, Lucro: m.lucro, Margem: m.margem / 100,
       }))), 'Histórico Mensal');
     }
+
+    // Sem formato, o Excel mostraria a margem como 0,123 e os valores com muitas casas.
+    Object.values(wb.Sheets).forEach(aba => {
+      if (!aba['!ref']) return;
+      const area = XLSX.utils.decode_range(aba['!ref']);
+      for (let coluna = area.s.c; coluna <= area.e.c; coluna++) {
+        const titulo = String(aba[XLSX.utils.encode_cell({ r: 0, c: coluna })]?.v ?? '');
+        const formato = /%|Margem/.test(titulo) ? '0.0%' : /Quantidade|Transações/.test(titulo) ? '#,##0' : '#,##0.00';
+        for (let linha = 1; linha <= area.e.r; linha++) {
+          const celula = aba[XLSX.utils.encode_cell({ r: linha, c: coluna })];
+          if (celula?.t === 'n') celula.z = formato;
+        }
+      }
+    });
 
     XLSX.writeFile(wb, `relatorio-precificacao-${new Date().toISOString().split('T')[0]}.xlsx`);
   };
@@ -264,11 +315,11 @@ export default function RelatoriosPage() {
     { id: 'lucratividade', label: 'Lucratividade', icon: TrendingUp },
     { id: 'folha', label: 'Folha de Pagamento', icon: Users },
     { id: 'taxas', label: 'Taxas e Apps', icon: Package },
+    { id: 'canais', label: 'Canais de Venda', icon: Store },
     { id: 'historico', label: 'Histórico Mensal', icon: TrendingUp },
   ] as const;
   // Totais vêm da mesma camada central usada pelo Dashboard. O lucro da empresa
   // inclui custos fixos e folha mesmo sem vendas no mês (ver custosNaoAlocados).
-  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
   const totalFaturamentoDashboard = resumo.faturamentoBruto;
   const totalLucroDashboard = resumo.resultadoOperacional;
   // Composição completa (CMV + variáveis + fixos + folha): Faturamento − Custos = Lucro.
@@ -516,6 +567,63 @@ export default function RelatoriosPage() {
               </Card>
             </>
           )}
+
+          {activeTab === 'canais' && (relatorioCanais.canais.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-stone-600 dark:text-stone-300">
+                <p>Informe quanto você vendeu em cada canal para comparar o lucro entre eles.</p>
+                <Link href="/canais" className="mt-2 inline-flex min-h-[44px] items-center font-medium text-teal-700 hover:underline dark:text-teal-400">Ir para Canais de Venda</Link>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Resultado por canal</CardTitle>
+                  <CardDescription>Fixos e folha são divididos conforme o faturamento de cada canal</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'nome', header: 'Canal', className: 'font-medium' },
+                      { key: 'quantidadeVendida', header: 'Qtd.', align: 'right', render: (row) => formatarNumero(row.quantidadeVendida) },
+                      { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
+                      { key: 'cmv', header: 'Ingredientes', align: 'right', render: (row) => formatarMoeda(row.cmv) },
+                      { key: 'taxasCanal', header: 'Taxas do canal', align: 'right', render: (row) => formatarMoeda(row.taxasCanal) },
+                      { key: 'outros', header: 'Outros variáveis', align: 'right', render: (row) => formatarMoeda(row.custosVariaveis - row.taxasCanal) },
+                      { key: 'rateioOperacional', header: 'Fixos e folha', align: 'right', render: (row) => formatarMoeda(row.rateioOperacional) },
+                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarMoeda(row.lucro)}</span> },
+                      { key: 'margemPercentual', header: 'Margem', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarPercentual(row.margemPercentual)}</span> },
+                    ]}
+                    data={relatorioCanais.canais}
+                    keyExtractor={(row) => row.id ?? 'sem-canal'}
+                  />
+                  <p className="mt-4 text-right font-semibold text-stone-900 dark:text-white">Resultado da empresa: {formatarMoeda(resumo.resultadoOperacional)}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Produtos em cada canal</CardTitle>
+                  <CardDescription>Do maior para o menor lucro dentro de cada canal</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'canal', header: 'Canal' },
+                      { key: 'produto', header: 'Produto', className: 'font-medium' },
+                      { key: 'quantidade', header: 'Qtd.', align: 'right', render: (row) => formatarNumero(row.quantidade) },
+                      { key: 'preco', header: 'Preço', align: 'right', render: (row) => formatarMoeda(row.preco) },
+                      { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
+                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarMoeda(row.lucro)}</span> },
+                      { key: 'margemPercentual', header: 'Margem', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarPercentual(row.margemPercentual)}</span> },
+                    ]}
+                    data={relatorioCanais.produtos}
+                    keyExtractor={(row) => row.chave}
+                  />
+                </CardContent>
+              </Card>
+            </>
+          ))}
 
           {activeTab === 'historico' && (
             <Card>
