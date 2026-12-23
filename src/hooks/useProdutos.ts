@@ -19,13 +19,34 @@ import {
   validarCalculo,
 } from '@/lib/calculos';
 
+export type RascunhoProduto = Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>;
+
+/**
+ * Monta um rascunho a partir de um produto existente (para duplicar).
+ * Gera novos IDs para ingredientes e canais, mas não salva nada.
+ */
+export function montarCopiaProduto(origem: ProdutoServico, sufixo = ' (cópia)'): RascunhoProduto {
+  return {
+    nome: origem.nome + sufixo,
+    categoria: origem.categoria,
+    custoDireto: origem.custoDireto,
+    ingredientes: (origem.ingredientes || []).map(i => ({ ...i, id: gerarId() })),
+    custosVariaveisIds: [...(origem.custosVariaveisIds || [])],
+    precoVendaAtual: origem.precoVendaAtual,
+    margemLucroDesejada: origem.margemLucroDesejada,
+    quantidadeVendidaMes: origem.quantidadeVendidaMes,
+    canaisVenda: (origem.canaisVenda || []).map(c => ({ ...c, id: gerarId() })),
+    ativo: origem.ativo,
+  };
+}
+
 export function useProdutos(
   custosVariaveis: CustoVariavel[],
   custosFixos: CustoFixo[],
   funcionarios: Funcionario[],
   configuracoes: Configuracoes
 ) {
-  const { itens: produtos, loading, adicionar, editar, remover } = useColecao<ProdutoServico>('produtosServicos');
+  const { itens: produtos, loading, adicionar, adicionarVarios: importar, editar, remover } = useColecao<ProdutoServico>('produtosServicos');
 
   const alternarAtivo = useCallback((id: string) => {
     const produto = produtos.find(p => p.id === id);
@@ -223,6 +244,7 @@ export function useProdutos(
     editar,
     remover,
     alternarAtivo,
+    importar,
     calcularCustoTotal,
     calcularCustoTotalIngredientes,
     calcularPrecoSugeridoProduto,

@@ -1,0 +1,4 @@
+nome,categoria,preco_venda,margem_desejada,quantidade_mes,ingredientes,ativo
+Hambúrguer simples,produto,28,30,100,Pão de hambúrguer|1|0;Carne de hambúrguer 120 g|1|0;Queijo muçarela|15|0;Molho especial|15|0;Embalagem para hambúrguer|1|0,sim
+Hambúrguer duplo,produto,38,30,60,Pão de hambúrguer|1|0;Carne de hambúrguer 120 g|2|0;Queijo muçarela|30|0;Molho especial|15|0;Embalagem para hambúrguer|1|0,sim
+Taxa de entrega,servico,8,30,50,,sim

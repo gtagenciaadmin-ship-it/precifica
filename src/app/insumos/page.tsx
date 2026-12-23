@@ -7,7 +7,7 @@ import { useInsumos, custoPorUnidadeBase, quantidadeBase } from '@/hooks/useInsu
 import type { Insumo, UnidadeCompra, UnidadeBase } from '@/types';
 import { formatarMoeda } from '@/lib/calculos';
 import { Box, Download, Edit, FileSpreadsheet, Info, Package, Plus, Search, Trash2 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { lerNumero, lerPlanilha } from '@/lib/planilha';
 
 const UNIDADE_COMPRA: { value: UnidadeCompra; label: string }[] = [
   { value: 'kg', label: 'Quilograma (kg)' }, { value: 'g', label: 'Grama (g)' },
@@ -71,18 +71,11 @@ export default function InsumosPage() {
     setImportando(true);
     setImportMessage('');
     try {
-      const buffer = await arquivo.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: 'array' });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+      const linhas = lerPlanilha(arquivo.name, await arquivo.arrayBuffer());
       const normalizar = (valor: unknown) => String(valor ?? '').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
       const valor = (linha: Record<string, unknown>, ...nomes: string[]) => {
         const chave = Object.keys(linha).find(item => nomes.includes(normalizar(item)));
         return chave ? linha[chave] : '';
-      };
-      const numero = (item: unknown, padrao = 0) => {
-        const n = Number(String(item ?? '').replace(/R\$\s?/g, '').replace(/\./g, '').replace(',', '.'));
-        return Number.isFinite(n) ? n : padrao;
       };
       const unidades = new Set(['kg', 'g', 'l', 'ml', 'cx', 'pct', 'un']);
       const bases = new Set(['g', 'ml', 'un']);
@@ -94,12 +87,12 @@ export default function InsumosPage() {
           nome,
           categoria: String(valor(linha, 'categoria', 'grupo') || 'outro').trim().toLowerCase(),
           unidadeCompra: (unidades.has(unidadeCompraRaw) ? unidadeCompraRaw : 'un') as UnidadeCompra,
-          precoCompra: numero(valor(linha, 'precocompra', 'preco', 'valor', 'custocompra')),
-          quantidadeEmbalagem: numero(valor(linha, 'quantidadeembalagem', 'quantidade', 'qtdembalagem'), 1),
-          unidadesPorEmbalagem: numero(valor(linha, 'unidadesporembalagem', 'unidades', 'qtdunidades')) || undefined,
-          pesoPorUnidade: numero(valor(linha, 'pesoporunidade', 'gramasporunidade', 'gramatura')) || undefined,
+          precoCompra: lerNumero(valor(linha, 'precocompra', 'preco', 'valor', 'custocompra')),
+          quantidadeEmbalagem: lerNumero(valor(linha, 'quantidadeembalagem', 'quantidade', 'qtdembalagem'), 1),
+          unidadesPorEmbalagem: lerNumero(valor(linha, 'unidadesporembalagem', 'unidades', 'qtdunidades')) || undefined,
+          pesoPorUnidade: lerNumero(valor(linha, 'pesoporunidade', 'gramasporunidade', 'gramatura')) || undefined,
           unidadeBase: (bases.has(unidadeBaseRaw) ? unidadeBaseRaw : 'un') as UnidadeBase,
-          ativo: String(valor(linha, 'ativo', 'status') || 'sim').toLowerCase() !== 'nao',
+          ativo: normalizar(valor(linha, 'ativo', 'status') || 'sim') !== 'nao',
         };
       }).filter(item => item.nome && item.precoCompra >= 0 && item.quantidadeEmbalagem > 0);
       if (!dados.length) throw new Error('Nenhuma linha válida foi encontrada. Use o modelo de importação.');
