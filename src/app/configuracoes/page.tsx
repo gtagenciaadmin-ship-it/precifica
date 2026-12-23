@@ -315,7 +315,7 @@ export default function ConfiguracoesPage() {
               <div>
                 <p className="font-medium text-red-700 dark:text-red-400">Limpar Todos os Dados</p>
                 <p className="text-sm text-red-600 dark:text-red-500 mt-1">
-                  Remove permanentemente empresa, custos, funcionários, insumos, produtos e configurações para toda a equipe, além dos dados deste navegador. Não pode ser desfeito.
+                  Remove permanentemente empresa, custos, funcionários, insumos com estoque e compras, produtos e configurações para toda a equipe, além dos dados deste navegador. Não pode ser desfeito.
                 </p>
               </div>
               <Button variant="danger" onClick={limparTodosDados}>

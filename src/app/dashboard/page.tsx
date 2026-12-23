@@ -15,6 +15,8 @@ import { useEmpresa } from '@/hooks/useEmpresa';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useHistorico } from '@/hooks/useHistorico';
 import { useProdutos } from '@/hooks/useProdutos';
+import { useEstoque } from '@/hooks/useEstoque';
+import { useInsumos } from '@/hooks/useInsumos';
 import { gerarAlertas } from '@/lib/alertas';
 import {
   calcularPontoEquilibrio, calcularResumoFinanceiro, formatarMoeda, formatarNumero, formatarPercentual, gerarRelatorioCustosCategoria,
@@ -84,6 +86,8 @@ export default function DashboardPage() {
   const { custos: custosVariaveis, loading: loadingCustosVariaveis } = useCustosVariaveis();
   const { produtos, loading: loadingProdutos } = useProdutos(custosVariaveis, custosFixos, funcionarios, config);
   const historico = useHistorico();
+  const { insumos } = useInsumos();
+  const estoque = useEstoque();
   const [salvandoMes, setSalvandoMes] = useState(false);
   const [hoje] = useState(() => new Date());
 
@@ -172,7 +176,7 @@ export default function DashboardPage() {
   const doFaturamento = (valor: number) => (faturamento > 0 ? (valor / faturamento) * 100 : 0);
   const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
 
-  const alertas = gerarAlertas(resumo, produtos, custosFixos, equilibrio.pontoEquilibrioReais);
+  const alertas = gerarAlertas(resumo, produtos, custosFixos, equilibrio.pontoEquilibrioReais, { insumos, saldos: estoque.saldos });
   const pendente = historico.status === 'pronto' && faturamento > 0 ? mesPendente(historico.meses, produtos.map(p => p.createdAt), hoje) : null;
 
   // Só compara quando o mês anterior foi salvo e tem base para o percentual.

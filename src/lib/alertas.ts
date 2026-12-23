@@ -1,5 +1,7 @@
-import type { CustoFixo, ProdutoServico } from '@/types';
+import type { CustoFixo, Insumo, ProdutoServico } from '@/types';
 import { calcularCMVProduto, formatarMoeda, type ResumoFinanceiro } from '@/lib/calculos';
+import { custoPorUnidadeBase } from '@/hooks/useInsumos';
+import { insumosEmFalta, saldoDoInsumo, variacao, type SaldoEstoque } from '@/lib/estoque';
 
 export interface Alerta {
   id: string;
@@ -19,6 +21,7 @@ export function gerarAlertas(
   produtos: ProdutoServico[],
   custosFixos: CustoFixo[],
   pontoEquilibrioReais: number,
+  estoque?: { insumos: Insumo[]; saldos: SaldoEstoque[] },
 ): Alerta[] {
   const alertas: Alerta[] = [];
   const ativos = produtos.filter(p => p.ativo);
@@ -47,6 +50,24 @@ export function gerarAlertas(
     id: 'sem-custo', nivel: 'atencao', href: '/produtos',
     titulo: contar(semCusto.length, 'produto sem custo', 'produtos sem custo'), detalhe: `O lucro parece maior do que é: ${listar(semCusto.map(p => p.nome))}`,
   });
+
+  if (estoque) {
+    const falta = insumosEmFalta(estoque.insumos, estoque.saldos);
+    if (falta.length) alertas.push({
+      id: 'estoque-baixo', nivel: 'atencao', href: '/insumos?estoque=baixo',
+      titulo: contar(falta.length, 'insumo com estoque baixo', 'insumos com estoque baixo'), detalhe: listar(falta.map(i => i.nome)),
+    });
+
+    // Compra mais cara do que o custo do cadastro: as fichas ainda usam o valor antigo.
+    const custoAntigo = estoque.insumos.filter(i => i.ativo).flatMap(i => {
+      const alta = variacao(saldoDoInsumo(i, estoque.saldos)?.ultimo_custo ?? 0, custoPorUnidadeBase(i));
+      return alta !== null && alta >= 1 ? [`${i.nome} (+${Math.round(alta)}%)`] : [];
+    });
+    if (custoAntigo.length) alertas.push({
+      id: 'custo-antigo', nivel: 'atencao', href: '/insumos',
+      titulo: contar(custoAntigo.length, 'insumo subiu e o custo não foi atualizado', 'insumos subiram e o custo não foi atualizado'), detalhe: listar(custoAntigo),
+    });
+  }
 
   const margemBaixa = vendidos.filter(p => {
     const linha = linhas.get(p.id)!;

@@ -62,5 +62,6 @@ Todas as telas (Dashboard, Relatórios, Produtos e Serviços, Ponto de Equilíbr
 
 ## Pendências conhecidas
 
-- O CMV usa o preço atual dos insumos. Preservar o custo histórico exige a Fase 3 (dados no Supabase com histórico de preços).
+- O CMV usa o custo atual da ficha técnica. O histórico de compras guarda os preços antigos, mas não recalcula meses passados: para isso existe o histórico mensal.
+- O estoque não é baixado pelas vendas, que são totais estimados do mês. A saída é registrada como uso, perda ou contagem.
 - Os custos fixos não são proporcionais ao período. O resultado considera o mês inteiro.
