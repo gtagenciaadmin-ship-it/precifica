@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import type { BackupData } from '@/types';
 import { exportarBackup, importarBackup } from '@/lib/utils';
 import { CHAVES, aguardarEnvio, gravarDado, obterEstadoDados } from '@/lib/dados';
+import { createClient } from '@/lib/supabase/client';
 import { addToast } from '@/lib/utils';
 
 export function useBackup() {
@@ -47,10 +48,15 @@ export function useBackup() {
       alert('Só o gestor da empresa pode apagar todos os dados.');
       return;
     }
-    if (!confirm('Tem certeza que deseja apagar TODOS os dados da empresa, para toda a equipe? Esta ação não pode ser desfeita.')) return;
+    if (!confirm('Tem certeza que deseja apagar TODOS os dados da empresa, inclusive o histórico mensal, para toda a equipe? Esta ação não pode ser desfeita.')) return;
     CHAVES.forEach(chave => gravarDado(chave, null));
     // Só limpa o navegador depois que a nuvem confirmou.
     if (!(await aguardarEnvio())) return;
+    const { error } = await createClient().from('negocio_resultados_mensais').delete().eq('tenant_id', obterEstadoDados().tenantId!);
+    if (error) {
+      alert('Os cadastros foram apagados, mas o histórico mensal não. Tente de novo.');
+      return;
+    }
     localStorage.clear();
     window.location.reload();
   }, []);

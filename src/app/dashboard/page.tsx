@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, AlertTriangle, ArrowRight, BarChart3, Building2, CheckCircle, CircleDollarSign, FileText, Package, Percent, Plus, Scale, Sparkles, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowRight, CalendarCheck,  BarChart3, Building2, CheckCircle, CircleDollarSign, FileText, Package, Percent, Plus, Scale, Sparkles, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { CustosPorCategoriaChart } from '@/components/charts';
+import { CustosPorCategoriaChart, EvolucaoMensalChart } from '@/components/charts';
+import { SalvarMes } from '@/components/historico/SalvarMes';
 import { Layout } from '@/components/layout';
 import { Button, Card } from '@/components/ui';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
@@ -11,11 +13,13 @@ import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
+import { useHistorico } from '@/hooks/useHistorico';
 import { useProdutos } from '@/hooks/useProdutos';
 import { gerarAlertas } from '@/lib/alertas';
 import {
   calcularPontoEquilibrio, calcularResumoFinanceiro, formatarMoeda, formatarNumero, formatarPercentual, gerarRelatorioCustosCategoria,
 } from '@/lib/calculos';
+import { chaveMes, mesPendente, nomeMes, somarMeses } from '@/lib/historico';
 import { inicializarDadosExemplo } from '@/lib/utils';
 
 const LINK_SECUNDARIO = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800';
@@ -45,8 +49,8 @@ const TONS = {
   ambar: { card: 'from-amber-500/20 border-amber-500/30', icone: 'bg-amber-700' },
 };
 
-function Indicador({ titulo, valor, detalhe, icone: Icone, tom, negativo }: {
-  titulo: string; valor: string; detalhe: string; icone: LucideIcon; tom: keyof typeof TONS; negativo?: boolean;
+function Indicador({ titulo, valor, detalhe, comparacao, icone: Icone, tom, negativo }: {
+  titulo: string; valor: string; detalhe: string; comparacao?: string; icone: LucideIcon; tom: keyof typeof TONS; negativo?: boolean;
 }) {
   return (
     <div className={`rounded-2xl border bg-white bg-gradient-to-br to-transparent p-4 dark:bg-stone-900 ${TONS[tom].card}`}>
@@ -58,6 +62,7 @@ function Indicador({ titulo, valor, detalhe, icone: Icone, tom, negativo }: {
       </div>
       <p className={`mt-3 whitespace-nowrap text-[clamp(1rem,4.6vw,1.5rem)] font-bold leading-tight tracking-tight lg:text-[clamp(1.1rem,1.9vw,1.6rem)] ${negativo ? 'text-red-600 dark:text-red-400' : 'text-stone-950 dark:text-stone-50'}`}>{valor}</p>
       <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">{detalhe}</p>
+      {comparacao && <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-300">{comparacao}</p>}
     </div>
   );
 }
@@ -78,6 +83,9 @@ export default function DashboardPage() {
   const { funcionarios, loading: loadingFuncionarios } = useFuncionarios(config);
   const { custos: custosVariaveis, loading: loadingCustosVariaveis } = useCustosVariaveis();
   const { produtos, loading: loadingProdutos } = useProdutos(custosVariaveis, custosFixos, funcionarios, config);
+  const historico = useHistorico();
+  const [salvandoMes, setSalvandoMes] = useState(false);
+  const [hoje] = useState(() => new Date());
 
   if (loadingEmpresa || loadingCustosFixos || loadingFuncionarios || loadingCustosVariaveis || loadingProdutos) {
     return (
@@ -156,7 +164,6 @@ export default function DashboardPage() {
   // Os indicadores vêm da camada central, a mesma dos Relatórios. Fórmulas em docs/regras-financeiras.md.
   const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
   const equilibrio = calcularPontoEquilibrio(empresa, custosFixos, funcionarios, produtos, custosVariaveis, config);
-  const alertas = gerarAlertas(resumo, produtos, custosFixos, equilibrio.pontoEquilibrioReais);
   const custosPorCategoria = gerarRelatorioCustosCategoria(custosFixos, funcionarios, config);
 
   const faturamento = resumo.faturamentoBruto;
@@ -164,6 +171,19 @@ export default function DashboardPage() {
   const lucro = resumo.resultadoOperacional;
   const doFaturamento = (valor: number) => (faturamento > 0 ? (valor / faturamento) * 100 : 0);
   const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
+
+  const alertas = gerarAlertas(resumo, produtos, custosFixos, equilibrio.pontoEquilibrioReais);
+  const pendente = historico.status === 'pronto' && faturamento > 0 ? mesPendente(historico.meses, produtos.map(p => p.createdAt), hoje) : null;
+
+  // Só compara quando o mês anterior foi salvo e tem base para o percentual.
+  const mesAnterior = historico.meses.find(item => item.mes === somarMeses(chaveMes(hoje), -1));
+  const sinal = (valor: number) => (valor > 0 ? '+' : '');
+  const comparar = (agora: number, antes?: number) => {
+    if (!mesAnterior || !antes || antes <= 0) return undefined;
+    const variacao = ((agora - antes) / antes) * 100;
+    return `${sinal(variacao)}${formatarPercentual(variacao)} vs. ${nomeMes(mesAnterior.mes, 'curto')}`;
+  };
+  const compararValor = (diferenca: string | undefined) => (mesAnterior ? `${diferenca} vs. ${nomeMes(mesAnterior.mes, 'curto')}` : undefined);
 
   const destinos = [
     { nome: 'Ingredientes e custo direto', valor: resumo.cmv },
@@ -196,15 +216,47 @@ export default function DashboardPage() {
         </div>
 
         <section aria-label="Indicadores principais" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <Indicador titulo="Faturamento" valor={formatarMoeda(faturamento)} icone={TrendingUp} tom="roxo"
+          <Indicador titulo="Faturamento" comparacao={comparar(faturamento, mesAnterior?.faturamento)} valor={formatarMoeda(faturamento)} icone={TrendingUp} tom="roxo"
             detalhe={empresa.metaFaturamentoMensal > 0 ? `${formatarPercentual((faturamento / empresa.metaFaturamentoMensal) * 100)} da meta` : 'Sem meta cadastrada'} />
-          <Indicador titulo="Custos totais" valor={formatarMoeda(custosTotais)} icone={Wallet} tom="azul"
+          <Indicador titulo="Custos totais" comparacao={comparar(custosTotais, mesAnterior?.custosTotais)} valor={formatarMoeda(custosTotais)} icone={Wallet} tom="azul"
             detalhe={faturamento > 0 ? `${formatarPercentual(doFaturamento(custosTotais))} do faturamento` : 'Sem vendas informadas'} />
-          <Indicador titulo="Lucro líquido estimado" valor={formatarMoeda(lucro)} icone={CircleDollarSign} tom="rosa" negativo={lucro < 0}
+          <Indicador titulo="Lucro líquido estimado" comparacao={mesAnterior && compararValor(`${sinal(lucro - mesAnterior.lucro)}${formatarMoeda(lucro - mesAnterior.lucro)}`)} valor={formatarMoeda(lucro)} icone={CircleDollarSign} tom="rosa" negativo={lucro < 0}
             detalhe={metaLucro > 0 ? `Meta: ${formatarMoeda(metaLucro)}` : 'Sem meta cadastrada'} />
-          <Indicador titulo="Margem de lucro" valor={faturamento > 0 ? formatarPercentual(resumo.margemPercentual) : '—'} icone={Percent} tom="ambar" negativo={lucro < 0}
+          <Indicador titulo="Margem de lucro" comparacao={mesAnterior && faturamento > 0 && mesAnterior.faturamento > 0 ? compararValor(`${sinal(resumo.margemPercentual - mesAnterior.margem)}${formatarPercentual(resumo.margemPercentual - mesAnterior.margem).replace('%', ' pontos')}`) : undefined} valor={faturamento > 0 ? formatarPercentual(resumo.margemPercentual) : '—'} icone={Percent} tom="ambar" negativo={lucro < 0}
             detalhe={`Meta: ${formatarPercentual(empresa.margemLucroDesejada)}`} />
         </section>
+
+        {historico.status !== 'sem_acesso' && (
+          <Card>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2.5 text-base font-semibold text-stone-950 dark:text-stone-50">
+                <TrendingUp className="h-5 w-5 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                Evolução mensal
+              </h2>
+              {historico.status === 'pronto' && faturamento > 0 && (
+                <Button variant="outline" onClick={() => setSalvandoMes(true)}><CalendarCheck className="mr-2 h-4 w-4" aria-hidden="true" />Salvar mês</Button>
+              )}
+            </div>
+            {pendente && (
+              <p className="mb-4 flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                O resultado de {nomeMes(pendente)} ainda não foi salvo. Salve antes de trocar as quantidades vendidas para o mês novo.
+              </p>
+            )}
+            {historico.status === 'erro' ? (
+              <p className={`text-sm ${TEXTO_FRACO}`}>Não foi possível carregar o histórico. Atualize a página para tentar de novo.</p>
+            ) : historico.status === 'carregando' ? (
+              <div className="h-24 animate-pulse rounded-xl bg-stone-100 dark:bg-stone-800" role="status" aria-label="Carregando o histórico" />
+            ) : historico.meses.length ? (
+              <EvolucaoMensalChart meses={historico.meses} />
+            ) : (
+              <p className={`text-sm ${TEXTO_FRACO}`}>{faturamento > 0
+                ? 'No fim de cada mês, confira as quantidades vendidas e clique em "Salvar mês". O gráfico começa com o primeiro mês salvo.'
+                : 'Informe o preço e a quantidade vendida dos produtos para salvar o resultado do mês.'}</p>
+            )}
+          </Card>
+        )}
+        {salvandoMes && <SalvarMes resumo={resumo} meses={historico.meses} salvar={historico.salvar} onClose={() => setSalvandoMes(false)} />}
 
         <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
           <Card className="lg:col-span-2">

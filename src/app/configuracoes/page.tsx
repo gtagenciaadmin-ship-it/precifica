@@ -245,7 +245,7 @@ export default function ConfiguracoesPage() {
               <p className="text-sm text-stone-700 dark:text-stone-300">
                 <strong>O backup inclui:</strong> Dados da empresa, custos fixos, funcionários, custos variáveis,
                 produtos/serviços e configurações. O arquivo JSON pode ser usado para restaurar os dados
-                em outra instalação ou após reinstalação.
+                em outra instalação ou após reinstalação. O histórico mensal não entra no arquivo.
               </p>
             </div>
           </CardContent>
