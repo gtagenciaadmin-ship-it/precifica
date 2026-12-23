@@ -17,8 +17,7 @@ import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useProdutos } from '@/hooks/useProdutos';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import {
-  calcularTotalCustosFixos,
-  calcularTotalFolha,
+  calcularResumoFinanceiro,
   calcularPontoEquilibrio,
   gerarRelatorioCustosCategoria,
   gerarRelatorioLucratividadeProduto,
@@ -36,11 +35,11 @@ function formatarRotulo(nome: string): string {
 export default function DashboardPage() {
   const { empresa, loading: loadingEmpresa } = useEmpresa();
   const { custos: custosFixos, loading: loadingCustosFixos } = useCustosFixos();
-  const { funcionarios, loading: loadingFuncionarios, total: totalFolha } = useFuncionarios(
+  const { funcionarios, loading: loadingFuncionarios } = useFuncionarios(
     useConfiguracoes().config
   );
   const { custos: custosVariaveis, loading: loadingCustosVariaveis } = useCustosVariaveis();
-  const { produtos, loading: loadingProdutos, calcularCustoTotalIngredientes } = useProdutos(
+  const { produtos, loading: loadingProdutos } = useProdutos(
     custosVariaveis,
     custosFixos,
     funcionarios,
@@ -68,40 +67,15 @@ export default function DashboardPage() {
 
   const loading = loadingEmpresa || loadingCustosFixos || loadingFuncionarios || loadingCustosVariaveis || loadingProdutos;
 
-  // Cálculos principais
-  const totalCustosFixos = calcularTotalCustosFixos(custosFixos);
-  const totalFolhaCalculado = totalFolha;
-  const custosFixosTotais = totalCustosFixos + totalFolhaCalculado;
-
-  const faturamentoTotal = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
-
-  const custoVariavelTotal = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => {
-      const custoVariavel = p.custosVariaveisIds
-        .map(id => custosVariaveis.find(cv => cv.id === id && cv.ativo))
-        .filter((cv): cv is typeof cv & { valor: number; tipoCalculo: string } => !!cv)
-        .reduce((s, cv) => {
-          switch (cv.tipoCalculo) {
-            case 'fixo_por_venda': return s + cv.valor * p.quantidadeVendidaMes;
-            case 'percentual_preco': return s + (p.precoVendaAtual * cv.valor / 100) * p.quantidadeVendidaMes;
-            case 'percentual_faturamento': return s + (p.precoVendaAtual * cv.valor / 100) * p.quantidadeVendidaMes;
-            default: return s;
-          }
-        }, 0);
-      return sum + custoVariavel;
-    }, 0);
-
-  // CMV (custo direto dos ingredientes/ficha técnica) por produto, na mesma
-  // base usada pela aba Produtos e Serviços (calcularCustoTotalIngredientes).
-  const cmvTotal = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => sum + calcularCustoTotalIngredientes(p) * p.quantidadeVendidaMes, 0);
-
-  const lucroLiquido = faturamentoTotal - cmvTotal - custoVariavelTotal - custosFixosTotais;
-  const margemLucro = faturamentoTotal > 0 ? (lucroLiquido / faturamentoTotal) * 100 : 0;
+  // Indicadores financeiros vêm da camada central (calcularResumoFinanceiro),
+  // a mesma usada pelos Relatórios. Fórmulas em docs/regras-financeiras.md.
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const faturamentoTotal = resumo.faturamentoBruto;
+  const cmvTotal = resumo.cmv;
+  const custoVariavelTotal = resumo.custosVariaveis;
+  const custosFixosTotais = resumo.custosOperacionais;
+  const lucroLiquido = resumo.resultadoOperacional;
+  const margemLucro = resumo.margemPercentual;
 
   const pontoEquilibrio = empresa ? calcularPontoEquilibrio(
     empresa,
@@ -193,7 +167,6 @@ export default function DashboardPage() {
               variant="outline"
               onClick={() => {
                 inicializarDadosExemplo();
-                window.location.reload();
               }}
               className="min-h-[48px] touch-manipulation"
             >
@@ -368,7 +341,6 @@ export default function DashboardPage() {
                 size="sm"
                 onClick={() => {
                   inicializarDadosExemplo();
-                  window.location.reload();
                 }}
                 className="min-h-[44px] touch-manipulation"
               >

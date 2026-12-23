@@ -25,7 +25,6 @@ export default function ConfiguracoesPage() {
       await importar(importFile);
       setShowImportModal(false);
       setImportFile(null);
-      window.location.reload();
     } catch (error) {
       console.error(error);
     } finally {
@@ -314,7 +313,7 @@ export default function ConfiguracoesPage() {
               <div>
                 <p className="font-medium text-red-700 dark:text-red-400">Limpar Todos os Dados</p>
                 <p className="text-sm text-red-600 dark:text-red-500 mt-1">
-                  Remove permanentemente empresa, custos, funcionários, produtos e configurações. Não pode ser desfeito.
+                  Remove permanentemente empresa, custos, funcionários, insumos, produtos e configurações para toda a equipe, além dos dados deste navegador. Não pode ser desfeito.
                 </p>
               </div>
               <Button variant="danger" onClick={limparTodosDados}>
@@ -345,7 +344,7 @@ export default function ConfiguracoesPage() {
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Armazenamento</p>
-                <p className="font-medium text-stone-900 dark:text-white">localStorage (navegador)</p>
+                <p className="font-medium text-stone-900 dark:text-white">Nuvem (Supabase)</p>
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Idioma</p>
@@ -358,7 +357,7 @@ export default function ConfiguracoesPage() {
               <p className="text-sm text-teal-700 dark:text-teal-400">
                 Sistema de precificação completo para pequenas empresas brasileiras.
                 Calcula custos fixos, variáveis, folha de pagamento, ponto de equilíbrio e preços sugeridos.
-                Todos os dados ficam salvos localmente no seu navegador (localStorage).
+                Os cadastros ficam na nuvem, separados por empresa. Notas fiscais e o tema ainda ficam só neste navegador.
               </p>
             </div>
           </CardContent>

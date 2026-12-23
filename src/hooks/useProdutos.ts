@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import type { ProdutoServico, CustoVariavel, CustoFixo, Funcionario, Configuracoes, Ingrediente, CanalVendaConfig } from '@/types';
-import { getProdutosServicos, saveProdutosServicos, gerarId } from '@/lib/utils';
+import { gerarId } from '@/lib/utils';
+import { useColecao } from './useDados';
 import {
   calcularCustoVariavelPorVenda,
   calcularPrecoSugerido,
@@ -11,7 +12,7 @@ import {
   calcularTotalCustosFixos,
   calcularTotalFolha,
   calcularCustoTotalProduto,
-  calcularCMV,
+  calcularCMVIngredientes,
   calcularMargemContribuicao,
   calcularMargemContribuicaoPercentual,
   calcularLucroUnitario,
@@ -45,57 +46,7 @@ export function useProdutos(
   funcionarios: Funcionario[],
   configuracoes: Configuracoes
 ) {
-  const [produtos, setProdutos] = useState<ProdutoServico[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const data = getProdutosServicos();
-    // Migrar produtos antigos para ter ingredientes e canaisVenda
-    const migrados = data.map(p => ({
-      ...p,
-      ingredientes: p.ingredientes || [],
-      canaisVenda: p.canaisVenda || [],
-    }));
-    setProdutos(migrados);
-    setLoading(false);
-  }, []);
-
-  const adicionar = useCallback((produto: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const novo: ProdutoServico = {
-      ...produto,
-      ingredientes: produto.ingredientes || [],
-      canaisVenda: produto.canaisVenda || [],
-      id: gerarId(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const atualizados = [...produtos, novo];
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const editar = useCallback((id: string, dados: Partial<ProdutoServico>) => {
-    const atualizados = produtos.map(p =>
-      p.id === id ? { ...p, ...dados, updatedAt: new Date().toISOString() } : p
-    );
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const remover = useCallback((id: string) => {
-    const atualizados = produtos.filter(p => p.id !== id);
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const importar = useCallback((dados: RascunhoProduto[]) => {
-    const agora = new Date().toISOString();
-    const novos: ProdutoServico[] = dados.map(item => ({ ...item, id: gerarId(), createdAt: agora, updatedAt: agora }));
-    const atualizados = [...produtos, ...novos];
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-    return novos.length;
-  }, [produtos]);
+  const { itens: produtos, loading, adicionar, adicionarVarios: importar, editar, remover } = useColecao<ProdutoServico>('produtosServicos');
 
   const alternarAtivo = useCallback((id: string) => {
     const produto = produtos.find(p => p.id === id);
@@ -105,14 +56,6 @@ export function useProdutos(
   }, [produtos, editar]);
 
   // ===== CÁLCULOS DE INGREDIENTES (FICHA TÉCNICA) =====
-  const calcularCMVIngredientes = useCallback((ingredientes: Ingrediente[]): number => {
-    return ingredientes.reduce((total, ing) => {
-      const perda = ing.custoUnitario * ing.quantidade * (ing.perdaPercentual / 100);
-      const custoIngrediente = ing.custoUnitario * ing.quantidade + perda;
-      return total + custoIngrediente;
-    }, 0);
-  }, []);
-
   const calcularCustoTotalIngredientes = useCallback((produto: ProdutoServico): number => {
     if (produto.ingredientes && produto.ingredientes.length > 0) {
       return calcularCMVIngredientes(produto.ingredientes);

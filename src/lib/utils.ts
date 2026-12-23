@@ -1,18 +1,6 @@
 import type { Empresa, CustoFixo, Funcionario, CustoVariavel, ProdutoServico, Configuracoes, BackupData, Insumo } from '@/types';
 import { formatarMoeda, formatarPercentual } from './calculos';
-
-/**
- * Chaves do localStorage
- */
-export const STORAGE_KEYS = {
-  empresa: 'pricing_empresa',
-  custosFixos: 'pricing_custos_fixos',
-  funcionarios: 'pricing_funcionarios',
-  custosVariaveis: 'pricing_custos_variaveis',
-  produtosServicos: 'pricing_produtos_servicos',
-  insumos: 'pricing_insumos',
-  configuracoes: 'pricing_configuracoes',
-} as const;
+import { gravarDado, lerDado } from './dados';
 
 /**
  * Configurações padrão
@@ -233,63 +221,22 @@ export function saveToStorage<T>(key: string, value: T): void {
 }
 
 /**
- * Funções específicas para cada tipo de dado
+ * Dados de negócio: ficam no Supabase, por empresa (ver src/lib/dados.ts)
  */
-export function getEmpresa(): Empresa | null {
-  return getFromStorage<Empresa | null>(STORAGE_KEYS.empresa, null);
-}
-
-export function saveEmpresa(empresa: Empresa): void {
-  saveToStorage(STORAGE_KEYS.empresa, { ...empresa, updatedAt: new Date().toISOString() });
-}
-
-export function getCustosFixos(): CustoFixo[] {
-  return getFromStorage<CustoFixo[]>(STORAGE_KEYS.custosFixos, []);
-}
-
-export function saveCustosFixos(custos: CustoFixo[]): void {
-  saveToStorage(STORAGE_KEYS.custosFixos, custos);
-}
-
-export function getFuncionarios(): Funcionario[] {
-  return getFromStorage<Funcionario[]>(STORAGE_KEYS.funcionarios, []);
-}
-
-export function saveFuncionarios(funcionarios: Funcionario[]): void {
-  saveToStorage(STORAGE_KEYS.funcionarios, funcionarios);
-}
-
-export function getCustosVariaveis(): CustoVariavel[] {
-  return getFromStorage<CustoVariavel[]>(STORAGE_KEYS.custosVariaveis, []);
-}
-
-export function saveCustosVariaveis(custos: CustoVariavel[]): void {
-  saveToStorage(STORAGE_KEYS.custosVariaveis, custos);
-}
-
-export function getProdutosServicos(): ProdutoServico[] {
-  return getFromStorage<ProdutoServico[]>(STORAGE_KEYS.produtosServicos, []);
-}
-
-export function saveProdutosServicos(produtos: ProdutoServico[]): void {
-  saveToStorage(STORAGE_KEYS.produtosServicos, produtos);
-}
-
-export function getInsumos(): Insumo[] {
-  return getFromStorage<Insumo[]>(STORAGE_KEYS.insumos, []);
-}
-
-export function saveInsumos(insumos: Insumo[]): void {
-  saveToStorage(STORAGE_KEYS.insumos, insumos);
-}
-
-export function getConfiguracoes(): Configuracoes {
-  return getFromStorage<Configuracoes>(STORAGE_KEYS.configuracoes, CONFIGURACOES_PADRAO);
-}
-
-export function saveConfiguracoes(config: Configuracoes): void {
-  saveToStorage(STORAGE_KEYS.configuracoes, config);
-}
+export const getEmpresa = () => lerDado<Empresa | null>('empresa', null);
+export const saveEmpresa = (empresa: Empresa) => gravarDado('empresa', { ...empresa, updatedAt: new Date().toISOString() });
+export const getConfiguracoes = () => lerDado<Configuracoes>('configuracoes', CONFIGURACOES_PADRAO);
+export const saveConfiguracoes = (config: Configuracoes) => gravarDado('configuracoes', config);
+export const getCustosFixos = () => lerDado<CustoFixo[]>('custosFixos', []);
+export const saveCustosFixos = (itens: CustoFixo[]) => gravarDado('custosFixos', itens);
+export const getFuncionarios = () => lerDado<Funcionario[]>('funcionarios', []);
+export const saveFuncionarios = (itens: Funcionario[]) => gravarDado('funcionarios', itens);
+export const getCustosVariaveis = () => lerDado<CustoVariavel[]>('custosVariaveis', []);
+export const saveCustosVariaveis = (itens: CustoVariavel[]) => gravarDado('custosVariaveis', itens);
+export const getProdutosServicos = () => lerDado<ProdutoServico[]>('produtosServicos', []);
+export const saveProdutosServicos = (itens: ProdutoServico[]) => gravarDado('produtosServicos', itens);
+export const getInsumos = () => lerDado<Insumo[]>('insumos', []);
+export const saveInsumos = (itens: Insumo[]) => gravarDado('insumos', itens);
 
 /**
  * Inicializa dados de exemplo se não existirem
@@ -309,9 +256,6 @@ export function inicializarDadosExemplo(): void {
   }
   if (getProdutosServicos().length === 0) {
     saveProdutosServicos(PRODUTOS_EXEMPLO);
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.configuracoes)) {
-    saveConfiguracoes(CONFIGURACOES_PADRAO);
   }
 }
 

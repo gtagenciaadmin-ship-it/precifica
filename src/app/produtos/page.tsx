@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/useToast';
 import { CATEGORIA_PRODUTO_LABELS, type CategoriaProduto, type Ingrediente } from '@/types';
 import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
 import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, Target, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Copy, Download, FileSpreadsheet, Search } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { lerNumero, lerPlanilha } from '@/lib/planilha';
 
 const SUGESTOES_PRODUTO: { nome: string; categoria: CategoriaProduto }[] = [
   { nome: 'Hambúrguer simples', categoria: 'produto' },
@@ -106,20 +106,10 @@ export default function ProdutosPage() {
     setImportando(true);
     setImportMessage('');
     try {
-      const buffer = await arquivo.arrayBuffer();
-      // CSV é lido como UTF-8 explicitamente, senão acentos (ex.: "hambúrguer") saem embaralhados
-      const workbook = arquivo.name.toLowerCase().endsWith('.csv')
-        ? XLSX.read(new TextDecoder('utf-8').decode(buffer), { type: 'string' })
-        : XLSX.read(buffer, { type: 'array' });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const linhas = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+      const linhas = lerPlanilha(arquivo.name, await arquivo.arrayBuffer());
       const valor = (linha: Record<string, unknown>, ...nomes: string[]) => {
         const chave = Object.keys(linha).find(item => nomes.includes(normalizarChave(item)));
         return chave ? linha[chave] : '';
-      };
-      const numero = (item: unknown, padrao = 0) => {
-        const n = Number(String(item ?? '').replace(/R\$\s?/g, '').replace(/\./g, '').replace(',', '.'));
-        return Number.isFinite(n) ? n : padrao;
       };
       const naoEncontrados = new Set<string>();
       const lerIngredientes = (texto: string): Ingrediente[] => texto
@@ -130,8 +120,8 @@ export default function ProdutosPage() {
           const [nomeRaw = '', qtdRaw = '', perdaRaw = ''] = parte.split('|').map(p => p.trim());
           const insumo = insumos.find(i => i.ativo && normalizarTexto(i.nome) === normalizarTexto(nomeRaw));
           if (!insumo && nomeRaw) naoEncontrados.add(nomeRaw);
-          const quantidade = numero(qtdRaw);
-          const perdaPercentual = numero(perdaRaw);
+          const quantidade = lerNumero(qtdRaw);
+          const perdaPercentual = lerNumero(perdaRaw);
           const custoUnitario = insumo ? custoPorUnidadeBase(insumo) : 0;
           return {
             id: crypto.randomUUID(),
@@ -158,9 +148,9 @@ export default function ProdutosPage() {
           custoDireto,
           ingredientes,
           custosVariaveisIds: [],
-          precoVendaAtual: numero(valor(linha, 'precovenda', 'preco', 'valor', 'precovendaatual')),
-          margemLucroDesejada: numero(valor(linha, 'margemdesejada', 'margem', 'margemlucro'), 30),
-          quantidadeVendidaMes: Math.round(numero(valor(linha, 'quantidademes', 'quantidadevendidames', 'quantidade', 'qtdmes'))),
+          precoVendaAtual: lerNumero(valor(linha, 'precovenda', 'preco', 'valor', 'precovendaatual')),
+          margemLucroDesejada: lerNumero(valor(linha, 'margemdesejada', 'margem', 'margemlucro'), 30),
+          quantidadeVendidaMes: Math.round(lerNumero(valor(linha, 'quantidademes', 'quantidadevendidames', 'quantidade', 'qtdmes'))),
           canaisVenda: [],
           ativo: normalizarTexto(valor(linha, 'ativo', 'status') || 'sim') !== 'nao',
         }];
