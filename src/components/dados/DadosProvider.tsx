@@ -14,9 +14,11 @@ import {
 import { dadosNavegadorJaEnviados, enviarDadosNavegador, lerDadosNavegador, type DadosNavegador } from '@/lib/dados-navegador';
 
 /** Telas que não usam os dados de negócio e não devem esperar por eles. */
-const SEM_DADOS = ['/login', '/register', '/reset-password', '/admin', '/operacao'];
+const SEM_DADOS = ['/login', '/register', '/reset-password', '/admin', '/operacao/'];
 const dispensaDados = (rota: string) =>
-  rota === '/' || SEM_DADOS.some(prefixo => rota === prefixo || rota.startsWith(`${prefixo}/`));
+  rota === '/' || SEM_DADOS.some(prefixo => rota === prefixo || rota.startsWith(prefixo.endsWith('/') ? prefixo : `${prefixo}/`));
+/** Usa os insumos, mas abre mesmo sem eles: a própria tela resolve a empresa de quem ainda não tem. */
+const DADOS_OPCIONAIS = '/operacao';
 
 export function DadosProvider({ children }: { children: ReactNode }) {
   const rota = usePathname();
@@ -46,7 +48,8 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('beforeunload', aoSair);
   }, []);
 
-  if (!precisa) return <>{children}<AvisoErroSalvar /></>;
+  const semDadosAqui = rota === DADOS_OPCIONAIS && (!usuarioId || status === 'erro' || status === 'sem_empresa');
+  if (!precisa || semDadosAqui) return <>{children}<AvisoErroSalvar /></>;
 
   if (!loading && !usuarioId) {
     return (

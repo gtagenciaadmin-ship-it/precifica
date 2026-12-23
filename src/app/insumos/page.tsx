@@ -7,10 +7,9 @@ import { Card, CardContent, Button, Badge, Modal, Input, Select } from '@/compon
 import { EstoqueInsumo } from '@/components/estoque/EstoqueInsumo';
 import { CampoNumero } from '@/components/canais/CampoNumero';
 import { useEstoque } from '@/hooks/useEstoque';
-import { useColecao } from '@/hooks/useDados';
 import { UNIDADE_ESTOQUE, formatarQuantidade, insumosEmFalta, saldoDoInsumo, situacaoEstoque } from '@/lib/estoque';
 import { useInsumos, custoPorUnidadeBase, quantidadeBase } from '@/hooks/useInsumos';
-import type { Insumo, ProdutoServico, UnidadeCompra, UnidadeBase } from '@/types';
+import type { Insumo, UnidadeCompra, UnidadeBase } from '@/types';
 import { formatarMoeda } from '@/lib/calculos';
 import { Box, Download, Edit, FileSpreadsheet, Info, Package, Plus, Search, Trash2, Warehouse } from 'lucide-react';
 import { lerNumero, lerPlanilha } from '@/lib/planilha';
@@ -50,7 +49,6 @@ const vazio: Omit<Insumo, 'id' | 'createdAt' | 'updatedAt'> = {
 
 export default function InsumosPage() {
   const { insumos, loading, adicionar, editar, remover, importar } = useInsumos();
-  const { itens: produtos, editar: editarProduto } = useColecao<ProdutoServico>('produtosServicos');
   const estoque = useEstoque();
   const [estoqueDe, setEstoqueDe] = useState<string | null>(null);
   const [modal, setModal] = useState(false);
@@ -199,11 +197,7 @@ export default function InsumosPage() {
         </Modal>
         <Modal isOpen={!!insumoEstoque} onClose={() => setEstoqueDe(null)} title={`Estoque: ${insumoEstoque?.nome ?? ''}`} size="lg">
           {insumoEstoque && (
-            <EstoqueInsumo key={insumoEstoque.id} insumo={insumoEstoque} produtos={produtos} estoque={estoque}
-              aplicarCusto={(precoCompra, atualizados) => {
-                editar(insumoEstoque.id, { precoCompra });
-                atualizados.forEach(({ id, ingredientes, custoDireto }) => editarProduto(id, { ingredientes, custoDireto }));
-              }} />
+            <EstoqueInsumo key={insumoEstoque.id} insumo={insumoEstoque} estoque={estoque} />
           )}
         </Modal>
         <Modal isOpen={!!excluir} onClose={() => setExcluir(null)} title="Excluir insumo" size="sm"><p className="text-stone-600 dark:text-stone-300 mb-6">Esse insumo deixará de aparecer para novas fichas. Produtos antigos continuam preservados.{excluir && estoque.saldos.some(s => s.insumo_id === excluir) && <strong className="mt-2 block text-red-700 dark:text-red-400">O estoque e o histórico de compras dele também serão apagados. Para guardar, edite e marque como inativo.</strong>}</p><div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setExcluir(null)}>Cancelar</Button><Button variant="danger" onClick={() => { if (excluir) remover(excluir); setExcluir(null); }}>Excluir</Button></div></Modal>

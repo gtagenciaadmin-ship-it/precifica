@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Configuracoes, Insumo, ProdutoServico } from '@/types';
 import { gerarAlertas } from './alertas';
 import { calcularCMVProduto, calcularResumoFinanceiro } from './calculos';
-import { calcularCompra, formatarQuantidade, insumosEmFalta, produtosComNovoCusto, situacaoEstoque, type SaldoEstoque } from './estoque';
+import { calcularCompra, embalagensDaCompra, insumoPeloNome, unidadeParaInsumo, formatarQuantidade, insumosEmFalta, produtosComNovoCusto, situacaoEstoque, type SaldoEstoque } from './estoque';
 
 const insumo = (dados: Partial<Insumo> = {}): Insumo => ({
   id: 'q', nome: 'Queijo', categoria: 'laticinio', unidadeCompra: 'kg', precoCompra: 40, quantidadeEmbalagem: 1,
@@ -44,6 +44,15 @@ describe('estoque', () => {
     expect(novo.custoDireto).toBeCloseTo(calcularCMVProduto(novo));
     expect(novo.precoVendaAtual).toBe(50);
     expect(produtosComNovoCusto([original], insumo())).toEqual([]);
+  });
+
+  it('converte o que a Operação informou em embalagens do insumo', () => {
+    const cx = insumo({ unidadeCompra: 'cx', unidadeBase: 'un', unidadesPorEmbalagem: 20 });
+    expect([embalagensDaCompra(insumo(), 3, 'kg'), embalagensDaCompra(insumo(), 500, 'g'), embalagensDaCompra(cx, 2, 'cx'), embalagensDaCompra(cx, 5, 'un')]).toEqual([3, 0.5, 2, 0.25]);
+    // Sem conversão segura, fica para a pessoa: un para kg, kg para un e fração que não fecha.
+    expect([embalagensDaCompra(insumo(), 5, 'un'), embalagensDaCompra(cx, 1, 'kg'), embalagensDaCompra(insumo({ ...cx, unidadesPorEmbalagem: 12 }), 5, 'un')]).toEqual([0, 0, 0]);
+    expect(insumoPeloNome([insumo({ nome: 'Muçarela' })], ' mucarela ')?.id).toBe('q');
+    expect(unidadeParaInsumo('KG')).toEqual({ unidadeCompra: 'kg', unidadeBase: 'g' });
   });
 
   it('alerta estoque baixo e custo desatualizado', () => {

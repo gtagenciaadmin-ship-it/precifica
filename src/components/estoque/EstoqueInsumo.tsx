@@ -5,7 +5,8 @@ import { Undo2 } from 'lucide-react';
 import { CampoNumero } from '@/components/canais/CampoNumero';
 import { Button, Input } from '@/components/ui';
 import type { useEstoque } from '@/hooks/useEstoque';
-import { quantidadeBase } from '@/hooks/useInsumos';
+import { useColecao } from '@/hooks/useDados';
+import { quantidadeBase, useInsumos } from '@/hooks/useInsumos';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
 import {
   UNIDADE_ESTOQUE, calcularCompra, formatarQuantidade, produtosComNovoCusto, saldoDoInsumo, variacao,
@@ -15,9 +16,9 @@ import type { Insumo, ProdutoServico } from '@/types';
 
 interface Props {
   insumo: Insumo;
-  produtos: ProdutoServico[];
   estoque: ReturnType<typeof useEstoque>;
-  aplicarCusto: (precoCompra: number, produtos: ProdutoServico[]) => void;
+  /** Só a compra, já preenchida com o que veio da Operação. */
+  entrada?: { embalagens: number; aoRegistrar: () => void };
 }
 
 const TIPOS: { id: TipoMovimento; nome: string }[] = [
@@ -29,10 +30,12 @@ const hojeLocal = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD no
 const dataBr = (data: string) => data.split('-').reverse().join('/');
 const comSinal = (valor: number) => `${valor > 0 ? '+' : ''}${formatarPercentual(valor)}`;
 
-export function EstoqueInsumo({ insumo, produtos, estoque, aplicarCusto }: Props) {
+export function EstoqueInsumo({ insumo, estoque, entrada }: Props) {
+  const { editar: editarInsumo } = useInsumos();
+  const { itens: produtos, editar: editarProduto } = useColecao<ProdutoServico>('produtosServicos');
   const { listar, registrar, desfazer, gestor } = estoque;
   const [tipo, setTipo] = useState<TipoMovimento>('compra');
-  const [quantidade, setQuantidade] = useState(0);
+  const [quantidade, setQuantidade] = useState(entrada?.embalagens ?? 0);
   const [valor, setValor] = useState(0);
   const [fornecedor, setFornecedor] = useState('');
   const [data, setData] = useState(hojeLocal);
@@ -78,7 +81,11 @@ export function EstoqueInsumo({ insumo, produtos, estoque, aplicarCusto }: Props
       fornecedor: tipo === 'compra' ? fornecedor.trim() || null : null,
     });
     if (ok) {
-      if (vaiAtualizar) aplicarCusto(compra.precoCompra, afetados);
+      if (vaiAtualizar) {
+        editarInsumo(insumo.id, { precoCompra: compra.precoCompra });
+        afetados.forEach(({ id, ingredientes, custoDireto }) => editarProduto(id, { ingredientes, custoDireto }));
+      }
+      if (entrada) { entrada.aoRegistrar(); return; }
       setQuantidade(0); setValor(0); setRodada(r => r + 1);
       await recarregar();
     }
@@ -115,7 +122,7 @@ export function EstoqueInsumo({ insumo, produtos, estoque, aplicarCusto }: Props
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Tipo de registro">
+      {!entrada && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Tipo de registro">
         {TIPOS.map(opcao => (
           <button key={opcao.id} type="button" aria-pressed={tipo === opcao.id} onClick={() => trocarTipo(opcao.id)}
             className={`min-h-[44px] rounded-xl border px-3 text-sm font-semibold ${tipo === opcao.id
@@ -124,13 +131,13 @@ export function EstoqueInsumo({ insumo, produtos, estoque, aplicarCusto }: Props
             {opcao.nome}
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="space-y-4" key={rodada}>
         <div className="grid gap-4 sm:grid-cols-2">
           {tipo === 'compra' ? (
             <>
-              <CampoNumero rotulo={`Embalagens compradas (1 = ${formatarQuantidade(quantidadeBase(insumo), insumo.unidadeBase)})`} valor={0} onChange={setQuantidade} />
+              <CampoNumero rotulo={`Embalagens compradas (1 = ${formatarQuantidade(quantidadeBase(insumo), insumo.unidadeBase)})`} valor={entrada?.embalagens ?? 0} onChange={setQuantidade} />
               <CampoNumero rotulo="Valor total pago (R$)" valor={0} vazio="0,00" onChange={setValor} />
               <Input label="Fornecedor (opcional)" value={fornecedor} maxLength={120} onChange={e => setFornecedor(e.target.value)} />
             </>
@@ -168,7 +175,7 @@ export function EstoqueInsumo({ insumo, produtos, estoque, aplicarCusto }: Props
         </div>
       </div>
 
-      <section aria-label="Histórico do insumo">
+      {!entrada && <section aria-label="Histórico do insumo">
         <h3 className="mb-2 font-semibold text-stone-950 dark:text-white">Histórico</h3>
         {movimentos === undefined ? <p className={`text-sm ${FRACO}`}>Carregando…</p>
           : movimentos === null ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">Não foi possível carregar o histórico.</p>
@@ -203,7 +210,7 @@ export function EstoqueInsumo({ insumo, produtos, estoque, aplicarCusto }: Props
               })}
             </ul>
           )}
-      </section>
+      </section>}
     </div>
   );
 }
