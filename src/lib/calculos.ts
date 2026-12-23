@@ -1,4 +1,4 @@
-import { CATEGORIA_CUSTO_FIXO_LABELS } from '@/types';
+import { CATEGORIA_CUSTO_FIXO_LABELS, CATEGORIA_CUSTO_VARIAVEL_LABELS } from '@/types';
 import type {
   CustoFixo,
   Funcionario,
@@ -735,7 +735,7 @@ export function gerarRelatorioTaxas(
             valor = (produto.precoVendaAtual * cv.valor / 100) * qtd;
             break;
         }
-        const label = cv.categoria;
+        const label = CATEGORIA_CUSTO_VARIAVEL_LABELS[cv.categoria] ?? cv.categoria;
         if (!taxasPorTipo[label]) taxasPorTipo[label] = { total: 0, quantidade: 0 };
         taxasPorTipo[label].total += valor;
         taxasPorTipo[label].quantidade += qtd;

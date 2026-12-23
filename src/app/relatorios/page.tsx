@@ -7,7 +7,10 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button, Badg
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
+import { HistoricoTabela } from '@/components/historico/HistoricoTabela';
+import { useHistorico } from '@/hooks/useHistorico';
 import { useProdutos } from '@/hooks/useProdutos';
+import { nomeMes } from '@/lib/historico';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import {
@@ -24,7 +27,7 @@ import { exportarBackup } from '@/lib/utils';
 import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, BarChart3, AlertTriangle, Calendar, TrendingUp } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { clsx } from 'clsx';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -36,7 +39,8 @@ export default function RelatoriosPage() {
   const { produtos } = useProdutos(custosVariaveis, custosFixos, funcionarios, useConfiguracoes().config);
   const { config } = useConfiguracoes();
 
-  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas'>('custos');
+  const historico = useHistorico();
+  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas' | 'historico'>('custos');
   const [exportFormat, setExportFormat] = useState<'pdf' | 'excel'>('pdf');
 
   // Gerar relatórios
@@ -61,7 +65,7 @@ export default function RelatoriosPage() {
 
     // Cabeçalho
     doc.setFontSize(20);
-    doc.setTextColor(30, 64, 175); // teal-600
+    doc.setTextColor(211, 28, 111); // rosa da marca
     doc.text('Relatório de Precificação', 14, 22);
 
     doc.setFontSize(12);
@@ -77,20 +81,20 @@ export default function RelatoriosPage() {
       }
 
       doc.setFontSize(14);
-      doc.setTextColor(30, 64, 175);
+      doc.setTextColor(211, 28, 111);
       doc.text(title, 14, yPos);
       yPos += 8;
 
-      (doc as any).autoTable({
+      autoTable(doc, {
         startY: yPos,
         head: [headers],
         body: data,
         theme: 'striped',
-        headStyles: { fillColor: [30, 64, 175] },
+        headStyles: { fillColor: [211, 28, 111] },
         styles: { fontSize: 9, cellPadding: 3 },
         margin: { left: 14, right: 14 },
-        didDrawPage: (data: any) => {
-          yPos = data.cursor.y;
+        didDrawPage: ({ cursor }) => {
+          if (cursor) yPos = cursor.y;
         },
       });
 
@@ -163,6 +167,19 @@ export default function RelatoriosPage() {
       );
     }
 
+    if (historico.meses.length > 0) {
+      addSection(
+        'Histórico Mensal (R$)',
+        ['Mês', 'Faturamento', 'Ingredientes', 'Variáveis', 'Fixos', 'Folha', 'Lucro', 'Margem'],
+        historico.meses.map(m => [
+          nomeMes(m.mes, 'curto'),
+          ...[m.faturamento, m.cmv, m.custosVariaveis, m.custosFixos, m.folha, m.lucro]
+            .map(valor => valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+          formatarPercentual(m.margem),
+        ])
+      );
+    }
+
     doc.save(`relatorio-precificacao-${new Date().toISOString().split('T')[0]}.pdf`);
   };
 
@@ -213,6 +230,13 @@ export default function RelatoriosPage() {
       XLSX.utils.book_append_sheet(wb, ws4, 'Taxas');
     }
 
+    if (historico.meses.length > 0) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(historico.meses.map(m => ({
+        Mês: nomeMes(m.mes, 'curto'), Faturamento: m.faturamento, Ingredientes: m.cmv, 'Custos Variáveis': m.custosVariaveis,
+        'Custos Fixos': m.custosFixos, Folha: m.folha, Lucro: m.lucro, Margem: m.margem / 100,
+      }))), 'Histórico Mensal');
+    }
+
     XLSX.writeFile(wb, `relatorio-precificacao-${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
@@ -240,6 +264,7 @@ export default function RelatoriosPage() {
     { id: 'lucratividade', label: 'Lucratividade', icon: TrendingUp },
     { id: 'folha', label: 'Folha de Pagamento', icon: Users },
     { id: 'taxas', label: 'Taxas e Apps', icon: Package },
+    { id: 'historico', label: 'Histórico Mensal', icon: TrendingUp },
   ] as const;
   // Totais vêm da mesma camada central usada pelo Dashboard. O lucro da empresa
   // inclui custos fixos e folha mesmo sem vendas no mês (ver custosNaoAlocados).
@@ -492,6 +517,15 @@ export default function RelatoriosPage() {
             </>
           )}
 
+          {activeTab === 'historico' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Histórico Mensal</CardTitle>
+                <CardDescription>Resultados conferidos e salvos no Dashboard. O gráfico mostra os últimos 12 meses.</CardDescription>
+              </CardHeader>
+              <CardContent><HistoricoTabela status={historico.status} meses={historico.meses} excluir={historico.excluir} /></CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Backup/Export completo */}
@@ -507,7 +541,7 @@ export default function RelatoriosPage() {
               <div className="flex-1">
                 <p className="text-stone-700 dark:text-stone-300">
                   Faça backup de todos os dados do sistema (empresa, custos, funcionários, produtos, configurações)
-                  em formato JSON para restaurar posteriormente ou migrar para outra instalação.
+                  em formato JSON para restaurar posteriormente ou migrar para outra instalação. O histórico mensal não entra no backup.
                 </p>
               </div>
               <Button onClick={() => {

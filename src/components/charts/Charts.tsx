@@ -1,7 +1,8 @@
 'use client';
 
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatarMoeda } from '@/lib/calculos';
+import { nomeMes, serieMensal, type ResultadoMensal } from '@/lib/historico';
 
 export const ESTILO_TOOLTIP = {
   contentStyle: {
@@ -51,6 +52,39 @@ export function CustosPorCategoriaChart({ data }: { data: { name: string; value:
             label={{ position: 'right', fill: 'var(--foreground)', fontSize: 12, formatter: (valor: unknown) => formatarMoeda(Number(valor)) }}
           />
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+const SERIES = [
+  { campo: 'faturamento', nome: 'Faturamento', cor: 'var(--chart-2)' },
+  // Tracejado: distingue de faturamento sem depender só da cor.
+  { campo: 'custosTotais', nome: 'Custos totais', cor: 'var(--chart-3)', tracejado: '6 4' },
+  { campo: 'lucro', nome: 'Lucro', cor: 'var(--chart-1)' },
+];
+
+export function EvolucaoMensalChart({ meses }: { meses: ResultadoMensal[] }) {
+  return (
+    <div className="h-72">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={serieMensal(meses)} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="var(--surface-border)" />
+          <XAxis dataKey="mes" tickFormatter={(mes: string) => nomeMes(mes, 'curto')} tick={{ fill: 'var(--chart-text)', fontSize: 12 }} tickLine={false} axisLine={false} padding={{ left: 16, right: 16 }} />
+          <YAxis width={52} tickFormatter={(valor: number) => valor.toLocaleString('pt-BR', { notation: 'compact' })} tick={{ fill: 'var(--chart-text)', fontSize: 12 }} tickLine={false} axisLine={false} />
+          <Tooltip
+            labelFormatter={mes => nomeMes(String(mes))}
+            formatter={(valor, nome) => [formatarMoeda(Number(valor)), nome]}
+            contentStyle={ESTILO_TOOLTIP.contentStyle}
+            itemStyle={ESTILO_TOOLTIP.itemStyle}
+            cursor={{ stroke: 'var(--surface-border-strong)' }}
+          />
+          <Legend iconType="plainline" formatter={nome => <span className="text-xs text-stone-600 dark:text-stone-300">{nome}</span>} />
+          {SERIES.map(({ campo, nome, cor, tracejado }) => (
+            <Line key={campo} dataKey={campo} name={nome} stroke={cor} strokeWidth={2} strokeDasharray={tracejado}
+              dot={{ r: 4, fill: cor, strokeWidth: 0, strokeDasharray: '0' }} activeDot={{ r: 6 }} isAnimationActive={false} />
+          ))}
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );

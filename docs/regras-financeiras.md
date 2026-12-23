@@ -31,6 +31,13 @@ Todas as telas (Dashboard, Relatórios, Produtos e Serviços, Ponto de Equilíbr
 - Custo negativo não é zerado silenciosamente: aparece como está para que o erro de cadastro seja visto.
 - Produtos inativos não entram em nenhum indicador.
 
+## Histórico mensal
+
+- O gestor confere e salva o resultado do mês no Dashboard. Nada é gravado sozinho: a quantidade vendida fica igual até alguém trocar, e o mês novo repetiria o anterior.
+- Ficam salvos faturamento, CMV, variáveis, fixos e folha. Lucro e margem são calculados a partir deles, com as fórmulas acima.
+- Mudar um preço ou custo depois não altera meses já salvos.
+- Só dá para salvar o mês atual e o anterior. Mês não salvo aparece como falha no gráfico.
+
 ## Testes
 
 `npm test` executa `src/lib/calculos.test.ts`, com casos calculados à mão, incluindo:
