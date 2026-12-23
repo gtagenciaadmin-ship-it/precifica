@@ -754,6 +754,49 @@ export function gerarRelatorioLucratividadeProduto(
     .sort((a, b) => b.lucro - a.lucro);
 }
 
+export interface LinhaProdutoCanal {
+  chave: string;
+  canal: string;
+  produto: string;
+  quantidade: number;
+  preco: number;
+  faturamento: number;
+  lucro: number;
+  margemPercentual: number;
+}
+
+/**
+ * Vendas do mês por canal e por produto em cada canal. Devolve listas vazias enquanto
+ * nenhuma venda foi atribuída a um canal: só com "Sem canal" não há o que comparar.
+ */
+export function gerarRelatorioCanais(
+  resumo: ResumoFinanceiro,
+  produtos: ProdutoServico[],
+  custosVariaveis: CustoVariavel[],
+  canais: CanalEmpresa[] = []
+): { canais: LinhaFinanceiraCanal[]; produtos: LinhaProdutoCanal[] } {
+  if (!resumo.canais.some(c => c.id && c.quantidadeVendida > 0)) return { canais: [], produtos: [] };
+  const parteOperacional = resumo.faturamentoBruto > 0 ? resumo.custosOperacionais / resumo.faturamentoBruto : 0;
+  const vendas = produtos.filter(p => p.ativo).map(produto => ({ produto, linhas: calcularVendasProduto(produto, custosVariaveis, canais).linhas }));
+
+  return {
+    canais: resumo.canais.filter(c => c.quantidadeVendida > 0),
+    // Mesma ordem de resumo.canais, com "Sem canal" por último.
+    produtos: resumo.canais.flatMap((canal, posicao) => vendas
+      .filter(v => v.linhas[posicao].quantidade > 0)
+      .map(({ produto, linhas }) => {
+        const { preco, quantidade, custoVariavel } = linhas[posicao];
+        const lucro = (preco - calcularCMVProduto(produto) - custoVariavel - preco * parteOperacional) * quantidade;
+        const faturamento = preco * quantidade;
+        return {
+          chave: `${canal.id ?? 'sem-canal'}-${produto.id}`, canal: canal.nome, produto: produto.nome,
+          quantidade, preco, faturamento, lucro, margemPercentual: faturamento > 0 ? (lucro / faturamento) * 100 : 0,
+        };
+      })
+      .sort((a, b) => b.lucro - a.lucro)),
+  };
+}
+
 /**
  * Relatório de folha de pagamento
  */
