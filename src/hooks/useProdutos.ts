@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import type { ProdutoServico, CustoVariavel, CustoFixo, Funcionario, Configuracoes, Ingrediente, CanalVendaConfig } from '@/types';
-import { getProdutosServicos, saveProdutosServicos, gerarId } from '@/lib/utils';
+import { gerarId } from '@/lib/utils';
+import { useColecao } from './useDados';
 import {
   calcularCustoVariavelPorVenda,
   calcularPrecoSugerido,
@@ -24,48 +25,7 @@ export function useProdutos(
   funcionarios: Funcionario[],
   configuracoes: Configuracoes
 ) {
-  const [produtos, setProdutos] = useState<ProdutoServico[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const data = getProdutosServicos();
-    // Migrar produtos antigos para ter ingredientes e canaisVenda
-    const migrados = data.map(p => ({
-      ...p,
-      ingredientes: p.ingredientes || [],
-      canaisVenda: p.canaisVenda || [],
-    }));
-    setProdutos(migrados);
-    setLoading(false);
-  }, []);
-
-  const adicionar = useCallback((produto: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const novo: ProdutoServico = {
-      ...produto,
-      ingredientes: produto.ingredientes || [],
-      canaisVenda: produto.canaisVenda || [],
-      id: gerarId(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const atualizados = [...produtos, novo];
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const editar = useCallback((id: string, dados: Partial<ProdutoServico>) => {
-    const atualizados = produtos.map(p =>
-      p.id === id ? { ...p, ...dados, updatedAt: new Date().toISOString() } : p
-    );
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const remover = useCallback((id: string) => {
-    const atualizados = produtos.filter(p => p.id !== id);
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
+  const { itens: produtos, loading, adicionar, editar, remover } = useColecao<ProdutoServico>('produtosServicos');
 
   const alternarAtivo = useCallback((id: string) => {
     const produto = produtos.find(p => p.id === id);

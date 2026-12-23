@@ -167,7 +167,6 @@ export default function DashboardPage() {
               variant="outline"
               onClick={() => {
                 inicializarDadosExemplo();
-                window.location.reload();
               }}
               className="min-h-[48px] touch-manipulation"
             >
@@ -342,7 +341,6 @@ export default function DashboardPage() {
                 size="sm"
                 onClick={() => {
                   inicializarDadosExemplo();
-                  window.location.reload();
                 }}
                 className="min-h-[44px] touch-manipulation"
               >
