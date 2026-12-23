@@ -27,9 +27,19 @@ Todas as telas (Dashboard, Relatórios, Produtos e Serviços, Ponto de Equilíbr
 ## Regras de consistência
 
 - Faturamento nunca é tratado como lucro.
-- Taxas de canal entram uma única vez (ver `calcularCustosCanal` em `useProdutos.ts`).
+- Taxas de canal entram uma única vez (ver "Canais de venda").
 - Custo negativo não é zerado silenciosamente: aparece como está para que o erro de cadastro seja visto.
 - Produtos inativos não entram em nenhum indicador.
+
+## Canais de venda
+
+- As taxas ficam no canal (configurações da empresa). Cada produto guarda o preço e a quantidade vendida em cada canal (`vendasPorCanal`). Preço vazio usa o preço normal.
+- Custo do canal por unidade = preço × (comissão + pagamento + outras taxas) + taxa fixa + entrega + outros custos.
+- **As taxas do canal substituem** as de cartão, Pix, aplicativo e pagamento online cadastradas no produto, para não descontar duas vezes. Se o canal tem entrega, ela substitui o frete. Se o canal não usa embalagem, a do produto é ignorada. Impostos, comissão de vendedor e os demais custos do produto continuam valendo, sobre o preço do canal.
+- A quantidade do mês do produto é o total. O que não foi atribuído a um canal fica em "Sem canal", com o preço e as taxas do produto. Se a soma dos canais passa do total, vale a soma.
+- Custos fixos e folha são divididos pelo faturamento, também entre os canais. A soma dos canais, mais "Sem canal", é igual ao resultado da empresa.
+- Preço para a margem desejada = (CMV + custos em R$) ÷ (1 − custos em % − parte dos fixos e folha − margem desejada).
+- Os canais antigos, com taxas dentro do produto, continuam visíveis só para comparação e não entram no resultado.
 
 ## Histórico mensal
 

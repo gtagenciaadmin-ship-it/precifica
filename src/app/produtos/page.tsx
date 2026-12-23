@@ -220,7 +220,7 @@ export default function ProdutosPage() {
   const produtosInativos = produtos.filter(p => !p.ativo);
 
   // Calcular totais
-  const totalFaturamento = produtosAtivos.reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
+  const totalFaturamento = produtosAtivos.reduce((sum, p) => sum + getProdutoComCalculos(p).faturamento, 0);
   const totalCustoDireto = produtosAtivos.reduce((sum, p) => {
     const item = getProdutoComCalculos(p);
     return sum + (item.custoDiretoCalculado || 0) * p.quantidadeVendidaMes;
@@ -440,6 +440,7 @@ export default function ProdutosPage() {
                         const item = getProdutoComCalculos(row);
                         const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
                         const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
+                        const qtdCanais = (config.canais ?? []).filter(c => row.vendasPorCanal?.some(v => v.canalId === c.id)).length;
                         return (
                           <div>
                             <p className="font-medium text-stone-950 dark:text-stone-50">{row.nome}</p>
@@ -452,9 +453,9 @@ export default function ProdutosPage() {
                                   Ficha Técnica
                                 </Badge>
                               )}
-                              {hasCanais && (
+                              {qtdCanais > 0 && (
                                 <Badge variant="success" size="sm" className="text-xs">
-                                  {row.canaisVenda.length} Canal(is)
+                                  {qtdCanais} {qtdCanais === 1 ? 'canal' : 'canais'}
                                 </Badge>
                               )}
                             </div>
@@ -547,6 +548,7 @@ export default function ProdutosPage() {
               const item = getProdutoComCalculos(row);
               const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
               const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
+                        const qtdCanais = (config.canais ?? []).filter(c => row.vendasPorCanal?.some(v => v.canalId === c.id)).length;
               const isExpanded = expandedRows.has(row.id);
               const lucroUnid = item.lucroUnitario ?? (row.precoVendaAtual - item.custoTotal);
               const corLucro = lucroUnid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
@@ -565,8 +567,8 @@ export default function ProdutosPage() {
                           {hasIngredientes && (
                             <Badge variant="info" size="sm" className="text-xs shrink-0">Ficha Técnica</Badge>
                           )}
-                          {hasCanais && (
-                            <Badge variant="success" size="sm" className="text-xs shrink-0">{row.canaisVenda.length} Canal(is)</Badge>
+                          {qtdCanais > 0 && (
+                            <Badge variant="success" size="sm" className="text-xs shrink-0">{qtdCanais} {qtdCanais === 1 ? 'canal' : 'canais'}</Badge>
                           )}
                           <Badge variant={row.ativo ? 'success' : 'default'} size="sm" className="text-xs shrink-0">
                             {row.ativo ? 'Ativo' : 'Inativo'}
@@ -642,11 +644,11 @@ export default function ProdutosPage() {
                           </div>
                           <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 col-span-2">
                             <p className="text-stone-500 dark:text-stone-400 text-xs">Faturamento Mensal</p>
-                            <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(row.precoVendaAtual * row.quantidadeVendidaMes)}</p>
+                            <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(item.faturamento)}</p>
                           </div>
                           <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 col-span-2">
                             <p className="text-stone-500 dark:text-stone-400 text-xs">Lucro Mensal</p>
-                            <p className={`font-semibold ${corLucro}`}>{formatarMoeda(lucroUnid * row.quantidadeVendidaMes)}</p>
+                            <p className={`font-semibold ${item.lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{formatarMoeda(item.lucro)}</p>
                           </div>
                         </div>
 
@@ -655,10 +657,10 @@ export default function ProdutosPage() {
                           <div>
                             <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-2 flex items-center gap-2">
                               <Target className="w-4 h-4 text-amber-600" />
-                              Canais de Venda
+                              Canais antigos (só comparação)
                             </h4>
                             <div className="space-y-2">
-                              {row.canaisVenda.map((canal) => {
+                              {item.canaisVenda.map((canal) => {
                                 const alerta = canal.alerta || 'OK';
                                 const custoTotal = canal.custoTotal || 0;
                                 const margemContribuicaoPercentual = canal.margemContribuicaoPercentual || 0;
@@ -748,6 +750,7 @@ export default function ProdutosPage() {
             rascunho={rascunho}
             custosVariaveis={custosVariaveis}
             insumos={insumos}
+            canais={config.canais}
             onSave={handleSave}
             loading={false}
             onCancel={handleCloseModal}

@@ -14,7 +14,9 @@ export function useConfiguracoes() {
   }, []);
 
   const resetar = useCallback(() => {
-    saveConfiguracoes(CONFIGURACOES_PADRAO);
+    // Os canais são cadastro da empresa, não preferência: restaurar o padrão não pode apagá-los.
+    const { canais } = getConfiguracoes();
+    saveConfiguracoes(canais ? { ...CONFIGURACOES_PADRAO, canais } : CONFIGURACOES_PADRAO);
   }, []);
 
   return { config, loading, atualizar, resetar };

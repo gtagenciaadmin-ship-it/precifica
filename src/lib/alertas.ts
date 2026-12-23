@@ -36,6 +36,12 @@ export function gerarAlertas(
     titulo: 'Vendas abaixo do ponto de equilíbrio', detalhe: `Faltam ${formatarMoeda(pontoEquilibrioReais - resumo.faturamentoBruto)} no mês`,
   });
 
+  const canaisPrejuizo = resumo.canais.filter(c => c.id && c.faturamento > 0 && c.lucro < 0);
+  if (canaisPrejuizo.length) alertas.push({
+    id: 'canal-prejuizo', nivel: 'critico', href: '/canais',
+    titulo: contar(canaisPrejuizo.length, 'canal de venda dá prejuízo', 'canais de venda dão prejuízo'), detalhe: listar(canaisPrejuizo.map(c => c.nome)),
+  });
+
   const semCusto = ativos.filter(p => p.categoria === 'produto' && calcularCMVProduto(p) === 0);
   if (semCusto.length) alertas.push({
     id: 'sem-custo', nivel: 'atencao', href: '/produtos',

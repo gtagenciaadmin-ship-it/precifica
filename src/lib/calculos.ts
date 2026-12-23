@@ -1,5 +1,7 @@
 import { CATEGORIA_CUSTO_FIXO_LABELS, CATEGORIA_CUSTO_VARIAVEL_LABELS } from '@/types';
 import type {
+  CanalEmpresa,
+  CategoriaCustoVariavel,
   CustoFixo,
   Funcionario,
   CustoVariavel,
@@ -169,11 +171,12 @@ export function calcularTotalCustosFixos(custosFixos: CustoFixo[]): number {
 export function calcularCustoVariavelPorVenda(
   produto: ProdutoServico,
   custosVariaveis: CustoVariavel[],
-  precoVenda: number
+  precoVenda: number,
+  ignorar: readonly CategoriaCustoVariavel[] = []
 ): number {
   return produto.custosVariaveisIds
     .map(id => custosVariaveis.find(cv => cv.id === id))
-    .filter((cv): cv is CustoVariavel => cv !== undefined && cv.ativo)
+    .filter((cv): cv is CustoVariavel => cv !== undefined && cv.ativo && !ignorar.includes(cv.categoria))
     .reduce((total, cv) => {
       switch (cv.tipoCalculo) {
         case 'fixo_por_venda':
@@ -198,20 +201,85 @@ export function calcularRateioCustosFixosFolha(
   produto: ProdutoServico,
   produtos: ProdutoServico[],
   totalCustosFixos: number,
-  totalFolha: number
+  totalFolha: number,
+  canais: CanalEmpresa[] = []
 ): number {
   const faturamentoTotal = produtos
     .filter(p => p.ativo)
-    .reduce((sum, p) => sum + (p.precoVendaAtual * p.quantidadeVendidaMes), 0);
+    .reduce((sum, p) => sum + calcularVendasProduto(p, [], canais).faturamento, 0);
 
-  const quantidade = produto.quantidadeVendidaMes || 0;
-  if (faturamentoTotal === 0 || quantidade <= 0) return 0;
+  if (faturamentoTotal === 0 || calcularVendasProduto(produto, [], canais).quantidade <= 0) return 0;
 
-  const faturamentoProduto = produto.precoVendaAtual * produto.quantidadeVendidaMes;
-  const participacao = faturamentoProduto / faturamentoTotal;
-  const rateioMensal = (totalCustosFixos + totalFolha) * participacao;
+  // Proporcional ao faturamento: cada real vendido carrega a mesma parte dos custos operacionais.
+  return (totalCustosFixos + totalFolha) * (produto.precoVendaAtual / faturamentoTotal);
+}
 
-  return rateioMensal / quantidade;
+/** Cartão, Pix e aplicativo passam a ser os do canal. Somar os dois descontaria a mesma taxa duas vezes. */
+export function categoriasSubstituidas(canal: CanalEmpresa): CategoriaCustoVariavel[] {
+  return [
+    'taxa_maquininha', 'taxa_pix', 'taxa_delivery', 'taxa_pagamento_online',
+    ...(canal.entrega > 0 ? ['frete' as const] : []),
+    ...(canal.usaEmbalagem ? [] : ['embalagem' as const]),
+  ];
+}
+
+/** Taxas e custos do canal em uma unidade vendida por `preco`. */
+export function calcularTaxasCanal(canal: CanalEmpresa, preco: number): number {
+  return preco * (canal.comissao + canal.taxaPagamento + canal.outrasTaxas) / 100
+    + canal.taxaFixa + canal.entrega + canal.outrosCustos;
+}
+
+export interface LinhaVenda {
+  canal: CanalEmpresa | null; // null = venda sem canal, com o preço e as taxas do produto
+  preco: number;
+  quantidade: number;
+  taxasCanal: number; // por unidade
+  custoVariavel: number; // por unidade, já com as taxas do canal
+}
+
+/**
+ * Divide as vendas do mês de um produto entre os canais. O que não foi atribuído a
+ * nenhum canal fica na linha sem canal, com o preço normal.
+ */
+export function calcularVendasProduto(produto: ProdutoServico, custosVariaveis: CustoVariavel[], canais: CanalEmpresa[] = []) {
+  const linhas: LinhaVenda[] = canais.map(canal => {
+    const venda = produto.vendasPorCanal?.find(v => v.canalId === canal.id);
+    const preco = venda?.preco || produto.precoVendaAtual || 0;
+    const taxasCanal = calcularTaxasCanal(canal, preco);
+    return {
+      canal, preco, taxasCanal,
+      quantidade: Math.max(0, venda?.quantidade || 0),
+      custoVariavel: taxasCanal + calcularCustoVariavelPorVenda(produto, custosVariaveis, preco, categoriasSubstituidas(canal)),
+    };
+  });
+  const nosCanais = linhas.reduce((soma, l) => soma + l.quantidade, 0);
+  const preco = produto.precoVendaAtual || 0;
+  linhas.push({
+    canal: null, preco, taxasCanal: 0,
+    quantidade: nosCanais > 0 ? Math.max(0, (produto.quantidadeVendidaMes || 0) - nosCanais) : produto.quantidadeVendidaMes || 0,
+    custoVariavel: calcularCustoVariavelPorVenda(produto, custosVariaveis, preco),
+  });
+  return {
+    linhas,
+    quantidade: linhas.reduce((soma, l) => soma + l.quantidade, 0),
+    faturamento: linhas.reduce((soma, l) => soma + l.preco * l.quantidade, 0),
+    custosVariaveis: linhas.reduce((soma, l) => soma + l.custoVariavel * l.quantidade, 0),
+  };
+}
+
+/**
+ * Preço no canal para chegar à margem desejada depois de todos os custos.
+ * `parteOperacional` é a fração de cada real vendido que paga fixos e folha.
+ * Devolve null quando as taxas e a margem somam 100% ou mais: nenhum preço resolve.
+ */
+export function calcularPrecoCanal(
+  produto: ProdutoServico, custosVariaveis: CustoVariavel[], canal: CanalEmpresa, parteOperacional: number, margemDesejada: number
+): number | null {
+  const custo = (preco: number) => calcularTaxasCanal(canal, preco)
+    + calcularCustoVariavelPorVenda(produto, custosVariaveis, preco, categoriasSubstituidas(canal));
+  const fixo = custo(0);
+  const sobra = 1 - (custo(1) - fixo) - parteOperacional - margemDesejada / 100;
+  return sobra > 0.0001 ? (calcularCMVProduto(produto) + fixo) / sobra : null;
 }
 
 /**
@@ -235,7 +303,7 @@ export function calcularCustoTotalProduto(
   const custoVariavel = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual || 0);
 
   // Rateio de custos fixos e folha (por unidade, baseado na participação no faturamento)
-  const rateio = calcularRateioCustosFixosFolha(produto, todosProdutos, totalCustosFixos, totalFolha);
+  const rateio = calcularRateioCustosFixosFolha(produto, todosProdutos, totalCustosFixos, totalFolha, configuracoes.canais);
 
   // Sem Math.max: custo negativo indica erro de cadastro e deve aparecer, não ser zerado.
   // A validação do formulário impede valores negativos ao salvar.
@@ -415,38 +483,15 @@ export function calcularPontoEquilibrio(
   custosVariaveis: CustoVariavel[],
   configuracoes: Configuracoes
 ): PontoEquilibrioResult {
-  const totalCustosFixos = calcularTotalCustosFixos(custosFixos);
-  const totalFolha = calcularTotalFolha(funcionarios, configuracoes);
-  const custosFixosTotais = totalCustosFixos + totalFolha;
+  // Todos os totais vêm da camada central, então batem com o Dashboard e os canais.
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, configuracoes);
+  const custosFixosTotais = resumo.custosOperacionais;
+  const unidadesTotais = resumo.produtos.reduce((soma, p) => soma + p.quantidadeVendida, 0);
+  const porUnidade = (total: number) => (unidadesTotais > 0 ? total / unidadesTotais : 0);
 
-  // Calcula custos variáveis médios ponderados pelo faturamento
-  let custoVariavelMedio = 0;
-  let cmvMedio = 0;
-  let cmvTotalMensal = 0;
-  let faturamentoTotal = 0;
-  let precoMedio = 0;
-
-  const produtosAtivos = produtos.filter(p => p.ativo);
-
-  produtosAtivos.forEach(produto => {
-    const faturamentoProduto = produto.precoVendaAtual * produto.quantidadeVendidaMes;
-    faturamentoTotal += faturamentoProduto;
-    precoMedio += produto.precoVendaAtual * produto.quantidadeVendidaMes;
-
-    const custoVariavelProduto = calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual);
-    custoVariavelMedio += custoVariavelProduto * produto.quantidadeVendidaMes;
-
-    // CMV entra na margem de contribuição, igual ao Dashboard e aos Relatórios.
-    cmvTotalMensal += calcularCMVProduto(produto) * produto.quantidadeVendidaMes;
-  });
-
-  if (faturamentoTotal > 0) {
-    // Unidades vendidas no mês (sem o "+1" que existia antes e distorcia a média)
-    const unidadesTotais = produtosAtivos.reduce((sum, p) => sum + p.quantidadeVendidaMes, 0);
-    custoVariavelMedio = custoVariavelMedio / unidadesTotais;
-    cmvMedio = cmvTotalMensal / unidadesTotais;
-    precoMedio = faturamentoTotal / unidadesTotais; // preço médio ponderado pelas unidades
-  }
+  const custoVariavelMedio = porUnidade(resumo.custosVariaveis);
+  const cmvMedio = porUnidade(resumo.cmv);
+  const precoMedio = porUnidade(resumo.faturamentoBruto);
 
   const margemContribuicao = precoMedio - cmvMedio - custoVariavelMedio;
   const margemContribuicaoPercentual = precoMedio > 0 ? (margemContribuicao / precoMedio) * 100 : 0;
@@ -460,9 +505,7 @@ export function calcularPontoEquilibrio(
     : 0;
 
   const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
-  // Lucro atual vem da camada central, com a mesma fórmula do Dashboard.
-  const lucroAtual = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, configuracoes).resultadoOperacional;
-  const faltandoParaMeta = Math.max(0, metaLucro - lucroAtual);
+  const faltandoParaMeta = Math.max(0, metaLucro - resumo.resultadoOperacional);
 
   return {
     custosFixosTotais,
@@ -565,6 +608,20 @@ export interface LinhaFinanceiraProduto {
   margemPercentual: number;
 }
 
+export interface LinhaFinanceiraCanal {
+  id: string | null; // null = vendas sem canal
+  nome: string;
+  quantidadeVendida: number;
+  faturamento: number;
+  cmv: number;
+  taxasCanal: number; // já incluídas em custosVariaveis
+  custosVariaveis: number;
+  margemContribuicao: number;
+  rateioOperacional: number;
+  lucro: number;
+  margemPercentual: number;
+}
+
 export interface ResumoFinanceiro {
   faturamentoBruto: number;
   cmv: number;
@@ -577,6 +634,8 @@ export interface ResumoFinanceiro {
   resultadoOperacional: number;
   margemPercentual: number;
   produtos: LinhaFinanceiraProduto[];
+  /** Um item por canal da empresa, mais as vendas sem canal. A soma é igual ao total da empresa. */
+  canais: LinhaFinanceiraCanal[];
 }
 
 export function calcularResumoFinanceiro(
@@ -591,17 +650,13 @@ export function calcularResumoFinanceiro(
   const folha = calcularTotalFolha(funcionarios, configuracoes);
   const custosOperacionais = custosFixosTotal + folha;
 
-  const faturamentoTotal = ativos.reduce(
-    (soma, p) => soma + p.precoVendaAtual * (p.quantidadeVendidaMes || 0),
-    0
-  );
+  const canaisEmpresa = configuracoes.canais ?? [];
+  const vendas = ativos.map(p => calcularVendasProduto(p, custosVariaveis, canaisEmpresa));
+  const faturamentoTotal = vendas.reduce((soma, v) => soma + v.faturamento, 0);
 
-  const produtosFinanceiros: LinhaFinanceiraProduto[] = ativos.map(produto => {
-    const quantidade = produto.quantidadeVendidaMes || 0;
-    const faturamento = produto.precoVendaAtual * quantidade;
+  const produtosFinanceiros: LinhaFinanceiraProduto[] = ativos.map((produto, indice) => {
+    const { quantidade, faturamento, custosVariaveis: custosVariaveisProduto } = vendas[indice];
     const cmv = calcularCMVProduto(produto) * quantidade;
-    const custosVariaveisProduto =
-      calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual) * quantidade;
     const margemContribuicao = faturamento - cmv - custosVariaveisProduto;
     const rateioOperacional = faturamentoTotal > 0
       ? custosOperacionais * (faturamento / faturamentoTotal)
@@ -626,6 +681,29 @@ export function calcularResumoFinanceiro(
   const soma = (campo: keyof LinhaFinanceiraProduto) =>
     produtosFinanceiros.reduce((total, linha) => total + (linha[campo] as number), 0);
 
+  const canais: LinhaFinanceiraCanal[] = [...canaisEmpresa, null].map((canal, posicao) => {
+    const somar = (valor: (linha: LinhaVenda, produto: ProdutoServico) => number) =>
+      vendas.reduce((total, v, i) => total + valor(v.linhas[posicao], ativos[i]) * v.linhas[posicao].quantidade, 0);
+    const faturamento = somar(l => l.preco);
+    const cmvCanal = somar((_, p) => calcularCMVProduto(p));
+    const variaveis = somar(l => l.custoVariavel);
+    const margem = faturamento - cmvCanal - variaveis;
+    const rateio = faturamentoTotal > 0 ? custosOperacionais * (faturamento / faturamentoTotal) : 0;
+    return {
+      id: canal?.id ?? null,
+      nome: canal?.nome ?? 'Sem canal',
+      quantidadeVendida: somar(() => 1),
+      faturamento,
+      cmv: cmvCanal,
+      taxasCanal: somar(l => l.taxasCanal),
+      custosVariaveis: variaveis,
+      margemContribuicao: margem,
+      rateioOperacional: rateio,
+      lucro: margem - rateio,
+      margemPercentual: faturamento > 0 ? ((margem - rateio) / faturamento) * 100 : 0,
+    };
+  });
+
   const cmv = soma('cmv');
   const custosVariaveisTotal = soma('custosVariaveis');
   const margemContribuicao = faturamentoTotal - cmv - custosVariaveisTotal;
@@ -645,6 +723,7 @@ export function calcularResumoFinanceiro(
     resultadoOperacional,
     margemPercentual: faturamentoTotal > 0 ? (resultadoOperacional / faturamentoTotal) * 100 : 0,
     produtos: produtosFinanceiros,
+    canais,
   };
 }
 
@@ -714,38 +793,32 @@ export function gerarRelatorioFolhaPagamento(
  */
 export function gerarRelatorioTaxas(
   produtos: ProdutoServico[],
-  custosVariaveis: CustoVariavel[]
+  custosVariaveis: CustoVariavel[],
+  canais: CanalEmpresa[] = []
 ): RelatorioTaxas[] {
+  const TAXAS: CategoriaCustoVariavel[] = ['taxa_maquininha', 'taxa_pix', 'taxa_delivery', 'taxa_pagamento_online', 'impostos_venda'];
   const taxasPorTipo: Record<string, { total: number; quantidade: number }> = {};
+  let faturamentoTotal = 0;
+  const somar = (tipo: string, total: number, quantidade: number) => {
+    taxasPorTipo[tipo] ??= { total: 0, quantidade: 0 };
+    taxasPorTipo[tipo].total += total;
+    taxasPorTipo[tipo].quantidade += quantidade;
+  };
 
   produtos.filter(p => p.ativo).forEach(produto => {
-    const qtd = produto.quantidadeVendidaMes;
-    produto.custosVariaveisIds.forEach(id => {
-      const cv = custosVariaveis.find(c => c.id === id && c.ativo);
-      if (cv && ['taxa_maquininha', 'taxa_pix', 'taxa_delivery', 'taxa_pagamento_online', 'impostos_venda'].includes(cv.categoria)) {
-        let valor = 0;
-        switch (cv.tipoCalculo) {
-          case 'fixo_por_venda':
-            valor = cv.valor * qtd;
-            break;
-          case 'percentual_preco':
-            valor = (produto.precoVendaAtual * cv.valor / 100) * qtd;
-            break;
-          case 'percentual_faturamento':
-            valor = (produto.precoVendaAtual * cv.valor / 100) * qtd;
-            break;
-        }
-        const label = CATEGORIA_CUSTO_VARIAVEL_LABELS[cv.categoria] ?? cv.categoria;
-        if (!taxasPorTipo[label]) taxasPorTipo[label] = { total: 0, quantidade: 0 };
-        taxasPorTipo[label].total += valor;
-        taxasPorTipo[label].quantidade += qtd;
-      }
+    const vendas = calcularVendasProduto(produto, custosVariaveis, canais);
+    faturamentoTotal += vendas.faturamento;
+    vendas.linhas.filter(l => l.quantidade > 0).forEach(({ canal, preco, quantidade, taxasCanal }) => {
+      if (canal) somar(`Taxas do canal ${canal.nome}`, taxasCanal * quantidade, quantidade);
+      const ignorar = canal ? categoriasSubstituidas(canal) : [];
+      produto.custosVariaveisIds.forEach(id => {
+        const cv = custosVariaveis.find(c => c.id === id && c.ativo);
+        if (!cv || !TAXAS.includes(cv.categoria) || ignorar.includes(cv.categoria)) return;
+        const valor = cv.tipoCalculo === 'fixo_por_venda' ? cv.valor : preco * cv.valor / 100;
+        somar(CATEGORIA_CUSTO_VARIAVEL_LABELS[cv.categoria] ?? cv.categoria, valor * quantidade, quantidade);
+      });
     });
   });
-
-  const faturamentoTotal = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
 
   return Object.entries(taxasPorTipo).map(([tipo, data]) => ({
     tipo,

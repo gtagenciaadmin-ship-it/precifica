@@ -49,7 +49,7 @@ export default function RelatoriosPage() {
     produtos, custosVariaveis, custosFixos, funcionarios, config
   );
   const relatorioFolha = gerarRelatorioFolhaPagamento(funcionarios, config);
-  const relatorioTaxas = gerarRelatorioTaxas(produtos, custosVariaveis);
+  const relatorioTaxas = gerarRelatorioTaxas(produtos, custosVariaveis, config.canais);
 
   const handleExport = () => {
     if (exportFormat === 'pdf') {

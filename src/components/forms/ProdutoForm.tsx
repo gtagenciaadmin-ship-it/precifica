@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { CampoNumero } from '@/components/canais/CampoNumero';
 import type {
   ProdutoServico,
   CategoriaProduto,
@@ -8,6 +10,8 @@ import type {
   Ingrediente,
   CanalVendaConfig,
   CanalVenda,
+  CanalEmpresa,
+  VendaCanal,
   Insumo,
 } from '@/types';
 import {
@@ -19,7 +23,7 @@ import { Input, Select, Button, Badge } from '@/components/ui';
 import { formatarMoeda, formatarPercentual } from '@/lib/calculos';
 import { custoPorUnidadeBase } from '@/hooks/useInsumos';
 import type { RascunhoProduto } from '@/hooks/useProdutos';
-import { Plus, Trash2, Edit2, X, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, Edit2, X } from 'lucide-react';
 
 interface ProdutoFormProps {
   produto?: ProdutoServico | null;
@@ -27,6 +31,7 @@ interface ProdutoFormProps {
   rascunho?: RascunhoProduto | null;
   custosVariaveis: CustoVariavel[];
   insumos?: Insumo[];
+  canais?: CanalEmpresa[];
   onSave: (dados: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>) => void;
   loading?: boolean;
   onCancel: () => void;
@@ -43,7 +48,7 @@ const numeroDoCampo = (valor: string): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], onSave, loading, onCancel }: ProdutoFormProps) {
+export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], canais = [], onSave, loading, onCancel }: ProdutoFormProps) {
   const [formData, setFormData] = useState<Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>>({
     nome: '',
     categoria: 'produto',
@@ -76,6 +81,7 @@ export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], 
         margemLucroDesejada: produto.margemLucroDesejada,
         quantidadeVendidaMes: produto.quantidadeVendidaMes,
         canaisVenda: produto.canaisVenda || [],
+        vendasPorCanal: produto.vendasPorCanal || [],
         ativo: produto.ativo,
       });
     } else if (rascunho) {
@@ -117,6 +123,15 @@ export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], 
     ? ((formData.precoVendaAtual - custoDiretoCalculado) / formData.precoVendaAtual) * 100
     : 0;
 
+  // Canais excluídos da empresa e linhas vazias não são salvos
+  const vendasValidas = (formData.vendasPorCanal ?? []).filter(v => canais.some(c => c.id === v.canalId) && (v.preco > 0 || v.quantidade > 0));
+  const vendidoNosCanais = vendasValidas.reduce((soma, v) => soma + v.quantidade, 0);
+  const mudarVenda = (canalId: string, campos: Partial<VendaCanal>) => {
+    const vendas = formData.vendasPorCanal ?? [];
+    const atual = vendas.find(v => v.canalId === canalId) ?? { canalId, preco: 0, quantidade: 0 };
+    handleChange('vendasPorCanal', [...vendas.filter(v => v.canalId !== canalId), { ...atual, ...campos }]);
+  };
+
   const validate = () => {
     const newErrors: Partial<Record<string, string>> = {};
 
@@ -148,12 +163,14 @@ export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], 
         ...formData,
         ingredientes: ingredientesValidos,
         custoDireto: custoDiretoCalculado,
+        vendasPorCanal: vendasValidas,
+        quantidadeVendidaMes: Math.max(formData.quantidadeVendidaMes, vendidoNosCanais),
       };
       onSave(dadosParaSalvar);
     }
   };
 
-  const handleChange = (field: string, value: string | number | boolean | string[] | Ingrediente[] | CanalVendaConfig[]) => {
+  const handleChange = (field: string, value: string | number | boolean | string[] | Ingrediente[] | CanalVendaConfig[] | VendaCanal[]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: undefined }));
@@ -273,25 +290,6 @@ export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], 
 
   const abrirEdicaoCanal = (canal: CanalVendaConfig) => {
     setEditandoCanal({ ...canal });
-  };
-
-  const novoCanal = () => {
-    setEditandoCanal({
-      id: '',
-      canal: 'proprio',
-      precoVenda: 0,
-      comissaoPlataforma: 0,
-      taxaPublicidade: 0,
-      desconto: 0,
-      taxaMaquininha: 0,
-      taxaPix: 0,
-      taxaPagamentoOnline: 0,
-      embalagem: 0,
-      custoEntrega: 0,
-      custoMotoboy: 0,
-      impostos: 0,
-      comissaoVendedor: 0,
-    });
   };
 
   const removerCanal = (id: string) => {
@@ -565,69 +563,50 @@ export function ProdutoForm({ produto, rascunho, custosVariaveis, insumos = [], 
 
   const renderSecaoCanais = () => (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div>
         <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Canais de Venda</h3>
-        <Button variant="secondary" size="sm" onClick={novoCanal}>
-          <Plus className="w-4 h-4 mr-1" /> Adicionar Canal
-        </Button>
+        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">As taxas de cada canal ficam em Canais de Venda. Aqui você informa só o preço e a quantidade.</p>
       </div>
 
-      {formData.canaisVenda.length === 0 ? (
-        <div className="text-center py-12 bg-stone-50 dark:bg-stone-800 rounded-lg border-2 border-dashed border-stone-200 dark:border-stone-700">
-          <p className="text-stone-500 dark:text-stone-400 mb-4">Nenhum canal de venda configurado</p>
-          <p className="text-sm text-stone-400 dark:text-stone-500 mb-4">
-            Configure preços diferentes para iFood, 99Food, Próprio, WhatsApp, etc.
-          </p>
-          <Button variant="outline" onClick={novoCanal}>
-            <Plus className="w-4 h-4 mr-1" /> Adicionar primeiro canal
-          </Button>
+      {canais.length === 0 ? (
+        <div className="rounded-lg border-2 border-dashed border-stone-200 bg-stone-50 px-4 py-8 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-400">
+          <p>Sua empresa ainda não tem canais de venda. Salve este produto e depois cadastre os canais.</p>
+          <Link href="/canais" className="mt-2 inline-flex min-h-[44px] items-center font-medium text-teal-700 hover:underline dark:text-teal-400">Ir para Canais de Venda</Link>
         </div>
       ) : (
-        <div className="space-y-4">
-          {formData.canaisVenda.map((canal) => (
-            <div key={canal.id} className="bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 p-4">
-              <div className="flex items-start justify-between gap-4 mb-3">
-                <div className="flex items-center gap-3">
-                  <Badge variant={canal.alerta === 'PREJUÍZO' ? 'danger' : canal.alerta === 'BAIXA MARGEM' ? 'warning' : 'success'} size="md">
-                    {CANAL_VENDA_LABELS[canal.canal] || canal.nomePersonalizado || canal.canal}
-                  </Badge>
-                  {canal.alerta && canal.alerta !== 'OK' && (
-                    <Badge variant={canal.alerta === 'PREJUÍZO' ? 'danger' : 'warning'} size="sm">
-                      {canal.alerta === 'PREJUÍZO' ? <AlertTriangle className="w-3 h-3 mr-1" /> : <AlertTriangle className="w-3 h-3 mr-1" />}
-                      {canal.alerta}
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => abrirEdicaoCanal(canal)} aria-label="Editar">
-                    <Edit2 className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => removerCanal(canal.id)} aria-label="Remover">
-                    <Trash2 className="w-4 h-4 text-red-500" />
-                  </Button>
-                </div>
+        <div className="space-y-3">
+          {canais.map(canal => {
+            const venda = formData.vendasPorCanal?.find(v => v.canalId === canal.id);
+            return (
+              <div key={`${produto?.id ?? 'novo'}-${canal.id}`} className="grid grid-cols-2 items-end gap-3 rounded-lg border border-stone-200 p-3 dark:border-stone-700 sm:grid-cols-[1fr_9rem_9rem]">
+                <p className="col-span-2 font-medium text-stone-900 dark:text-stone-100 sm:col-span-1 sm:self-center">{canal.nome}</p>
+                <CampoNumero rotulo="Preço (R$)" nome={`Preço em ${canal.nome}`} valor={venda?.preco ?? 0} vazio={formatarMoeda(formData.precoVendaAtual)} onChange={preco => mudarVenda(canal.id, { preco })} />
+                <CampoNumero rotulo="Qtd. no mês" nome={`Quantidade em ${canal.nome}`} inteiro valor={venda?.quantidade ?? 0} vazio="0" onChange={quantidade => mudarVenda(canal.id, { quantidade })} />
               </div>
+            );
+          })}
+          <p className="text-sm text-stone-600 dark:text-stone-300" role="status">
+            {vendidoNosCanais > formData.quantidadeVendidaMes
+              ? `A soma dos canais (${vendidoNosCanais}) passa do total do mês (${formData.quantidadeVendidaMes}). Ao salvar, o total vira ${vendidoNosCanais}.`
+              : `Total do mês: ${formData.quantidadeVendidaMes}. Sem canal: ${formData.quantidadeVendidaMes - vendidoNosCanais}.`}
+          </p>
+          <p className="text-xs text-stone-500 dark:text-stone-400">Preço vazio usa o preço normal do produto.</p>
+        </div>
+      )}
 
-              <div className="grid gap-4 md:grid-cols-4 text-sm">
-                <div>
-                  <span className="text-stone-500 dark:text-stone-400">Preço Venda:</span>
-                  <div className="font-semibold text-stone-900 dark:text-stone-100">{formatarMoeda(canal.precoVenda)}</div>
-                </div>
-                <div>
-                  <span className="text-stone-500 dark:text-stone-400">Custo Total:</span>
-                  <div className="font-semibold text-stone-900 dark:text-stone-100">{formatarMoeda(canal.custoTotal || 0)}</div>
-                </div>
-                <div>
-                  <span className="text-stone-500 dark:text-stone-400">Margem Contrib.:</span>
-                  <div className="font-semibold text-stone-900 dark:text-stone-100">{formatarPercentual(canal.margemContribuicaoPercentual || 0)}</div>
-                </div>
-                <div>
-                  <span className="text-stone-500 dark:text-stone-400">Lucro/Unid.:</span>
-                  <div className={`font-semibold ${(canal.lucro || 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                    {formatarMoeda(canal.lucro || 0)}
-                  </div>
-                </div>
-              </div>
+      {formData.canaisVenda.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Canais antigos deste produto</h4>
+          <p className="text-xs text-stone-500 dark:text-stone-400">Têm taxas próprias, servem só para comparar e não entram no resultado da empresa.</p>
+          {formData.canaisVenda.map(canal => (
+            <div key={canal.id} className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 px-3 dark:border-stone-700">
+              <span className="text-sm text-stone-700 dark:text-stone-200">
+                {canal.nomePersonalizado || CANAL_VENDA_LABELS[canal.canal] || canal.canal}: {formatarMoeda(canal.precoVenda)}
+              </span>
+              <span className="flex">
+                <Button type="button" variant="ghost" size="sm" onClick={() => abrirEdicaoCanal(canal)} aria-label="Editar"><Edit2 className="w-4 h-4" /></Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => removerCanal(canal.id)} aria-label="Remover"><Trash2 className="w-4 h-4 text-red-500" /></Button>
+              </span>
             </div>
           ))}
         </div>

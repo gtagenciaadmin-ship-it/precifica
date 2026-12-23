@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, AlertTriangle, ArrowRight, CalendarCheck,  BarChart3, Building2, CheckCircle, CircleDollarSign, FileText, Package, Percent, Plus, Scale, Sparkles, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowRight, CalendarCheck,  BarChart3, Building2, CheckCircle, CircleDollarSign, FileText, Package, Percent, Plus, Scale, Sparkles, Store, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { CustosPorCategoriaChart, EvolucaoMensalChart } from '@/components/charts';
 import { SalvarMes } from '@/components/historico/SalvarMes';
@@ -369,6 +369,26 @@ export default function DashboardPage() {
             <CustosPorCategoriaChart data={custosPorCategoria.map(c => ({ name: c.categoria, value: c.total }))} />
           </Card>
         </div>
+
+        {resumo.canais.some(c => c.id && c.faturamento > 0) && (
+          <Card>
+            <Titulo icone={Store} texto="Desempenho por canal" link={{ href: '/canais', texto: 'Ver' }} />
+            <ul className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+              {resumo.canais.filter(c => c.faturamento > 0).sort((a, b) => b.faturamento - a.faturamento).map(canal => (
+                <li key={canal.id ?? 'sem-canal'}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate text-stone-700 dark:text-stone-200">{canal.nome}</span>
+                    <span className="whitespace-nowrap font-semibold tabular-nums text-stone-950 dark:text-stone-50">{formatarMoeda(canal.faturamento)}</span>
+                  </div>
+                  <Barra percentual={doFaturamento(canal.faturamento)} cor="bg-violet-500" />
+                  <p className={`mt-1 text-xs ${canal.lucro < 0 ? 'text-red-600 dark:text-red-400' : TEXTO_FRACO}`}>
+                    {canal.lucro < 0 ? 'Prejuízo' : 'Lucro'} de {formatarMoeda(Math.abs(canal.lucro))}, margem de {formatarPercentual(canal.margemPercentual)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         {porLucro.length > 0 && (
           <Card>
