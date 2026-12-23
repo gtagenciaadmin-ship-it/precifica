@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button, Badge, Modal, Table, Input } from '@/components/ui';
 import { ProdutoForm } from '@/components/forms';
@@ -48,7 +49,14 @@ export default function ProdutosPage() {
   const [editingProduto, setEditingProduto] = useState<typeof produtos[0] | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [busca, setBusca] = useState('');
+  // A busca do topo abre esta página com ?busca=nome
+  const buscaDaUrl = useSearchParams().get('busca') ?? '';
+  const [busca, setBusca] = useState(buscaDaUrl);
+  const [ultimaBuscaDaUrl, setUltimaBuscaDaUrl] = useState(buscaDaUrl);
+  if (buscaDaUrl !== ultimaBuscaDaUrl) {
+    setUltimaBuscaDaUrl(buscaDaUrl);
+    setBusca(buscaDaUrl);
+  }
   const [categoriaFiltro, setCategoriaFiltro] = useState<'todas' | CategoriaProduto>('todas');
   const [rascunho, setRascunho] = useState<RascunhoProduto | null>(null);
   const [modoRascunho, setModoRascunho] = useState<'duplicar' | 'sugestao' | null>(null);
@@ -238,17 +246,17 @@ export default function ProdutosPage() {
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
         {/* Header */}
-        <div className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white p-6 text-slate-950 shadow-[0_20px_55px_-30px_rgba(15,23,42,0.28)] sm:p-8 dark:border-stone-800 dark:bg-stone-900 dark:text-white">
-          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-200/60 blur-2xl dark:bg-teal-900/30" />
+        <div className="relative overflow-hidden rounded-3xl border border-stone-100 bg-white p-6 text-stone-950 shadow-[0_20px_55px_-30px_rgba(15,23,42,0.28)] sm:p-8 dark:border-stone-800 dark:bg-stone-900 dark:text-white">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-violet-200/60 blur-2xl dark:bg-teal-900/30" />
           <div className="pointer-events-none absolute right-16 bottom-[-90px] h-40 w-40 rounded-full border-[22px] border-teal-100/80 dark:border-teal-900/30" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-teal-600 dark:text-teal-300"><span className="h-2 w-2 rounded-full bg-cyan-400" /> Centro de precificação</p>
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-stone-950 dark:text-white">
               <Box className="h-6 w-6 text-teal-600 dark:text-teal-300" />
               Produtos e Serviços
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-stone-300">
+            <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-300">
               Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
@@ -263,7 +271,7 @@ export default function ProdutosPage() {
             </a>
             <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={event => importarPlanilha(event.target.files?.[0])} />
           </div>
-          <Button variant="secondary" onClick={() => handleOpenModal()} className="w-full rounded-full !bg-slate-950 !text-white shadow-lg shadow-slate-950/20 hover:!bg-teal-700 sm:w-auto dark:!bg-teal-500 dark:!text-slate-950 dark:hover:!bg-teal-400">
+          <Button variant="secondary" onClick={() => handleOpenModal()} className="w-full rounded-full !bg-stone-950 !text-white hover:!bg-teal-700 sm:w-auto dark:!bg-teal-600 dark:hover:!bg-teal-700">
             <Plus className="w-4 h-4" />
             Novo Produto/Serviço
           </Button>

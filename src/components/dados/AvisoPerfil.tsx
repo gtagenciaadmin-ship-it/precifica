@@ -17,5 +17,5 @@ export function AvisoPerfil() {
     : SO_GESTOR.includes(rota) ? 'Você pode consultar esta página, mas só o gestor da empresa pode alterar.'
     : null;
   if (!texto) return null;
-  return <p role="note" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{texto}</p>;
+  return <p role="note" className="mb-4 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-300">{texto}</p>;
 }

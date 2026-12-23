@@ -3,7 +3,10 @@
 import { ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { Logo } from './Logo';
+import { clsx } from 'clsx';
 import { useTema } from '@/hooks';
+import { useMenuRecolhido } from '@/hooks/useMenuRecolhido';
 import { AvisoPerfil } from '@/components/dados/AvisoPerfil';
 import { ToastProvider } from '@/hooks/useToast';
 import { MobileMenuProvider } from '@/context/MobileMenuContext';
@@ -14,13 +17,14 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const { mounted } = useTema();
+  const { recolhido } = useMenuRecolhido();
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-stone-50 dark:bg-stone-900">
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950">
         <div className="flex h-screen items-center justify-center">
           <div className="animate-pulse flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-teal-600" />
+            <Logo />
             <div className="w-32 h-8 rounded-lg bg-stone-200 dark:bg-stone-700" />
           </div>
         </div>
@@ -33,9 +37,9 @@ export function Layout({ children }: LayoutProps) {
       <ToastProvider>
         <div className="min-h-screen bg-stone-50 dark:bg-stone-950">
           <Sidebar />
-          <div className="lg:pl-64">
+          <div className={clsx('transition-[padding] duration-200', recolhido ? 'lg:pl-20' : 'lg:pl-64')}>
             <Header />
-            <main className="min-h-[calc(100vh-4rem)] bg-[#f3f7f7] bg-[radial-gradient(circle_at_100%_0%,rgba(13,148,136,0.13),transparent_30%),radial-gradient(circle_at_0%_100%,rgba(245,158,11,0.07),transparent_25%)] p-4 lg:p-6 dark:bg-stone-950 dark:bg-[radial-gradient(circle_at_100%_0%,rgba(13,148,136,0.14),transparent_30%),radial-gradient(circle_at_0%_100%,rgba(245,158,11,0.08),transparent_25%)]">
+            <main className="min-h-[calc(100vh-4rem)] p-4 lg:p-6">
               <div className="mx-auto max-w-7xl"><AvisoPerfil />{children}</div>
             </main>
           </div>

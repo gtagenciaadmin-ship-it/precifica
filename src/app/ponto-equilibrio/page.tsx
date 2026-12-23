@@ -54,6 +54,10 @@ export default function PontoEquilibrioPage() {
     );
   }
 
+  const unidadesVendidas = produtos.filter(p => p.ativo).reduce((soma, p) => soma + p.quantidadeVendidaMes, 0);
+  const precoMedio = unidadesVendidas > 0 ? faturamentoAtual / unidadesVendidas : 0;
+  const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
+
   return (
     <Layout>
       <div className="max-w-6xl mx-auto space-y-6">
@@ -171,7 +175,7 @@ export default function PontoEquilibrioPage() {
                       <div>
                         <p className="text-stone-600 dark:text-stone-400">Margem de Contribuição Unitária</p>
                         <p className="font-mono text-stone-900 dark:text-white">
-                          Preço Médio - Custo Variável Médio = {formatarMoeda(pontoEquilibrio.margemContribuicao)}
+                          Preço Médio - Ingredientes - Custo Variável = {formatarMoeda(pontoEquilibrio.margemContribuicao)}
                         </p>
                       </div>
                       <div>
@@ -253,7 +257,7 @@ export default function PontoEquilibrioPage() {
                     </p>
                     <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
                       {pontoEquilibrio.faltandoParaMeta > 0
-                        ? 'Faturamento adicional necessário para atingir a meta de lucro'
+                        ? 'Lucro que ainda falta para atingir a meta'
                         : 'Parabéns! Sua empresa já atingiu a meta de lucro desejada.'}
                     </p>
                   </div>
@@ -281,7 +285,7 @@ export default function PontoEquilibrioPage() {
                         <p className="text-stone-600 dark:text-stone-400">Vendas Adicionais (est.)</p>
                         <p className="font-bold text-teal-600 dark:text-teal-400">
                           {pontoEquilibrio.margemContribuicao > 0
-                            ? formatarNumero(Math.ceil(Math.max(0, empresa.metaFaturamentoMensal - faturamentoAtual) / pontoEquilibrio.margemContribuicao))
+                            ? formatarNumero(Math.ceil(Math.max(0, empresa.metaFaturamentoMensal - faturamentoAtual) / precoMedio))
                             : '—'}
                         </p>
                       </div>
@@ -308,7 +312,7 @@ export default function PontoEquilibrioPage() {
               Análise de Sensibilidade - Cenários
             </CardTitle>
             <CardDescription>
-              Veja como mudanças no preço ou nos custos afetam o ponto de equilíbrio
+              Simulação aproximada, em vendas por mês. O custo por venda soma ingredientes, taxas e outros custos variáveis.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -322,7 +326,7 @@ export default function PontoEquilibrioPage() {
                       <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">Margem Unit.</th>
                       <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">P.E. (R$)</th>
                       <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">P.E. (Unid.)</th>
-                      <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">Vendas p/ Meta</th>
+                      <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">Vendas p/ Meta de Lucro</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
@@ -330,19 +334,19 @@ export default function PontoEquilibrioPage() {
                       { label: 'Atual', precoMult: 1, custoMult: 1 },
                       { label: '+10% Preço', precoMult: 1.1, custoMult: 1 },
                       { label: '-10% Preço', precoMult: 0.9, custoMult: 1 },
-                      { label: '+10% Custo Variável', precoMult: 1, custoMult: 1.1 },
-                      { label: '-10% Custo Variável', precoMult: 1, custoMult: 0.9 },
+                      { label: '+10% Custo por Venda', precoMult: 1, custoMult: 1.1 },
+                      { label: '-10% Custo por Venda', precoMult: 1, custoMult: 0.9 },
                       { label: '+10% Preço / -10% Custo', precoMult: 1.1, custoMult: 0.9 },
                     ].map((cenario) => {
-                      const precoMedio = faturamentoAtual / produtos.filter(p => p.ativo).reduce((s, p) => s + p.quantidadeVendidaMes, 1);
-                      const custoVarMedio = pontoEquilibrio.custosVariaveisMedios;
+                      // Custo por venda = ingredientes + variáveis, a mesma base do card acima
+                      const custoVarMedio = precoMedio - pontoEquilibrio.margemContribuicao;
                       const novoPreco = precoMedio * cenario.precoMult;
                       const novoCusto = custoVarMedio * cenario.custoMult;
                       const novaMargem = novoPreco - novoCusto;
                       const novaMargemPerc = novoPreco > 0 ? (novaMargem / novoPreco) * 100 : 0;
                       const peReais = novaMargemPerc > 0 ? custosFixosTotais / (novaMargemPerc / 100) : 0;
                       const peUnid = novaMargem > 0 ? custosFixosTotais / novaMargem : 0;
-                      const vendasMeta = novaMargem > 0 ? (empresa.metaFaturamentoMensal - faturamentoAtual) / novaMargem : 0;
+                      const vendasMeta = novaMargem > 0 ? (custosFixosTotais + metaLucro) / novaMargem : 0;
 
                       return (
                         <tr key={cenario.label} className="hover:bg-stone-50 dark:hover:bg-stone-800/50">

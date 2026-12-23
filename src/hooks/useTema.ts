@@ -1,70 +1,47 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useSyncExternalStore } from 'react';
 
-type Tema = 'light' | 'dark' | 'system';
+export type Tema = 'light' | 'dark' | 'system';
 
-export function useTema() {
-  const [tema, setTema] = useState<Tema>('light');
-  const [temaResolvido, setTemaResolvido] = useState<'light' | 'dark'>('light');
-  const [mounted, setMounted] = useState(false);
+const CHAVE = 'precifica_tema';
+const ouvintes = new Set<() => void>();
 
-  useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem('tema') as Tema | null;
-    if (saved) {
-      setTema(saved);
-    }
-  }, []);
+/**
+ * A chave antiga ('tema') era gravada como 'light' mesmo sem a pessoa escolher,
+ * então só aproveitamos dela a opção 'system'.
+ */
+function lerTema(): Tema {
+  const salvo = localStorage.getItem(CHAVE);
+  if (salvo === 'light' || salvo === 'dark' || salvo === 'system') return salvo;
+  return localStorage.getItem('tema') === 'system' ? 'system' : 'dark';
+}
 
-  useEffect(() => {
-    if (!mounted) return;
+function aplicar() {
+  const tema = lerTema();
+  const escuro = tema === 'dark' || (tema === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', escuro);
+  ouvintes.forEach(ouvinte => ouvinte());
+}
 
-    const resolverTema = (t: Tema): 'light' | 'dark' => {
-      if (t === 'system') {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      return t;
-    };
-
-    const resolvido = resolverTema(tema);
-    setTemaResolvido(resolvido);
-    document.documentElement.classList.toggle('dark', resolvido === 'dark');
-    localStorage.setItem('tema', tema);
-  }, [tema, mounted]);
-
-  useEffect(() => {
-    if (!mounted) return;
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      if (tema === 'system') {
-        const resolvido = mediaQuery.matches ? 'dark' : 'light';
-        setTemaResolvido(resolvido);
-        document.documentElement.classList.toggle('dark', resolvido === 'dark');
-      }
-    };
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [tema, mounted]);
-
-  const alternarTema = useCallback(() => {
-    const temas: Tema[] = ['light', 'dark', 'system'];
-    const indiceAtual = temas.indexOf(tema);
-    const proximoIndice = (indiceAtual + 1) % temas.length;
-    setTema(temas[proximoIndice]);
-  }, [tema]);
-
-  const definirTema = useCallback((novoTema: Tema) => {
-    setTema(novoTema);
-  }, []);
-
-  return {
-    tema,
-    temaResolvido,
-    mounted,
-    alternarTema,
-    definirTema,
+function assinar(ouvinte: () => void) {
+  ouvintes.add(ouvinte);
+  const sistema = window.matchMedia('(prefers-color-scheme: dark)');
+  sistema.addEventListener('change', aplicar);
+  return () => {
+    ouvintes.delete(ouvinte);
+    sistema.removeEventListener('change', aplicar);
   };
+}
+
+function definirTema(tema: Tema) {
+  localStorage.setItem(CHAVE, tema);
+  aplicar();
+}
+
+/** Tema único para o app: o menu do usuário e as Configurações mudam o mesmo valor. */
+export function useTema() {
+  const tema = useSyncExternalStore(assinar, lerTema, () => 'dark' as Tema);
+  const mounted = useSyncExternalStore(assinar, () => true, () => false);
+  return { tema, mounted, definirTema };
 }

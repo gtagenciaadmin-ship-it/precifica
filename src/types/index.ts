@@ -233,16 +233,6 @@ export interface RelatorioTaxas {
   percentualFaturamento: number;
 }
 
-export interface ComparacaoMensal {
-  mes: string;
-  faturamento: number;
-  custosFixos: number;
-  custosVariaveis: number;
-  folha: number;
-  lucro: number;
-  margem: number;
-}
-
 export interface Configuracoes {
   moeda: 'BRL';
   impostosPadrao: number; // percentual
