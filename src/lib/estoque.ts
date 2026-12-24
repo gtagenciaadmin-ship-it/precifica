@@ -1,4 +1,4 @@
-import type { Insumo, ProdutoServico, UnidadeBase } from '@/types';
+import type { Insumo, ProdutoServico, UnidadeBase, UnidadeCompra } from '@/types';
 import { custoPorUnidadeBase, quantidadeBase } from '@/hooks/useInsumos';
 import { calcularCMVIngredientes } from '@/lib/calculos';
 
@@ -79,4 +79,29 @@ export function calcularCompra(insumo: Insumo, embalagens: number, valorTotal: n
   const quantidade = embalagens * quantidadeBase(insumo);
   const precoCompra = embalagens > 0 ? valorTotal / embalagens : 0;
   return { quantidade, precoCompra, variacao: precoCompra > 0 ? variacao(precoCompra, insumo.precoCompra) : null };
+}
+
+const normalizar = (texto: string) => texto.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+export const insumoPeloNome = (insumos: Insumo[], nome: string) =>
+  insumos.find(i => i.ativo && normalizar(i.nome) === normalizar(nome));
+
+const BASE_DA_COMPRA: Record<UnidadeCompra, UnidadeBase> = { kg: 'g', g: 'g', l: 'ml', ml: 'ml', cx: 'un', pct: 'un', un: 'un' };
+
+/** Unidade informada na Operação, no formato do cadastro de insumos. */
+export function unidadeParaInsumo(unidade: string): { unidadeCompra: UnidadeCompra; unidadeBase: UnidadeBase } {
+  const chave = normalizar(unidade);
+  const unidadeCompra = (chave in BASE_DA_COMPRA ? chave : 'un') as UnidadeCompra;
+  return { unidadeCompra, unidadeBase: BASE_DA_COMPRA[unidadeCompra] };
+}
+
+/** Quantas embalagens do insumo equivalem ao informado. Zero quando não dá para saber: a pessoa preenche. */
+export function embalagensDaCompra(insumo: Insumo, quantidade: number, unidade: string): number {
+  const chave = normalizar(unidade);
+  const { nome, fator } = UNIDADE_ESTOQUE[insumo.unidadeBase];
+  const naBase = chave === nome ? quantidade * fator : chave === insumo.unidadeBase ? quantidade : null;
+  if (naBase === null) return (chave === 'cx' || chave === 'pct') && chave === insumo.unidadeCompra ? quantidade : 0;
+  const embalagens = naBase / quantidadeBase(insumo);
+  // Sem conta exata (5 un de um pacote com 12), arredondar deixaria o estoque errado.
+  return Math.abs(embalagens - Number(embalagens.toFixed(3))) < 1e-9 ? Number(embalagens.toFixed(3)) : 0;
 }
