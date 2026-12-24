@@ -1,34 +1,23 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import type { Configuracoes } from '@/types';
 import { getConfiguracoes, saveConfiguracoes, CONFIGURACOES_PADRAO } from '@/lib/utils';
+import { useDado, useEstadoDados } from './useDados';
 
 export function useConfiguracoes() {
-  const [config, setConfig] = useState<Configuracoes>(CONFIGURACOES_PADRAO);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const data = getConfiguracoes();
-    setConfig(data);
-    setLoading(false);
-  }, []);
+  const config = useDado<Configuracoes>('configuracoes', CONFIGURACOES_PADRAO);
+  const loading = useEstadoDados().status !== 'pronto';
 
   const atualizar = useCallback((dados: Partial<Configuracoes>) => {
-    const novaConfig = { ...config, ...dados };
-    setConfig(novaConfig);
-    saveConfiguracoes(novaConfig);
-  }, [config]);
-
-  const resetar = useCallback(() => {
-    setConfig(CONFIGURACOES_PADRAO);
-    saveConfiguracoes(CONFIGURACOES_PADRAO);
+    saveConfiguracoes({ ...getConfiguracoes(), ...dados });
   }, []);
 
-  return {
-    config,
-    loading,
-    atualizar,
-    resetar,
-  };
+  const resetar = useCallback(() => {
+    // Os canais são cadastro da empresa, não preferência: restaurar o padrão não pode apagá-los.
+    const { canais } = getConfiguracoes();
+    saveConfiguracoes(canais ? { ...CONFIGURACOES_PADRAO, canais } : CONFIGURACOES_PADRAO);
+  }, []);
+
+  return { config, loading, atualizar, resetar };
 }

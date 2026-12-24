@@ -2,11 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Layout } from '@/components/layout';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from '@/components/ui';
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Modal } from '@/components/ui';
 import { useAuth } from '@/components/auth/AuthProvider';
+import Link from 'next/link';
+import { EntradaCompra } from '@/components/estoque/EntradaCompra';
+import { useEstadoDados } from '@/hooks/useDados';
+import { useEstoque } from '@/hooks/useEstoque';
+import { useInsumos } from '@/hooks/useInsumos';
+import { formatarQuantidade, insumosEmFalta, saldoDoInsumo } from '@/lib/estoque';
 import { createClient } from '@/lib/supabase/client';
 import { ServicosTimes } from '@/components/operacao/ServicosTimes';
-import { ClipboardCheck, Copy, ExternalLink, PackagePlus, RefreshCw, ShoppingCart, Trash2, Warehouse } from 'lucide-react';
+import { ClipboardCheck, Copy, ExternalLink, RefreshCw, ShoppingCart, Trash2, Warehouse } from 'lucide-react';
 
 type Task = { id: string; label: string; required: boolean };
 type PurchaseItem = { id: string; name: string; quantity: number; unit: string; priority: string; status?: string; purchasedQuantity?: number; cost?: number };
@@ -18,6 +24,10 @@ const novoId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? c
 
 export default function OperacaoPage() {
   const { user } = useAuth();
+  const dados = useEstadoDados();
+  const { insumos } = useInsumos();
+  const estoque = useEstoque();
+  const emFalta = insumosEmFalta(insumos, estoque.saldos);
   const supabase = useMemo(() => createClient(), []);
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [link, setLink] = useState<LinkRow | null>(null);
@@ -29,6 +39,7 @@ export default function OperacaoPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [stock, setStock] = useState<StockItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [entrada, setEntrada] = useState<{ submission: Submission; item: PurchaseItem } | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -142,40 +153,38 @@ export default function OperacaoPage() {
     }
   };
 
-  const atualizarCompra = async (submission: Submission, itemId: string, status: string) => {
-    if (!tenantId) return;
+  const atualizarCompra = async (submission: Submission, itemId: string, status: string): Promise<boolean> => {
+    if (!tenantId) return false;
     const itens = submission.purchase_items.map(item => item.id === itemId ? { ...item, status } : item);
     const { error } = await supabase.from('operation_submissions').update({ purchase_items: itens }).eq('id', submission.id);
-    if (error) { setMessage(error.message); return; }
+    if (error) { setMessage(error.message); return false; }
     setSubmissions(current => current.map(item => item.id === submission.id ? { ...item, purchase_items: itens } : item));
+    return true;
   };
 
-  const abastecerEstoque = async (submission: Submission, item: PurchaseItem) => {
-    if (!tenantId) return;
-    const existente = stock.find(itemEstoque => itemEstoque.name.toLowerCase() === item.name.toLowerCase() && itemEstoque.unit === item.unit);
-    const quantidade = Number(item.purchasedQuantity || item.quantity || 0);
-    if (quantidade <= 0) { setMessage('Informe uma quantidade comprada maior que zero antes de abastecer.'); return; }
-    let stockId = existente?.id;
-    if (existente) {
-      const novaQuantidade = Number(existente.quantity) + quantidade;
-      const novoCusto = Number(item.cost || 0);
-      const custoMedio = novoCusto > 0 && existente.quantity > 0 ? ((existente.quantity * existente.average_cost) + (quantidade * novoCusto)) / novaQuantidade : (novoCusto || existente.average_cost);
-      const { error } = await supabase.from('stock_items').update({ quantity: novaQuantidade, average_cost: custoMedio, updated_at: new Date().toISOString() }).eq('id', existente.id);
-      if (error) { setMessage(error.message); return; }
-    } else {
-      const { data, error } = await supabase.from('stock_items').insert({ tenant_id: tenantId, name: item.name, unit: item.unit, quantity: quantidade, average_cost: Number(item.cost || 0) }).select().single();
-      if (error) { setMessage(error.message); return; }
-      stockId = data.id;
-    }
-    await supabase.from('stock_movements').insert({ tenant_id: tenantId, stock_item_id: stockId, movement_type: 'entrada', quantity: quantidade, unit_cost: Number(item.cost || 0), source: `Compra informada por ${submission.employee_name}`, created_by: user?.id });
-    await atualizarCompra(submission, item.id, 'abastecido');
-    await carregar(tenantId);
-    setMessage(`${item.name} foi adicionado ao estoque.`);
+  const concluirEntrada = async () => {
+    if (!entrada) return;
+    const { submission, item } = entrada;
+    setEntrada(null);
+    const marcado = await atualizarCompra(submission, item.id, 'abastecido');
+    setMessage(marcado
+      ? `${item.name} entrou no estoque de Insumos.`
+      : `${item.name} entrou no estoque, mas o item continuou pendente aqui. Não registre de novo: use "Já está no estoque".`);
+  };
+
+  const removerAntigo = async (item: StockItem) => {
+    if (!confirm(`Remover ${item.name} (${Number(item.quantity)} ${item.unit}) do estoque antigo? Isso não muda o estoque de Insumos e não pode ser desfeito.`)) return;
+    const { error } = await supabase.from('stock_items').delete().eq('id', item.id);
+    if (error) { setMessage(`Não foi possível remover: ${error.message}`); return; }
+    setStock(atual => atual.filter(i => i.id !== item.id));
   };
 
   const adicionarTarefa = () => setTasks(current => [...current, { id: novoId(), label: '', required: false }]);
   const removerTarefa = (id: string) => setTasks(current => current.filter(task => task.id !== id));
   const editarTarefa = (id: string, label: string) => setTasks(current => current.map(task => task.id === id ? { ...task, label } : task));
+
+  // Os insumos são os da empresa carregada no app; a entrada nunca pode ir para outra.
+  const podeDarEntrada = dados.status === 'pronto' && dados.tenantId === tenantId && estoque.status === 'pronto';
 
   if (loading) return <Layout><div className="mx-auto max-w-5xl"><Card className="animate-pulse"><CardContent className="h-96" /></Card></div></Layout>;
 
@@ -199,10 +208,30 @@ export default function OperacaoPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-amber-600" />Compras recebidas</CardTitle><CardDescription>Itens enviados pelo funcionário na aba Compras.</CardDescription></CardHeader><CardContent className="space-y-4">{submissions.length === 0 ? <p className="text-sm text-stone-500">Nenhum envio recebido ainda.</p> : submissions.map(submission => <div key={submission.id} className="rounded-xl border border-stone-200 p-3 dark:border-stone-700"><div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">{submission.employee_name}</strong><span className="text-xs text-stone-500">{new Date(submission.created_at).toLocaleString('pt-BR')}</span></div>{submission.purchase_items.length === 0 ? <p className="text-sm text-stone-500">Nenhum item de compra neste envio.</p> : submission.purchase_items.map(item => <div key={item.id} className="mt-2 flex flex-col gap-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-800/60 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{item.name}</p><p className="text-xs text-stone-500">{item.quantity} {item.unit} · prioridade {item.priority}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant={item.status === 'abastecido' ? 'success' : item.status === 'comprado' ? 'info' : 'warning'}>{item.status || 'pendente'}</Badge>{item.status !== 'abastecido' && <><Button size="sm" variant="secondary" onClick={() => atualizarCompra(submission, item.id, 'comprado')}>Marcar comprado</Button><Button size="sm" onClick={() => abastecerEstoque(submission, item)}>Abastecer estoque</Button></>}</div></div>)}</div>)}</CardContent></Card>
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-amber-600" />Compras recebidas</CardTitle><CardDescription>Itens enviados pelo funcionário na aba Compras.</CardDescription></CardHeader><CardContent className="space-y-4">{submissions.length === 0 ? <p className="text-sm text-stone-500">Nenhum envio recebido ainda.</p> : submissions.map(submission => <div key={submission.id} className="rounded-xl border border-stone-200 p-3 dark:border-stone-700"><div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">{submission.employee_name}</strong><span className="text-xs text-stone-500">{new Date(submission.created_at).toLocaleString('pt-BR')}</span></div>{submission.purchase_items.length === 0 ? <p className="text-sm text-stone-500">Nenhum item de compra neste envio.</p> : submission.purchase_items.map(item => <div key={item.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-800/60"><div><p className="font-medium">{item.name}</p><p className="text-xs text-stone-500">{item.quantity} {item.unit} · prioridade {item.priority}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant={item.status === 'abastecido' ? 'success' : item.status === 'comprado' ? 'info' : 'warning'}>{item.status || 'pendente'}</Badge>{item.status !== 'abastecido' && <><Button size="sm" variant="secondary" onClick={() => atualizarCompra(submission, item.id, 'comprado')}>Marcar comprado</Button><Button size="sm" disabled={!podeDarEntrada} onClick={() => setEntrada({ submission, item })}>Dar entrada no estoque</Button><Button size="sm" variant="ghost" onClick={() => { if (confirm(`Marcar ${item.name} como já guardado, sem somar ao estoque?`)) void atualizarCompra(submission, item.id, 'abastecido'); }}>Já está no estoque</Button></>}</div></div>)}</div>)}</CardContent></Card>
 
-        <Card><CardHeader><CardTitle className="flex items-center gap-2"><Warehouse className="h-5 w-5 text-indigo-600" />Estoque atual</CardTitle><CardDescription>Entradas confirmadas nas compras aparecem aqui.</CardDescription></CardHeader><CardContent>{stock.length === 0 ? <p className="text-sm text-stone-500">Nenhuma entrada registrada ainda.</p> : <div className="space-y-2">{stock.map(item => <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"><div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="text-xs text-stone-500">Custo médio: R$ {Number(item.average_cost || 0).toFixed(2)}</p></div><div className="text-right"><p className="font-semibold">{Number(item.quantity)} {item.unit}</p><p className={`text-xs ${Number(item.quantity) <= Number(item.minimum_quantity) ? 'text-red-600' : 'text-emerald-600'}`}>{Number(item.quantity) <= Number(item.minimum_quantity) ? 'Abaixo do mínimo' : 'Normal'}</p></div></div>)}</div>}</CardContent></Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Warehouse className="h-5 w-5 text-indigo-600" />Estoque baixo</CardTitle><CardDescription>As compras recebidas entram no estoque de Insumos.</CardDescription></CardHeader>
+            <CardContent className="space-y-3">
+              {estoque.status === 'erro' || dados.status !== 'pronto' ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">Não foi possível carregar o estoque. Atualize a página.</p>
+                : estoque.status === 'carregando' ? <p className="text-sm text-stone-500 dark:text-stone-400">Carregando…</p>
+                : emFalta.length === 0 ? <p className="text-sm text-stone-500 dark:text-stone-400">{estoque.saldos.length ? 'Nenhum insumo abaixo do mínimo.' : 'Nenhum insumo com estoque registrado ainda.'}</p>
+                : <ul className="divide-y divide-stone-200 dark:divide-stone-700/70">{emFalta.map(i => <li key={i.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0 truncate font-medium">{i.nome}</span><span className="whitespace-nowrap font-semibold text-red-700 dark:text-red-400">{formatarQuantidade(saldoDoInsumo(i, estoque.saldos)!.saldo, i.unidadeBase)}</span></li>)}</ul>}
+              <Link href="/insumos" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-teal-700 hover:underline dark:text-teal-300">Ver estoque de Insumos</Link>
+            </CardContent>
+          </Card>
+          {stock.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle>Estoque antigo da Operação</CardTitle><CardDescription>Estes registros não recebem mais compras. Se ainda valem, faça uma Contagem do item em Insumos e remova daqui.</CardDescription></CardHeader>
+              <CardContent><ul className="divide-y divide-stone-200 dark:divide-stone-700/70">{stock.map(item => <li key={item.id} className="flex items-center gap-3 py-1 text-sm"><span className="min-w-0 flex-1 truncate font-medium">{item.name}</span><span className="whitespace-nowrap">{Number(item.quantity)} {item.unit}</span><button type="button" onClick={() => void removerAntigo(item)} aria-label={`Remover ${item.name} do estoque antigo`} className="flex h-11 w-11 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-red-600 dark:text-stone-400 dark:hover:bg-stone-800"><Trash2 className="h-4 w-4" /></button></li>)}</ul></CardContent>
+            </Card>
+          )}
+        </div>
       </div>
+      <Modal isOpen={!!entrada} onClose={() => setEntrada(null)} title="Dar entrada no estoque" size="lg">
+        {entrada && <EntradaCompra item={{ ...entrada.item, quantity: Number(entrada.item.purchasedQuantity || entrada.item.quantity || 0) }} estoque={estoque} aoRegistrar={() => void concluirEntrada()} />}
+      </Modal>
     </div>
   </Layout>;
 }

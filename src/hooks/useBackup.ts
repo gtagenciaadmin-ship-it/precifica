@@ -2,7 +2,9 @@
 
 import { useCallback } from 'react';
 import type { BackupData } from '@/types';
-import { exportarBackup, importarBackup, gerarId } from '@/lib/utils';
+import { exportarBackup, importarBackup } from '@/lib/utils';
+import { CHAVES, aguardarEnvio, gravarDado, obterEstadoDados } from '@/lib/dados';
+import { createClient } from '@/lib/supabase/client';
 import { addToast } from '@/lib/utils';
 
 export function useBackup() {
@@ -25,34 +27,38 @@ export function useBackup() {
     }
   }, []);
 
-  const importar = useCallback((arquivo: File) => {
-    return new Promise<void>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = JSON.parse(e.target?.result as string) as BackupData;
-          importarBackup(data);
-          addToast('success', 'Backup importado com sucesso!');
-          resolve();
-        } catch (error) {
-          addToast('error', 'Arquivo de backup inválido');
-          reject(error);
-        }
-      };
-      reader.onerror = () => {
-        addToast('error', 'Erro ao ler arquivo');
-        reject(new Error('Erro ao ler arquivo'));
-      };
-      reader.readAsText(arquivo);
-    });
+  const importar = useCallback(async (arquivo: File) => {
+    try {
+      if (!obterEstadoDados().gestor) throw new Error('Só o gestor da empresa pode importar um backup.');
+      const data = JSON.parse(await arquivo.text()) as BackupData;
+      // Importar substitui tudo: um JSON qualquer apagaria os cadastros da empresa.
+      if (!data || !Array.isArray(data.produtosServicos) || !Array.isArray(data.custosFixos)) {
+        throw new Error('Este arquivo não é um backup do Precifica.');
+      }
+      importarBackup(data);
+      if (!(await aguardarEnvio())) throw new Error('O backup foi lido, mas não foi salvo na nuvem. Use "Tentar de novo".');
+    } catch (error) {
+      alert(error instanceof SyntaxError ? 'Arquivo de backup inválido.' : (error as Error).message);
+      throw error;
+    }
   }, []);
 
-  const limparTodosDados = useCallback(() => {
-    if (confirm('Tem certeza que deseja apagar TODOS os dados? Esta ação não pode ser desfeita.')) {
-      localStorage.clear();
-      addToast('success', 'Todos os dados foram removidos');
-      window.location.reload();
+  const limparTodosDados = useCallback(async () => {
+    if (!obterEstadoDados().gestor) {
+      alert('Só o gestor da empresa pode apagar todos os dados.');
+      return;
     }
+    if (!confirm('Tem certeza que deseja apagar TODOS os dados da empresa, inclusive o histórico mensal, para toda a equipe? Esta ação não pode ser desfeita.')) return;
+    CHAVES.forEach(chave => gravarDado(chave, null));
+    // Só limpa o navegador depois que a nuvem confirmou.
+    if (!(await aguardarEnvio())) return;
+    const { error } = await createClient().from('negocio_resultados_mensais').delete().eq('tenant_id', obterEstadoDados().tenantId!);
+    if (error) {
+      alert('Os cadastros foram apagados, mas o histórico mensal não. Tente de novo.');
+      return;
+    }
+    localStorage.clear();
+    window.location.reload();
   }, []);
 
   return {

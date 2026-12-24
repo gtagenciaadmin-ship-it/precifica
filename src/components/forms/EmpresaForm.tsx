@@ -42,8 +42,7 @@ export function EmpresaForm({ empresa, onSave, loading }: EmpresaFormProps) {
 
   const [errors, setErrors] = useState<Partial<Record<keyof Empresa, string>>>({});
 
-  // O hook carrega o localStorage depois da montagem. Sincronizar aqui evita
-  // que os dados salvos desapareçam visualmente após um refresh ou no mobile.
+  // Acompanha mudanças feitas fora do formulário (ex.: importar backup).
   useEffect(() => {
     setFormData({ ...FORMULARIO_PADRAO, ...(empresa || {}) });
     setErrors({});

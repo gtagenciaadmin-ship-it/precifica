@@ -33,10 +33,11 @@ export function Modal({
   const contentRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
-  // Memoize onClose to prevent stale closures
-  const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
+  // onClose costuma ser uma função nova a cada renderização da página. Com ela nas dependências,
+  // o efeito abaixo rodava a cada tecla e tirava o foco do campo que a pessoa estava digitando.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  const handleClose = useCallback(() => onCloseRef.current(), []);
 
   const trapFocus = useCallback((e: KeyboardEvent) => {
     if (!contentRef.current) return;

@@ -1,20 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button, Badge, Modal, Table, Input } from '@/components/ui';
 import { ProdutoForm } from '@/components/forms';
-import { useProdutos } from '@/hooks/useProdutos';
+import { useProdutos, montarCopiaProduto, type RascunhoProduto } from '@/hooks/useProdutos';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { useEmpresa } from '@/hooks/useEmpresa';
-import { useInsumos } from '@/hooks/useInsumos';
+import { useInsumos, custoPorUnidadeBase } from '@/hooks/useInsumos';
 import { useToast } from '@/hooks/useToast';
-import { CATEGORIA_PRODUTO_LABELS } from '@/types';
+import { CATEGORIA_PRODUTO_LABELS, type CategoriaProduto, type Ingrediente } from '@/types';
 import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
-import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, Target, AlertTriangle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Edit, Trash2, Box, Calculator, TrendingUp, Target, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Copy, Download, FileSpreadsheet, Search } from 'lucide-react';
+import { lerNumero, lerPlanilha } from '@/lib/planilha';
+
+const SUGESTOES_PRODUTO: { nome: string; categoria: CategoriaProduto }[] = [
+  { nome: 'Hambúrguer simples', categoria: 'produto' },
+  { nome: 'Hambúrguer duplo', categoria: 'produto' },
+  { nome: 'Combo com bebida', categoria: 'produto' },
+  { nome: 'Porção de fritas', categoria: 'produto' },
+  { nome: 'Taxa de entrega', categoria: 'servico' },
+];
+
+const normalizarTexto = (valor: unknown) =>
+  String(valor ?? '').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+const normalizarChave = (valor: unknown) => normalizarTexto(valor).replace(/[^a-z0-9]/g, '');
 
 export default function ProdutosPage() {
   const { custos: custosVariaveis } = useCustosVariaveis();
@@ -23,7 +37,7 @@ export default function ProdutosPage() {
   const { funcionarios, total: totalFolha } = useFuncionarios(config);
   const { empresa } = useEmpresa();
   const { insumos } = useInsumos();
-  const { produtos, loading, adicionar, editar, remover, alternarAtivo, getProdutoComCalculos } = useProdutos(
+  const { produtos, loading, adicionar, editar, remover, alternarAtivo, getProdutoComCalculos, importar } = useProdutos(
     custosVariaveis,
     custosFixos,
     funcionarios,
@@ -35,6 +49,28 @@ export default function ProdutosPage() {
   const [editingProduto, setEditingProduto] = useState<typeof produtos[0] | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  // A busca do topo abre esta página com ?busca=nome
+  const buscaDaUrl = useSearchParams().get('busca') ?? '';
+  const [busca, setBusca] = useState(buscaDaUrl);
+  const [ultimaBuscaDaUrl, setUltimaBuscaDaUrl] = useState(buscaDaUrl);
+  if (buscaDaUrl !== ultimaBuscaDaUrl) {
+    setUltimaBuscaDaUrl(buscaDaUrl);
+    setBusca(buscaDaUrl);
+  }
+  const [categoriaFiltro, setCategoriaFiltro] = useState<'todas' | CategoriaProduto>('todas');
+  const [rascunho, setRascunho] = useState<RascunhoProduto | null>(null);
+  const [modoRascunho, setModoRascunho] = useState<'duplicar' | 'sugestao' | null>(null);
+  const [importando, setImportando] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const produtosFiltrados = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase('pt-BR');
+    return produtos.filter(p =>
+      (categoriaFiltro === 'todas' || p.categoria === categoriaFiltro) &&
+      (!termo || `${p.nome} ${p.categoria}`.toLocaleLowerCase('pt-BR').includes(termo))
+    );
+  }, [produtos, busca, categoriaFiltro]);
 
   const handleOpenModal = (produto?: typeof produtos[0]) => {
     setEditingProduto(produto || null);
@@ -44,6 +80,101 @@ export default function ProdutosPage() {
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingProduto(null);
+    setRascunho(null);
+    setModoRascunho(null);
+  };
+
+  const abrirDuplicacao = (produto: typeof produtos[0]) => {
+    setEditingProduto(null);
+    setRascunho(montarCopiaProduto(produto));
+    setModoRascunho('duplicar');
+    setShowModal(true);
+  };
+
+  const abrirSugestao = (sugestao: typeof SUGESTOES_PRODUTO[number]) => {
+    setEditingProduto(null);
+    setRascunho({
+      nome: sugestao.nome,
+      categoria: sugestao.categoria,
+      custoDireto: 0,
+      ingredientes: [],
+      custosVariaveisIds: [],
+      precoVendaAtual: 0,
+      margemLucroDesejada: 30,
+      quantidadeVendidaMes: 0,
+      canaisVenda: [],
+      ativo: true,
+    });
+    setModoRascunho('sugestao');
+    setShowModal(true);
+  };
+
+  const importarPlanilha = async (arquivo?: File) => {
+    if (!arquivo) return;
+    setImportando(true);
+    setImportMessage('');
+    try {
+      const linhas = lerPlanilha(arquivo.name, await arquivo.arrayBuffer());
+      const valor = (linha: Record<string, unknown>, ...nomes: string[]) => {
+        const chave = Object.keys(linha).find(item => nomes.includes(normalizarChave(item)));
+        return chave ? linha[chave] : '';
+      };
+      const naoEncontrados = new Set<string>();
+      const lerIngredientes = (texto: string): Ingrediente[] => texto
+        .split(';')
+        .map(parte => parte.trim())
+        .filter(Boolean)
+        .map(parte => {
+          const [nomeRaw = '', qtdRaw = '', perdaRaw = ''] = parte.split('|').map(p => p.trim());
+          const insumo = insumos.find(i => i.ativo && normalizarTexto(i.nome) === normalizarTexto(nomeRaw));
+          if (!insumo && nomeRaw) naoEncontrados.add(nomeRaw);
+          const quantidade = lerNumero(qtdRaw);
+          const perdaPercentual = lerNumero(perdaRaw);
+          const custoUnitario = insumo ? custoPorUnidadeBase(insumo) : 0;
+          return {
+            id: crypto.randomUUID(),
+            nome: insumo?.nome ?? nomeRaw,
+            insumoId: insumo?.id,
+            quantidade,
+            unidade: insumo?.unidadeBase ?? 'un',
+            custoUnitario,
+            perdaPercentual,
+            custoTotal: quantidade * custoUnitario * (1 + perdaPercentual / 100),
+          };
+        })
+        .filter(ing => ing.nome && ing.quantidade > 0);
+
+      const dados: RascunhoProduto[] = linhas.flatMap(linha => {
+        const nome = String(valor(linha, 'nome', 'produto', 'servico', 'descricao')).trim();
+        if (!nome) return [];
+        const categoriaTexto = normalizarChave(valor(linha, 'categoria', 'tipo'));
+        const ingredientes = lerIngredientes(String(valor(linha, 'ingredientes', 'fichatecnica') ?? ''));
+        const custoDireto = ingredientes.reduce((soma, ing) => soma + ing.custoTotal, 0);
+        return [{
+          nome,
+          categoria: categoriaTexto.startsWith('serv') ? 'servico' : 'produto',
+          custoDireto,
+          ingredientes,
+          custosVariaveisIds: [],
+          precoVendaAtual: lerNumero(valor(linha, 'precovenda', 'preco', 'valor', 'precovendaatual')),
+          margemLucroDesejada: lerNumero(valor(linha, 'margemdesejada', 'margem', 'margemlucro'), 30),
+          quantidadeVendidaMes: Math.round(lerNumero(valor(linha, 'quantidademes', 'quantidadevendidames', 'quantidade', 'qtdmes'))),
+          canaisVenda: [],
+          ativo: normalizarTexto(valor(linha, 'ativo', 'status') || 'sim') !== 'nao',
+        }];
+      });
+      if (!dados.length) throw new Error('Nenhuma linha válida foi encontrada. Use o modelo de importação.');
+      const quantidade = importar(dados);
+      const aviso = naoEncontrados.size
+        ? ` Ingredientes sem correspondência no catálogo de Insumos (importados sem custo): ${[...naoEncontrados].join(', ')}.`
+        : '';
+      setImportMessage(`${quantidade} item(ns) importado(s).${aviso}`);
+    } catch (error) {
+      setImportMessage(error instanceof Error ? error.message : 'Não foi possível ler a planilha.');
+    } finally {
+      setImportando(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
   };
 
   const handleSave = (dados: Parameters<typeof adicionar>[0]) => {
@@ -89,7 +220,7 @@ export default function ProdutosPage() {
   const produtosInativos = produtos.filter(p => !p.ativo);
 
   // Calcular totais
-  const totalFaturamento = produtosAtivos.reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
+  const totalFaturamento = produtosAtivos.reduce((sum, p) => sum + getProdutoComCalculos(p).faturamento, 0);
   const totalCustoDireto = produtosAtivos.reduce((sum, p) => {
     const item = getProdutoComCalculos(p);
     return sum + (item.custoDiretoCalculado || 0) * p.quantidadeVendidaMes;
@@ -115,21 +246,32 @@ export default function ProdutosPage() {
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
         {/* Header */}
-        <div className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white p-6 text-slate-950 shadow-[0_20px_55px_-30px_rgba(15,23,42,0.28)] sm:p-8 dark:border-stone-800 dark:bg-stone-900 dark:text-white">
-          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-200/60 blur-2xl dark:bg-teal-900/30" />
+        <div className="relative overflow-hidden rounded-3xl border border-stone-100 bg-white p-6 text-stone-950 shadow-[0_20px_55px_-30px_rgba(15,23,42,0.28)] sm:p-8 dark:border-stone-800 dark:bg-stone-900 dark:text-white">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-violet-200/60 blur-2xl dark:bg-teal-900/30" />
           <div className="pointer-events-none absolute right-16 bottom-[-90px] h-40 w-40 rounded-full border-[22px] border-teal-100/80 dark:border-teal-900/30" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-teal-600 dark:text-teal-300"><span className="h-2 w-2 rounded-full bg-cyan-400" /> Centro de precificação</p>
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-stone-950 dark:text-white">
               <Box className="h-6 w-6 text-teal-600 dark:text-teal-300" />
               Produtos e Serviços
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-stone-300">
+            <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-300">
               Cadastre seus itens, defina ficha técnica, canais de venda e veja preços sugeridos por canal
             </p>
           </div>
-          <Button variant="secondary" onClick={() => handleOpenModal()} className="w-full rounded-full !bg-slate-950 !text-white shadow-lg shadow-slate-950/20 hover:!bg-teal-700 sm:w-auto dark:!bg-teal-500 dark:!text-slate-950 dark:hover:!bg-teal-400">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={importando} className="w-full rounded-full sm:w-auto">
+              <FileSpreadsheet className="w-4 h-4" />
+              {importando ? 'Importando...' : 'Importar planilha'}
+            </Button>
+            <a href="/modelos/modelo-importacao-produtos.csv" download className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-stone-200 px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800">
+              <Download className="w-4 h-4" />
+              Baixar modelo
+            </a>
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={event => importarPlanilha(event.target.files?.[0])} />
+          </div>
+          <Button variant="secondary" onClick={() => handleOpenModal()} className="w-full rounded-full !bg-stone-950 !text-white hover:!bg-teal-700 sm:w-auto dark:!bg-teal-600 dark:hover:!bg-teal-700">
             <Plus className="w-4 h-4" />
             Novo Produto/Serviço
           </Button>
@@ -219,6 +361,56 @@ export default function ProdutosPage() {
           </Card>
         </div>
 
+        {importMessage && (
+          <div role="status" className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
+            {importMessage}
+          </div>
+        )}
+
+        <Card>
+          <CardContent className="space-y-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row lg:max-w-2xl lg:flex-1">
+                <Input
+                  value={busca}
+                  onChange={e => setBusca(e.target.value)}
+                  placeholder="Buscar produto ou serviço..."
+                  iconLeft={<Search className="w-4 h-4" />}
+                  aria-label="Buscar produtos e serviços"
+                  className="flex-1"
+                />
+                <select
+                  value={categoriaFiltro}
+                  onChange={e => setCategoriaFiltro(e.target.value as typeof categoriaFiltro)}
+                  aria-label="Filtrar por categoria"
+                  className="min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                >
+                  <option value="todas">Todas as categorias</option>
+                  {Object.entries(CATEGORIA_PRODUTO_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-sm text-stone-500 dark:text-stone-400">
+                {produtosFiltrados.length} de {produtos.length} itens
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-stone-500 dark:text-stone-400">Começar com:</span>
+              {SUGESTOES_PRODUTO.map(sugestao => (
+                <button
+                  key={sugestao.nome}
+                  type="button"
+                  onClick={() => abrirSugestao(sugestao)}
+                  className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-800 hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200"
+                >
+                  {sugestao.nome}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Tabela de Produtos - Desktop */}
         <Card className="hidden lg:block">
           <CardContent>
@@ -248,6 +440,7 @@ export default function ProdutosPage() {
                         const item = getProdutoComCalculos(row);
                         const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
                         const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
+                        const qtdCanais = (config.canais ?? []).filter(c => row.vendasPorCanal?.some(v => v.canalId === c.id)).length;
                         return (
                           <div>
                             <p className="font-medium text-stone-950 dark:text-stone-50">{row.nome}</p>
@@ -260,9 +453,9 @@ export default function ProdutosPage() {
                                   Ficha Técnica
                                 </Badge>
                               )}
-                              {hasCanais && (
+                              {qtdCanais > 0 && (
                                 <Badge variant="success" size="sm" className="text-xs">
-                                  {row.canaisVenda.length} Canal(is)
+                                  {qtdCanais} {qtdCanais === 1 ? 'canal' : 'canais'}
                                 </Badge>
                               )}
                             </div>
@@ -304,6 +497,7 @@ export default function ProdutosPage() {
                     )},
                     { key: 'actions', header: '', align: 'center', render: (row) => (
                       <div className="flex items-center justify-center gap-2">
+                        <button onClick={() => abrirDuplicacao(row)} aria-label="Duplicar" title="Duplicar" className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors"><Copy className="w-4 h-4" /></button>
                         <button
                           onClick={() => handleOpenModal(row)}
                           className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors touch-manipulation"
@@ -321,7 +515,7 @@ export default function ProdutosPage() {
                       </div>
                     )},
                   ]}
-                  data={produtos}
+                  data={produtosFiltrados}
                   keyExtractor={(row) => row.id}
                   striped
                   hoverable
@@ -350,10 +544,11 @@ export default function ProdutosPage() {
               </CardContent>
             </Card>
           ) : (
-            produtos.map((row) => {
+            produtosFiltrados.map((row) => {
               const item = getProdutoComCalculos(row);
               const hasIngredientes = row.ingredientes && row.ingredientes.length > 0;
               const hasCanais = row.canaisVenda && row.canaisVenda.length > 0;
+                        const qtdCanais = (config.canais ?? []).filter(c => row.vendasPorCanal?.some(v => v.canalId === c.id)).length;
               const isExpanded = expandedRows.has(row.id);
               const lucroUnid = item.lucroUnitario ?? (row.precoVendaAtual - item.custoTotal);
               const corLucro = lucroUnid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
@@ -372,8 +567,8 @@ export default function ProdutosPage() {
                           {hasIngredientes && (
                             <Badge variant="info" size="sm" className="text-xs shrink-0">Ficha Técnica</Badge>
                           )}
-                          {hasCanais && (
-                            <Badge variant="success" size="sm" className="text-xs shrink-0">{row.canaisVenda.length} Canal(is)</Badge>
+                          {qtdCanais > 0 && (
+                            <Badge variant="success" size="sm" className="text-xs shrink-0">{qtdCanais} {qtdCanais === 1 ? 'canal' : 'canais'}</Badge>
                           )}
                           <Badge variant={row.ativo ? 'success' : 'default'} size="sm" className="text-xs shrink-0">
                             {row.ativo ? 'Ativo' : 'Inativo'}
@@ -381,6 +576,7 @@ export default function ProdutosPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
+                        <button onClick={() => abrirDuplicacao(row)} aria-label="Duplicar" title="Duplicar" className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors"><Copy className="w-4 h-4" /></button>
                         <button
                           onClick={() => handleOpenModal(row)}
                           className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors touch-manipulation"
@@ -448,11 +644,11 @@ export default function ProdutosPage() {
                           </div>
                           <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 col-span-2">
                             <p className="text-stone-500 dark:text-stone-400 text-xs">Faturamento Mensal</p>
-                            <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(row.precoVendaAtual * row.quantidadeVendidaMes)}</p>
+                            <p className="font-semibold text-stone-950 dark:text-stone-50">{formatarMoeda(item.faturamento)}</p>
                           </div>
                           <div className="bg-stone-50 dark:bg-stone-800/50 rounded-lg p-3 col-span-2">
                             <p className="text-stone-500 dark:text-stone-400 text-xs">Lucro Mensal</p>
-                            <p className={`font-semibold ${corLucro}`}>{formatarMoeda(lucroUnid * row.quantidadeVendidaMes)}</p>
+                            <p className={`font-semibold ${item.lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{formatarMoeda(item.lucro)}</p>
                           </div>
                         </div>
 
@@ -461,10 +657,10 @@ export default function ProdutosPage() {
                           <div>
                             <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-2 flex items-center gap-2">
                               <Target className="w-4 h-4 text-amber-600" />
-                              Canais de Venda
+                              Canais antigos (só comparação)
                             </h4>
                             <div className="space-y-2">
-                              {row.canaisVenda.map((canal) => {
+                              {item.canaisVenda.map((canal) => {
                                 const alerta = canal.alerta || 'OK';
                                 const custoTotal = canal.custoTotal || 0;
                                 const margemContribuicaoPercentual = canal.margemContribuicaoPercentual || 0;
@@ -544,15 +740,17 @@ export default function ProdutosPage() {
         <Modal
           isOpen={showModal}
           onClose={handleCloseModal}
-          title={editingProduto ? 'Editar Produto/Serviço' : 'Novo Produto/Serviço'}
+          title={editingProduto ? 'Editar Produto/Serviço' : modoRascunho === 'duplicar' ? 'Duplicar Produto/Serviço' : 'Novo Produto/Serviço'}
           size="full"
           closeOnOverlayClick={true}
           closeOnEscape={true}
         >
           <ProdutoForm
             produto={editingProduto}
+            rascunho={rascunho}
             custosVariaveis={custosVariaveis}
             insumos={insumos}
+            canais={config.canais}
             onSave={handleSave}
             loading={false}
             onCancel={handleCloseModal}

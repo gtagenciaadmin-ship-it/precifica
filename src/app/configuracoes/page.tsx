@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, 
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { useBackup } from '@/hooks/useBackup';
 import { useEmpresa } from '@/hooks/useEmpresa';
+import { useTema } from '@/hooks/useTema';
 import { formatarMoeda, formatarNumero } from '@/lib/calculos';
 import { Settings, Palette, Database, Shield, Bell, Moon, Sun, Monitor, Download, Upload, Trash2, AlertTriangle, CheckCircle } from 'lucide-react';
 
@@ -13,6 +14,7 @@ export default function ConfiguracoesPage() {
   const { config, loading, atualizar, resetar } = useConfiguracoes();
   const { exportar, importar, limparTodosDados } = useBackup();
   const { empresa } = useEmpresa();
+  const { tema: temaAtual, definirTema } = useTema();
 
   const [showImportModal, setShowImportModal] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -25,7 +27,6 @@ export default function ConfiguracoesPage() {
       await importar(importFile);
       setShowImportModal(false);
       setImportFile(null);
-      window.location.reload();
     } catch (error) {
       console.error(error);
     } finally {
@@ -83,11 +84,11 @@ export default function ConfiguracoesPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               {temas.map((tema) => {
                 const Icon = tema.icon;
-                const isActive = config.tema === tema.value;
+                const isActive = temaAtual === tema.value;
                 return (
                   <button
                     key={tema.value}
-                    onClick={() => atualizar({ tema: tema.value })}
+                    onClick={() => definirTema(tema.value)}
                     className={clsx(
                       'flex flex-col items-center gap-3 p-6 rounded-lg border-2 transition-all',
                       isActive
@@ -244,7 +245,7 @@ export default function ConfiguracoesPage() {
               <p className="text-sm text-stone-700 dark:text-stone-300">
                 <strong>O backup inclui:</strong> Dados da empresa, custos fixos, funcionários, custos variáveis,
                 produtos/serviços e configurações. O arquivo JSON pode ser usado para restaurar os dados
-                em outra instalação ou após reinstalação.
+                em outra instalação ou após reinstalação. O histórico mensal não entra no arquivo.
               </p>
             </div>
           </CardContent>
@@ -314,7 +315,7 @@ export default function ConfiguracoesPage() {
               <div>
                 <p className="font-medium text-red-700 dark:text-red-400">Limpar Todos os Dados</p>
                 <p className="text-sm text-red-600 dark:text-red-500 mt-1">
-                  Remove permanentemente empresa, custos, funcionários, produtos e configurações. Não pode ser desfeito.
+                  Remove permanentemente empresa, custos, funcionários, insumos com estoque e compras, produtos e configurações para toda a equipe, além dos dados deste navegador. Não pode ser desfeito.
                 </p>
               </div>
               <Button variant="danger" onClick={limparTodosDados}>
@@ -337,7 +338,7 @@ export default function ConfiguracoesPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Versão</p>
-                <p className="font-medium text-stone-900 dark:text-white">1.0.0</p>
+                <p className="font-medium text-stone-900 dark:text-white">2.0</p>
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Tecnologia</p>
@@ -345,7 +346,7 @@ export default function ConfiguracoesPage() {
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Armazenamento</p>
-                <p className="font-medium text-stone-900 dark:text-white">localStorage (navegador)</p>
+                <p className="font-medium text-stone-900 dark:text-white">Nuvem (Supabase)</p>
               </div>
               <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-lg">
                 <p className="text-stone-500 dark:text-stone-400">Idioma</p>
@@ -358,7 +359,7 @@ export default function ConfiguracoesPage() {
               <p className="text-sm text-teal-700 dark:text-teal-400">
                 Sistema de precificação completo para pequenas empresas brasileiras.
                 Calcula custos fixos, variáveis, folha de pagamento, ponto de equilíbrio e preços sugeridos.
-                Todos os dados ficam salvos localmente no seu navegador (localStorage).
+                Os cadastros ficam na nuvem, separados por empresa. Notas fiscais e o tema ainda ficam só neste navegador.
               </p>
             </div>
           </CardContent>

@@ -1,12 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { CustosPorCategoriaChart, ESTILO_TOOLTIP } from '@/components/charts';
 import { Layout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button, Badge, Select, Table } from '@/components/ui';
 import { useEmpresa } from '@/hooks/useEmpresa';
 import { useCustosFixos } from '@/hooks/useCustosFixos';
 import { useFuncionarios } from '@/hooks/useFuncionarios';
+import { HistoricoTabela } from '@/components/historico/HistoricoTabela';
+import { useHistorico } from '@/hooks/useHistorico';
 import { useProdutos } from '@/hooks/useProdutos';
+import { nomeMes } from '@/lib/historico';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import {
@@ -15,17 +20,20 @@ import {
   formatarNumero,
   gerarRelatorioCustosCategoria,
   gerarRelatorioLucratividadeProduto,
+  calcularResumoFinanceiro,
   gerarRelatorioFolhaPagamento,
   gerarRelatorioTaxas,
-  gerarComparacaoMensal,
+  gerarRelatorioCanais,
 } from '@/lib/calculos';
 import { exportarBackup } from '@/lib/utils';
-import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, BarChart3, AlertTriangle, Calendar, TrendingUp } from 'lucide-react';
+import { FileText, Download, Table as TableIcon, Users, DollarSign, Package, BarChart3, AlertTriangle, Calendar, Store, TrendingUp } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { clsx } from 'clsx';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+
+const corResultado = (valor: number) => (valor >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400');
 
 export default function RelatoriosPage() {
   const { empresa } = useEmpresa();
@@ -35,7 +43,8 @@ export default function RelatoriosPage() {
   const { produtos } = useProdutos(custosVariaveis, custosFixos, funcionarios, useConfiguracoes().config);
   const { config } = useConfiguracoes();
 
-  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas' | 'comparacao'>('custos');
+  const historico = useHistorico();
+  const [activeTab, setActiveTab] = useState<'custos' | 'lucratividade' | 'folha' | 'taxas' | 'canais' | 'historico'>('custos');
   const [exportFormat, setExportFormat] = useState<'pdf' | 'excel'>('pdf');
 
   // Gerar relatórios
@@ -44,8 +53,11 @@ export default function RelatoriosPage() {
     produtos, custosVariaveis, custosFixos, funcionarios, config
   );
   const relatorioFolha = gerarRelatorioFolhaPagamento(funcionarios, config);
-  const relatorioTaxas = gerarRelatorioTaxas(produtos, custosVariaveis);
-  const comparacaoMensal = gerarComparacaoMensal();
+  const relatorioTaxas = gerarRelatorioTaxas(produtos, custosVariaveis, config.canais);
+
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const relatorioCanais = gerarRelatorioCanais(resumo, produtos, custosVariaveis, config.canais);
+  const semMoeda = (valor: number) => valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const handleExport = () => {
     if (exportFormat === 'pdf') {
@@ -61,7 +73,7 @@ export default function RelatoriosPage() {
 
     // Cabeçalho
     doc.setFontSize(20);
-    doc.setTextColor(30, 64, 175); // teal-600
+    doc.setTextColor(211, 28, 111); // rosa da marca
     doc.text('Relatório de Precificação', 14, 22);
 
     doc.setFontSize(12);
@@ -77,20 +89,20 @@ export default function RelatoriosPage() {
       }
 
       doc.setFontSize(14);
-      doc.setTextColor(30, 64, 175);
+      doc.setTextColor(211, 28, 111);
       doc.text(title, 14, yPos);
       yPos += 8;
 
-      (doc as any).autoTable({
+      autoTable(doc, {
         startY: yPos,
         head: [headers],
         body: data,
         theme: 'striped',
-        headStyles: { fillColor: [30, 64, 175] },
+        headStyles: { fillColor: [211, 28, 111] },
         styles: { fontSize: 9, cellPadding: 3 },
         margin: { left: 14, right: 14 },
-        didDrawPage: (data: any) => {
-          yPos = data.cursor.y;
+        didDrawPage: ({ cursor }) => {
+          if (cursor) yPos = cursor.y;
         },
       });
 
@@ -163,20 +175,37 @@ export default function RelatoriosPage() {
       );
     }
 
-    // Comparação Mensal
-    addSection(
-      '5. Comparação Mensal (Simulado)',
-      ['Mês', 'Faturamento', 'Custos Fixos', 'Custos Var.', 'Folha', 'Lucro', 'Margem'],
-      comparacaoMensal.map(m => [
-        m.mes,
-        formatarMoeda(m.faturamento),
-        formatarMoeda(m.custosFixos),
-        formatarMoeda(m.custosVariaveis),
-        formatarMoeda(m.folha),
-        formatarMoeda(m.lucro),
-        formatarPercentual(m.margem),
-      ])
-    );
+    if (relatorioCanais.canais.length > 0) {
+      addSection(
+        'Canais de Venda (R$)',
+        ['Canal', 'Qtd.', 'Faturam.', 'Ingred.', 'Taxas', 'Outros var.', 'Fixos/folha', 'Lucro', 'Margem'],
+        relatorioCanais.canais.map(c => [
+          c.nome, formatarNumero(c.quantidadeVendida),
+          ...[c.faturamento, c.cmv, c.taxasCanal, c.custosVariaveis - c.taxasCanal, c.rateioOperacional, c.lucro].map(semMoeda),
+          formatarPercentual(c.margemPercentual),
+        ]),
+        { label: 'Resultado da empresa', value: formatarMoeda(resumo.resultadoOperacional) }
+      );
+      addSection(
+        'Produtos em cada canal (R$)',
+        ['Canal', 'Produto', 'Qtd.', 'Preço', 'Faturamento', 'Lucro', 'Margem'],
+        relatorioCanais.produtos.map(l => [
+          l.canal, l.produto, formatarNumero(l.quantidade), semMoeda(l.preco), semMoeda(l.faturamento), semMoeda(l.lucro), formatarPercentual(l.margemPercentual),
+        ])
+      );
+    }
+
+    if (historico.meses.length > 0) {
+      addSection(
+        'Histórico Mensal (R$)',
+        ['Mês', 'Faturamento', 'Ingredientes', 'Variáveis', 'Fixos', 'Folha', 'Lucro', 'Margem'],
+        historico.meses.map(m => [
+          nomeMes(m.mes, 'curto'),
+          ...[m.faturamento, m.cmv, m.custosVariaveis, m.custosFixos, m.folha, m.lucro].map(semMoeda),
+          formatarPercentual(m.margem),
+        ])
+      );
+    }
 
     doc.save(`relatorio-precificacao-${new Date().toISOString().split('T')[0]}.pdf`);
   };
@@ -228,17 +257,36 @@ export default function RelatoriosPage() {
       XLSX.utils.book_append_sheet(wb, ws4, 'Taxas');
     }
 
-    // Aba 5: Comparação
-    const ws5 = XLSX.utils.json_to_sheet(comparacaoMensal.map(m => ({
-      Mês: m.mes,
-      Faturamento: m.faturamento,
-      'Custos Fixos': m.custosFixos,
-      'Custos Variáveis': m.custosVariaveis,
-      Folha: m.folha,
-      Lucro: m.lucro,
-      'Margem (%)': m.margem / 100,
-    })));
-    XLSX.utils.book_append_sheet(wb, ws5, 'Comparação Mensal');
+    if (relatorioCanais.canais.length > 0) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(relatorioCanais.canais.map(c => ({
+        Canal: c.nome, Quantidade: c.quantidadeVendida, Faturamento: c.faturamento, Ingredientes: c.cmv, 'Taxas do Canal': c.taxasCanal,
+        'Outros Variáveis': c.custosVariaveis - c.taxasCanal, 'Fixos e Folha': c.rateioOperacional, Lucro: c.lucro, Margem: c.margemPercentual / 100,
+      }))), 'Canais');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(relatorioCanais.produtos.map(l => ({
+        Canal: l.canal, Produto: l.produto, Quantidade: l.quantidade, Preço: l.preco, Faturamento: l.faturamento, Lucro: l.lucro, Margem: l.margemPercentual / 100,
+      }))), 'Produtos por Canal');
+    }
+
+    if (historico.meses.length > 0) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(historico.meses.map(m => ({
+        Mês: nomeMes(m.mes, 'curto'), Faturamento: m.faturamento, Ingredientes: m.cmv, 'Custos Variáveis': m.custosVariaveis,
+        'Custos Fixos': m.custosFixos, Folha: m.folha, Lucro: m.lucro, Margem: m.margem / 100,
+      }))), 'Histórico Mensal');
+    }
+
+    // Sem formato, o Excel mostraria a margem como 0,123 e os valores com muitas casas.
+    Object.values(wb.Sheets).forEach(aba => {
+      if (!aba['!ref']) return;
+      const area = XLSX.utils.decode_range(aba['!ref']);
+      for (let coluna = area.s.c; coluna <= area.e.c; coluna++) {
+        const titulo = String(aba[XLSX.utils.encode_cell({ r: 0, c: coluna })]?.v ?? '');
+        const formato = /%|Margem/.test(titulo) ? '0.0%' : /Quantidade|Transações/.test(titulo) ? '#,##0' : '#,##0.00';
+        for (let linha = 1; linha <= area.e.r; linha++) {
+          const celula = aba[XLSX.utils.encode_cell({ r: linha, c: coluna })];
+          if (celula?.t === 'n') celula.z = formato;
+        }
+      }
+    });
 
     XLSX.writeFile(wb, `relatorio-precificacao-${new Date().toISOString().split('T')[0]}.xlsx`);
   };
@@ -267,11 +315,15 @@ export default function RelatoriosPage() {
     { id: 'lucratividade', label: 'Lucratividade', icon: TrendingUp },
     { id: 'folha', label: 'Folha de Pagamento', icon: Users },
     { id: 'taxas', label: 'Taxas e Apps', icon: Package },
-    { id: 'comparacao', label: 'Comparação Mensal', icon: BarChart3 },
+    { id: 'canais', label: 'Canais de Venda', icon: Store },
+    { id: 'historico', label: 'Histórico Mensal', icon: TrendingUp },
   ] as const;
-  const totalCustosDashboard = relatorioCustos.reduce((s, item) => s + item.total, 0);
-  const totalFaturamentoDashboard = relatorioLucratividade.reduce((s, item) => s + item.faturamento, 0);
-  const totalLucroDashboard = relatorioLucratividade.reduce((s, item) => s + item.lucro, 0);
+  // Totais vêm da mesma camada central usada pelo Dashboard. O lucro da empresa
+  // inclui custos fixos e folha mesmo sem vendas no mês (ver custosNaoAlocados).
+  const totalFaturamentoDashboard = resumo.faturamentoBruto;
+  const totalLucroDashboard = resumo.resultadoOperacional;
+  // Composição completa (CMV + variáveis + fixos + folha): Faturamento − Custos = Lucro.
+  const totalCustosDashboard = totalFaturamentoDashboard - totalLucroDashboard;
   const margemDashboard = totalFaturamentoDashboard > 0 ? (totalLucroDashboard / totalFaturamentoDashboard) * 100 : 0;
   const melhorProduto = [...relatorioLucratividade].sort((a, b) => b.lucro - a.lucro)[0];
 
@@ -329,10 +381,10 @@ export default function RelatoriosPage() {
         <section aria-label="Resumo executivo" className="space-y-4">
           <div className="flex items-center justify-between"><div><h2 className="text-lg font-semibold text-stone-900 dark:text-white">Visão geral do negócio</h2><p className="text-sm text-stone-500 dark:text-stone-400">Resumo rápido para decidir onde ajustar sua precificação.</p></div><Badge variant={totalLucroDashboard >= 0 ? 'success' : 'danger'}>{totalLucroDashboard >= 0 ? 'Operação positiva' : 'Atenção ao prejuízo'}</Badge></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <Card className="overflow-hidden border-emerald-100 dark:border-emerald-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-emerald-100 p-2 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"><TrendingUp className="w-4 h-4" /></div><p className="text-sm text-stone-500">Faturamento estimado</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalFaturamentoDashboard)}</p><p className="mt-1 text-xs text-stone-500">com base nas quantidades mensais</p></CardContent></Card>
-            <Card className="overflow-hidden border-amber-100 dark:border-amber-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-amber-100 p-2 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"><DollarSign className="w-4 h-4" /></div><p className="text-sm text-stone-500">Custos mapeados</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalCustosDashboard)}</p><p className="mt-1 text-xs text-stone-500">custos fixos e folha</p></CardContent></Card>
-            <Card className="overflow-hidden border-teal-100 dark:border-teal-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-teal-100 p-2 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300"><BarChart3 className="w-4 h-4" /></div><p className="text-sm text-stone-500">Lucro estimado</p><p className={`mt-2 text-2xl font-bold ${totalLucroDashboard >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(totalLucroDashboard)}</p><p className="mt-1 text-xs text-stone-500">margem média {formatarPercentual(margemDashboard)}</p></CardContent></Card>
-            <Card className="overflow-hidden border-sky-100 dark:border-sky-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-sky-100 p-2 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"><Package className="w-4 h-4" /></div><p className="text-sm text-stone-500">Produto destaque</p><p className="mt-2 truncate text-lg font-bold text-stone-900 dark:text-white">{melhorProduto?.nome || '—'}</p><p className="mt-1 text-xs text-stone-500">{melhorProduto ? `${formatarMoeda(melhorProduto.lucro)} de lucro estimado` : 'Cadastre produtos para analisar'}</p></CardContent></Card>
+            <Card className="overflow-hidden border-emerald-100 dark:border-emerald-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-emerald-100 p-2 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"><TrendingUp className="w-4 h-4" /></div><p className="text-sm text-stone-500 dark:text-stone-400">Faturamento estimado</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalFaturamentoDashboard)}</p><p className="mt-1 text-xs text-stone-500">com base nas quantidades mensais</p></CardContent></Card>
+            <Card className="overflow-hidden border-amber-100 dark:border-amber-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-amber-100 p-2 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"><DollarSign className="w-4 h-4" /></div><p className="text-sm text-stone-500 dark:text-stone-400">Custos mapeados</p><p className="mt-2 text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(totalCustosDashboard)}</p><p className="mt-1 text-xs text-stone-500">CMV, variáveis, fixos e folha</p></CardContent></Card>
+            <Card className="overflow-hidden border-teal-100 dark:border-teal-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-teal-100 p-2 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300"><BarChart3 className="w-4 h-4" /></div><p className="text-sm text-stone-500 dark:text-stone-400">Lucro estimado</p><p className={`mt-2 text-2xl font-bold ${totalLucroDashboard >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(totalLucroDashboard)}</p><p className="mt-1 text-xs text-stone-500">margem média {formatarPercentual(margemDashboard)}</p></CardContent></Card>
+            <Card className="overflow-hidden border-violet-100 dark:border-violet-900/40"><CardContent className="relative"><div className="absolute right-4 top-4 rounded-xl bg-violet-100 p-2 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300"><Package className="w-4 h-4" /></div><p className="text-sm text-stone-500 dark:text-stone-400">Produto destaque</p><p className="mt-2 truncate text-lg font-bold text-stone-900 dark:text-white">{melhorProduto?.nome || '—'}</p><p className="mt-1 text-xs text-stone-500">{melhorProduto ? `${formatarMoeda(melhorProduto.lucro)} de lucro estimado` : 'Cadastre produtos para analisar'}</p></CardContent></Card>
           </div>
           <Card className="bg-stone-950 text-white dark:bg-stone-900"><CardContent><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm text-stone-400">Leitura rápida</p><p className="mt-1 text-base font-medium">{melhorProduto ? `${melhorProduto.nome} é o item com maior lucro estimado. Use a aba Lucratividade para comparar todos os produtos.` : 'Cadastre produtos e quantidades vendidas para liberar análises mais completas.'}</p></div><TrendingUp className="hidden h-8 w-8 text-teal-400 sm:block" /></div></CardContent></Card>
         </section>
@@ -347,11 +399,11 @@ export default function RelatoriosPage() {
               <div className="h-[280px] w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={relatorioLucratividade.slice(0, 8)} margin={{ top: 8, right: 8, left: 0, bottom: 42 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e5e4" />
-                    <XAxis dataKey="nome" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} />
-                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11 }} width={62} />
-                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} labelFormatter={(label) => `Produto: ${label}`} />
-                    <Bar dataKey="lucro" name="Lucro" fill="#0f766e" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-border)" />
+                    <XAxis dataKey="nome" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11, fill: 'var(--chart-text)' }} />
+                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11, fill: 'var(--chart-text)' }} width={62} />
+                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} labelFormatter={(label) => `Produto: ${label}`} {...ESTILO_TOOLTIP} />
+                    <Bar dataKey="lucro" name="Lucro" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -361,45 +413,13 @@ export default function RelatoriosPage() {
           <Card className="min-w-0 overflow-hidden">
             <CardHeader>
               <CardTitle>Composição dos custos</CardTitle>
-              <CardDescription>Distribuição dos custos mapeados por categoria</CardDescription>
+              <CardDescription>Custos fixos e folha por categoria</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[280px] w-full min-w-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={relatorioCustos} dataKey="total" nameKey="categoria" cx="50%" cy="46%" outerRadius={88} innerRadius={52} paddingAngle={3}>
-                      {relatorioCustos.map((item, index) => <Cell key={`${item.categoria}-${index}`} fill={['#0f766e', '#14b8a6', '#38bdf8', '#f59e0b', '#f97316', '#64748b'][index % 6]} />)}
-                    </Pie>
-                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} />
-                    <Legend verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: 11 }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <CustosPorCategoriaChart data={relatorioCustos.map(c => ({ name: c.categoria, value: c.total }))} />
             </CardContent>
           </Card>
 
-          <Card className="min-w-0 overflow-hidden xl:col-span-2">
-            <CardHeader>
-              <CardTitle>Evolução mensal</CardTitle>
-              <CardDescription>Comparação entre faturamento, custos e lucro ao longo do ano</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px] w-full min-w-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={comparacaoMensal} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e5e4" />
-                    <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
-                    <YAxis tickFormatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR', { notation: 'compact' })}`} tick={{ fontSize: 11 }} width={62} />
-                    <Tooltip formatter={(value) => formatarMoeda(Number(value))} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Line type="monotone" dataKey="faturamento" name="Faturamento" stroke="#0f766e" strokeWidth={3} dot={false} />
-                    <Line type="monotone" dataKey="custosFixos" name="Custos fixos" stroke="#f59e0b" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="lucro" name="Lucro" stroke="#38bdf8" strokeWidth={3} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
         </section>
 
         {/* Conteúdo das Abas */}
@@ -548,36 +568,71 @@ export default function RelatoriosPage() {
             </>
           )}
 
-          {activeTab === 'comparacao' && (
+          {activeTab === 'canais' && (relatorioCanais.canais.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-stone-600 dark:text-stone-300">
+                <p>Informe quanto você vendeu em cada canal para comparar o lucro entre eles.</p>
+                <Link href="/canais" className="mt-2 inline-flex min-h-[44px] items-center font-medium text-teal-700 hover:underline dark:text-teal-400">Ir para Canais de Venda</Link>
+              </CardContent>
+            </Card>
+          ) : (
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Comparação Mensal (Simulado)</CardTitle>
-                  <CardDescription>Evolução simulada de faturamento, custos e lucro ao longo do ano</CardDescription>
+                  <CardTitle>Resultado por canal</CardTitle>
+                  <CardDescription>Fixos e folha são divididos conforme o faturamento de cada canal</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Table
                     columns={[
-                      { key: 'mes', header: 'Mês', className: 'font-medium' },
+                      { key: 'nome', header: 'Canal', className: 'font-medium' },
+                      { key: 'quantidadeVendida', header: 'Qtd.', align: 'right', render: (row) => formatarNumero(row.quantidadeVendida) },
                       { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
-                      { key: 'custosFixos', header: 'Custos Fixos', align: 'right', render: (row) => formatarMoeda(row.custosFixos) },
-                      { key: 'custosVariaveis', header: 'Custos Var.', align: 'right', render: (row) => formatarMoeda(row.custosVariaveis) },
-                      { key: 'folha', header: 'Folha', align: 'right', render: (row) => formatarMoeda(row.folha) },
-                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => (
-                        <span className={row.lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
-                          {formatarMoeda(row.lucro)}
-                        </span>
-                      )},
-                      { key: 'margem', header: 'Margem', align: 'right', render: (row) => formatarPercentual(row.margem) },
+                      { key: 'cmv', header: 'Ingredientes', align: 'right', render: (row) => formatarMoeda(row.cmv) },
+                      { key: 'taxasCanal', header: 'Taxas do canal', align: 'right', render: (row) => formatarMoeda(row.taxasCanal) },
+                      { key: 'outros', header: 'Outros variáveis', align: 'right', render: (row) => formatarMoeda(row.custosVariaveis - row.taxasCanal) },
+                      { key: 'rateioOperacional', header: 'Fixos e folha', align: 'right', render: (row) => formatarMoeda(row.rateioOperacional) },
+                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarMoeda(row.lucro)}</span> },
+                      { key: 'margemPercentual', header: 'Margem', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarPercentual(row.margemPercentual)}</span> },
                     ]}
-                    data={comparacaoMensal}
-                    keyExtractor={(row) => row.mes}
-                    striped
-                    hoverable
+                    data={relatorioCanais.canais}
+                    keyExtractor={(row) => row.id ?? 'sem-canal'}
+                  />
+                  <p className="mt-4 text-right font-semibold text-stone-900 dark:text-white">Resultado da empresa: {formatarMoeda(resumo.resultadoOperacional)}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Produtos em cada canal</CardTitle>
+                  <CardDescription>Do maior para o menor lucro dentro de cada canal</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table
+                    columns={[
+                      { key: 'canal', header: 'Canal' },
+                      { key: 'produto', header: 'Produto', className: 'font-medium' },
+                      { key: 'quantidade', header: 'Qtd.', align: 'right', render: (row) => formatarNumero(row.quantidade) },
+                      { key: 'preco', header: 'Preço', align: 'right', render: (row) => formatarMoeda(row.preco) },
+                      { key: 'faturamento', header: 'Faturamento', align: 'right', render: (row) => formatarMoeda(row.faturamento) },
+                      { key: 'lucro', header: 'Lucro', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarMoeda(row.lucro)}</span> },
+                      { key: 'margemPercentual', header: 'Margem', align: 'right', render: (row) => <span className={corResultado(row.lucro)}>{formatarPercentual(row.margemPercentual)}</span> },
+                    ]}
+                    data={relatorioCanais.produtos}
+                    keyExtractor={(row) => row.chave}
                   />
                 </CardContent>
               </Card>
             </>
+          ))}
+
+          {activeTab === 'historico' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Histórico Mensal</CardTitle>
+                <CardDescription>Resultados conferidos e salvos no Dashboard. O gráfico mostra os últimos 12 meses.</CardDescription>
+              </CardHeader>
+              <CardContent><HistoricoTabela status={historico.status} meses={historico.meses} excluir={historico.excluir} /></CardContent>
+            </Card>
           )}
         </div>
 
@@ -594,7 +649,7 @@ export default function RelatoriosPage() {
               <div className="flex-1">
                 <p className="text-stone-700 dark:text-stone-300">
                   Faça backup de todos os dados do sistema (empresa, custos, funcionários, produtos, configurações)
-                  em formato JSON para restaurar posteriormente ou migrar para outra instalação.
+                  em formato JSON para restaurar posteriormente ou migrar para outra instalação. O histórico mensal e o estoque dos insumos não entram no backup.
                 </p>
               </div>
               <Button onClick={() => {

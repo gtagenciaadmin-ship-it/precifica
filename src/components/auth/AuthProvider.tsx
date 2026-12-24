@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
+import { aguardarEnvio } from '@/lib/dados';
 
 const ADMIN_EMAIL = 'gtagenciaadmin@gmail.com';
 
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     refreshProfile,
     signOut: async () => {
+      if (!(await aguardarEnvio()) && !confirm('Há alterações que ainda não foram salvas. Sair mesmo assim e perdê-las?')) return;
       await supabase.auth.signOut();
       setUser(null);
       setProfile(null);

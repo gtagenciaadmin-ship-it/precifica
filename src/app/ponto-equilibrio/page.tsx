@@ -8,7 +8,7 @@ import { useFuncionarios } from '@/hooks/useFuncionarios';
 import { useProdutos } from '@/hooks/useProdutos';
 import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
-import { formatarMoeda, formatarPercentual, formatarNumero, calcularPontoEquilibrio } from '@/lib/calculos';
+import { formatarMoeda, formatarPercentual, formatarNumero, calcularPontoEquilibrio, calcularResumoFinanceiro } from '@/lib/calculos';
 import { Scale, Target, TrendingUp, AlertTriangle, Calculator, DollarSign, Users, Package, ArrowUpRight, ArrowDownRight, Info } from 'lucide-react';
 
 export default function PontoEquilibrioPage() {
@@ -28,9 +28,8 @@ export default function PontoEquilibrioPage() {
     config
   ) : null;
 
-  const faturamentoAtual = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const faturamentoAtual = resumo.faturamentoBruto;
 
   const totalCustosFixos = custosFixos.filter(c => c.ativo).reduce((s, c) => s + c.valor, 0);
   const custosFixosTotais = totalCustosFixos + totalFolha;
@@ -54,6 +53,10 @@ export default function PontoEquilibrioPage() {
     );
   }
 
+  const unidadesVendidas = resumo.produtos.reduce((soma, p) => soma + p.quantidadeVendida, 0);
+  const precoMedio = unidadesVendidas > 0 ? faturamentoAtual / unidadesVendidas : 0;
+  const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
+
   return (
     <Layout>
       <div className="max-w-6xl mx-auto space-y-6">
@@ -70,13 +73,13 @@ export default function PontoEquilibrioPage() {
         {/* Cards Principais */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
+            <CardContent className="flex flex-col items-start gap-3 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-red-100 dark:bg-red-900/30 rounded-lg">
                 <DollarSign className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Custos Fixos Totais</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(custosFixosTotais)}</p>
+                <p className="text-lg sm:text-xl 2xl:text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(custosFixosTotais)}</p>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   Fixos: {formatarMoeda(totalCustosFixos)} + Folha: {formatarMoeda(totalFolha)}
                 </p>
@@ -85,13 +88,13 @@ export default function PontoEquilibrioPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
+            <CardContent className="flex flex-col items-start gap-3 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
                 <Package className="w-6 h-6 text-teal-600 dark:text-teal-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Custo Variável Médio/Unid.</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">
+                <p className="text-lg sm:text-xl 2xl:text-2xl font-bold text-stone-900 dark:text-white">
                   {pontoEquilibrio ? formatarMoeda(pontoEquilibrio.custosVariaveisMedios) : '—'}
                 </p>
               </div>
@@ -99,13 +102,13 @@ export default function PontoEquilibrioPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
+            <CardContent className="flex flex-col items-start gap-3 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <ArrowUpRight className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Margem de Contribuição</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">
+                <p className="text-lg sm:text-xl 2xl:text-2xl font-bold text-stone-900 dark:text-white">
                   {pontoEquilibrio ? formatarMoeda(pontoEquilibrio.margemContribuicao) : '—'}
                 </p>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -116,13 +119,13 @@ export default function PontoEquilibrioPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+            <CardContent className="flex flex-col items-start gap-3 p-4 min-w-0">
+              <div className="p-3 shrink-0 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
                 <Target className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-stone-600 dark:text-stone-400">Faturamento Atual</p>
-                <p className="text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(faturamentoAtual)}</p>
+                <p className="text-lg sm:text-xl 2xl:text-2xl font-bold text-stone-900 dark:text-white">{formatarMoeda(faturamentoAtual)}</p>
               </div>
             </CardContent>
           </Card>
@@ -143,7 +146,7 @@ export default function PontoEquilibrioPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="p-6 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-center">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Em Reais (R$)</p>
-                      <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">
+                      <p className="text-xl sm:text-2xl font-bold whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                         {formatarMoeda(pontoEquilibrio.pontoEquilibrioReais)}
                       </p>
                       <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
@@ -153,7 +156,7 @@ export default function PontoEquilibrioPage() {
 
                     <div className="p-6 rounded-lg bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 text-center">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Em Quantidade de Vendas</p>
-                      <p className="text-4xl font-bold text-teal-600 dark:text-teal-400">
+                      <p className="text-xl sm:text-2xl font-bold whitespace-nowrap text-teal-600 dark:text-teal-400">
                         {formatarNumero(Math.ceil(pontoEquilibrio.pontoEquilibrioUnidades))}
                       </p>
                       <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
@@ -171,7 +174,7 @@ export default function PontoEquilibrioPage() {
                       <div>
                         <p className="text-stone-600 dark:text-stone-400">Margem de Contribuição Unitária</p>
                         <p className="font-mono text-stone-900 dark:text-white">
-                          Preço Médio - Custo Variável Médio = {formatarMoeda(pontoEquilibrio.margemContribuicao)}
+                          Preço Médio - Ingredientes - Custo Variável = {formatarMoeda(pontoEquilibrio.margemContribuicao)}
                         </p>
                       </div>
                       <div>
@@ -219,14 +222,14 @@ export default function PontoEquilibrioPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="p-6 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-center">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Meta de Faturamento</p>
-                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                      <p className="text-lg sm:text-xl 2xl:text-2xl font-bold whitespace-nowrap text-amber-600 dark:text-amber-400">
                         {formatarMoeda(empresa.metaFaturamentoMensal)}
                       </p>
                     </div>
 
                     <div className="p-6 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-center">
                       <p className="text-sm text-stone-600 dark:text-stone-400 mb-1">Meta de Lucro</p>
-                      <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                      <p className="text-lg sm:text-xl 2xl:text-2xl font-bold whitespace-nowrap text-amber-600 dark:text-amber-400">
                         {formatarMoeda(empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100))}
                       </p>
                     </div>
@@ -248,15 +251,12 @@ export default function PontoEquilibrioPage() {
                         {pontoEquilibrio.faltandoParaMeta > 0 ? 'Faltando para Meta' : 'Meta Atingida!'}
                       </span>
                     </div>
-                    <p className="text-3xl font-bold">
-                      {pontoEquilibrio.faltandoParaMeta > 0
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-emerald-600 dark:text-emerald-400'}
+                    <p className={`text-2xl sm:text-3xl font-bold whitespace-nowrap ${pontoEquilibrio.faltandoParaMeta > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                       {formatarMoeda(Math.abs(pontoEquilibrio.faltandoParaMeta))}
                     </p>
                     <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
                       {pontoEquilibrio.faltandoParaMeta > 0
-                        ? 'Faturamento adicional necessário para atingir a meta de lucro'
+                        ? 'Lucro que ainda falta para atingir a meta'
                         : 'Parabéns! Sua empresa já atingiu a meta de lucro desejada.'}
                     </p>
                   </div>
@@ -284,7 +284,7 @@ export default function PontoEquilibrioPage() {
                         <p className="text-stone-600 dark:text-stone-400">Vendas Adicionais (est.)</p>
                         <p className="font-bold text-teal-600 dark:text-teal-400">
                           {pontoEquilibrio.margemContribuicao > 0
-                            ? formatarNumero(Math.ceil(Math.max(0, empresa.metaFaturamentoMensal - faturamentoAtual) / pontoEquilibrio.margemContribuicao))
+                            ? formatarNumero(Math.ceil(Math.max(0, empresa.metaFaturamentoMensal - faturamentoAtual) / precoMedio))
                             : '—'}
                         </p>
                       </div>
@@ -311,7 +311,7 @@ export default function PontoEquilibrioPage() {
               Análise de Sensibilidade - Cenários
             </CardTitle>
             <CardDescription>
-              Veja como mudanças no preço ou nos custos afetam o ponto de equilíbrio
+              Simulação aproximada, em vendas por mês. O custo por venda soma ingredientes, taxas e outros custos variáveis.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -325,7 +325,7 @@ export default function PontoEquilibrioPage() {
                       <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">Margem Unit.</th>
                       <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">P.E. (R$)</th>
                       <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">P.E. (Unid.)</th>
-                      <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">Vendas p/ Meta</th>
+                      <th className="text-right py-3 px-4 text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase">Vendas p/ Meta de Lucro</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
@@ -333,19 +333,19 @@ export default function PontoEquilibrioPage() {
                       { label: 'Atual', precoMult: 1, custoMult: 1 },
                       { label: '+10% Preço', precoMult: 1.1, custoMult: 1 },
                       { label: '-10% Preço', precoMult: 0.9, custoMult: 1 },
-                      { label: '+10% Custo Variável', precoMult: 1, custoMult: 1.1 },
-                      { label: '-10% Custo Variável', precoMult: 1, custoMult: 0.9 },
+                      { label: '+10% Custo por Venda', precoMult: 1, custoMult: 1.1 },
+                      { label: '-10% Custo por Venda', precoMult: 1, custoMult: 0.9 },
                       { label: '+10% Preço / -10% Custo', precoMult: 1.1, custoMult: 0.9 },
                     ].map((cenario) => {
-                      const precoMedio = faturamentoAtual / produtos.filter(p => p.ativo).reduce((s, p) => s + p.quantidadeVendidaMes, 1);
-                      const custoVarMedio = pontoEquilibrio.custosVariaveisMedios;
+                      // Custo por venda = ingredientes + variáveis, a mesma base do card acima
+                      const custoVarMedio = precoMedio - pontoEquilibrio.margemContribuicao;
                       const novoPreco = precoMedio * cenario.precoMult;
                       const novoCusto = custoVarMedio * cenario.custoMult;
                       const novaMargem = novoPreco - novoCusto;
                       const novaMargemPerc = novoPreco > 0 ? (novaMargem / novoPreco) * 100 : 0;
                       const peReais = novaMargemPerc > 0 ? custosFixosTotais / (novaMargemPerc / 100) : 0;
                       const peUnid = novaMargem > 0 ? custosFixosTotais / novaMargem : 0;
-                      const vendasMeta = novaMargem > 0 ? (empresa.metaFaturamentoMensal - faturamentoAtual) / novaMargem : 0;
+                      const vendasMeta = novaMargem > 0 ? (custosFixosTotais + metaLucro) / novaMargem : 0;
 
                       return (
                         <tr key={cenario.label} className="hover:bg-stone-50 dark:hover:bg-stone-800/50">

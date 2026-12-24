@@ -1,137 +1,101 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Layout } from '@/components/layout';
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button } from '@/components/ui';
-import { formatarMoeda, formatarPercentual, formatarNumero } from '@/lib/calculos';
-import {
-  CustosPorCategoriaChart,
-  EvolucaoFaturamentoChart,
-  DistribuicaoCustosChart,
-  LucratividadeProdutosChart,
-} from '@/components/charts';
-import { useEmpresa } from '@/hooks/useEmpresa';
-import { useCustosFixos } from '@/hooks/useCustosFixos';
-import { useFuncionarios } from '@/hooks/useFuncionarios';
-import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
-import { useProdutos } from '@/hooks/useProdutos';
-import { useConfiguracoes } from '@/hooks/useConfiguracoes';
-import {
-  calcularTotalCustosFixos,
-  calcularTotalFolha,
-  calcularPontoEquilibrio,
-  gerarRelatorioCustosCategoria,
-  gerarRelatorioLucratividadeProduto,
-  gerarComparacaoMensal,
-} from '@/lib/calculos';
-import { AlertCircle, TrendingUp, TrendingDown, Target, ArrowUpRight, ArrowDownRight, AlertTriangle, CheckCircle, Building2, Wallet, Package, ArrowRight, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { AlertCircle, AlertTriangle, ArrowRight, CalendarCheck,  BarChart3, Building2, CheckCircle, CircleDollarSign, FileText, Package, Percent, Plus, Scale, Sparkles, Store, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { CustosPorCategoriaChart, EvolucaoMensalChart } from '@/components/charts';
+import { SalvarMes } from '@/components/historico/SalvarMes';
+import { Layout } from '@/components/layout';
+import { Button, Card } from '@/components/ui';
+import { useConfiguracoes } from '@/hooks/useConfiguracoes';
+import { useCustosFixos } from '@/hooks/useCustosFixos';
+import { useCustosVariaveis } from '@/hooks/useCustosVariaveis';
+import { useEmpresa } from '@/hooks/useEmpresa';
+import { useFuncionarios } from '@/hooks/useFuncionarios';
+import { useHistorico } from '@/hooks/useHistorico';
+import { useProdutos } from '@/hooks/useProdutos';
+import { useEstoque } from '@/hooks/useEstoque';
+import { useInsumos } from '@/hooks/useInsumos';
+import { gerarAlertas } from '@/lib/alertas';
+import {
+  calcularPontoEquilibrio, calcularResumoFinanceiro, formatarMoeda, formatarNumero, formatarPercentual, gerarRelatorioCustosCategoria,
+} from '@/lib/calculos';
+import { chaveMes, mesPendente, nomeMes, somarMeses } from '@/lib/historico';
 import { inicializarDadosExemplo } from '@/lib/utils';
 
-function formatarRotulo(nome: string): string {
-  const texto = nome.replace(/_/g, ' ').trim();
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+const LINK_SECUNDARIO = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800';
+const LINK_PRIMARIO = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-teal-700';
+const TEXTO_FRACO = 'text-stone-500 dark:text-stone-400';
+
+function Titulo({ icone: Icone, texto, link }: { icone: LucideIcon; texto: string; link?: { href: string; texto: string } }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 className="flex items-center gap-2.5 text-base font-semibold text-stone-950 dark:text-stone-50">
+        <Icone className="h-5 w-5 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+        {texto}
+      </h2>
+      {link && (
+        <Link href={link.href} className="-my-2 inline-flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-medium text-teal-700 hover:underline dark:text-teal-400">
+          {link.texto}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+const TONS = {
+  roxo: { card: 'from-violet-500/20 border-violet-500/30', icone: 'bg-violet-600' },
+  azul: { card: 'from-sky-500/20 border-sky-500/30', icone: 'bg-sky-700' },
+  rosa: { card: 'from-teal-500/20 border-teal-500/30', icone: 'bg-teal-600' },
+  ambar: { card: 'from-amber-500/20 border-amber-500/30', icone: 'bg-amber-700' },
+};
+
+function Indicador({ titulo, valor, detalhe, comparacao, icone: Icone, tom, negativo }: {
+  titulo: string; valor: string; detalhe: string; comparacao?: string; icone: LucideIcon; tom: keyof typeof TONS; negativo?: boolean;
+}) {
+  return (
+    <div className={`rounded-2xl border bg-white bg-gradient-to-br to-transparent p-4 dark:bg-stone-900 ${TONS[tom].card}`}>
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white ${TONS[tom].icone}`}>
+          <Icone className="h-[18px] w-[18px]" aria-hidden="true" />
+        </span>
+        <p className="text-sm font-medium leading-tight text-stone-600 dark:text-stone-300">{titulo}</p>
+      </div>
+      <p className={`mt-3 whitespace-nowrap text-[clamp(1rem,4.6vw,1.5rem)] font-bold leading-tight tracking-tight lg:text-[clamp(1.1rem,1.9vw,1.6rem)] ${negativo ? 'text-red-600 dark:text-red-400' : 'text-stone-950 dark:text-stone-50'}`}>{valor}</p>
+      <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">{detalhe}</p>
+      {comparacao && <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-300">{comparacao}</p>}
+    </div>
+  );
+}
+
+function Barra({ percentual, cor = 'bg-teal-500' }: { percentual: number; cor?: string }) {
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
+      <div className={`h-full rounded-full ${cor}`} style={{ width: `${Math.max(0, Math.min(100, percentual))}%` }} />
+    </div>
+  );
 }
 
 export default function DashboardPage() {
+  const { user, profile } = useAuth();
+  const { config } = useConfiguracoes();
   const { empresa, loading: loadingEmpresa } = useEmpresa();
   const { custos: custosFixos, loading: loadingCustosFixos } = useCustosFixos();
-  const { funcionarios, loading: loadingFuncionarios, total: totalFolha } = useFuncionarios(
-    useConfiguracoes().config
-  );
+  const { funcionarios, loading: loadingFuncionarios } = useFuncionarios(config);
   const { custos: custosVariaveis, loading: loadingCustosVariaveis } = useCustosVariaveis();
-  const { produtos, loading: loadingProdutos } = useProdutos(
-    custosVariaveis,
-    custosFixos,
-    funcionarios,
-    useConfiguracoes().config
-  );
-  const { config } = useConfiguracoes();
+  const { produtos, loading: loadingProdutos } = useProdutos(custosVariaveis, custosFixos, funcionarios, config);
+  const historico = useHistorico();
+  const { insumos } = useInsumos();
+  const estoque = useEstoque();
+  const [salvandoMes, setSalvandoMes] = useState(false);
+  const [hoje] = useState(() => new Date());
 
-  const [periodo, setPeriodo] = useState<'atual' | '3meses' | 'personalizado'>('atual');
-  const [mesAtual, setMesAtual] = useState(0);
-  const [mesInicial, setMesInicial] = useState('');
-  const [mesFinal, setMesFinal] = useState('');
-
-  useEffect(() => {
-    const hoje = new Date();
-    const mes = hoje.getMonth();
-    const ano = hoje.getFullYear();
-    setMesAtual(mes);
-    setMesInicial(`${ano}-${String(Math.max(0, mes - 2) + 1).padStart(2, '0')}`);
-    setMesFinal(`${ano}-${String(mes + 1).padStart(2, '0')}`);
-  }, []);
-
-  // App recém-criado: nada cadastrado ainda.
-  const appZerado =
-    !empresa && custosFixos.length === 0 && custosVariaveis.length === 0 && produtos.length === 0;
-
-  const loading = loadingEmpresa || loadingCustosFixos || loadingFuncionarios || loadingCustosVariaveis || loadingProdutos;
-
-  // Cálculos principais
-  const totalCustosFixos = calcularTotalCustosFixos(custosFixos);
-  const totalFolhaCalculado = totalFolha;
-  const custosFixosTotais = totalCustosFixos + totalFolhaCalculado;
-
-  const faturamentoTotal = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => sum + p.precoVendaAtual * p.quantidadeVendidaMes, 0);
-
-  const custoVariavelTotal = produtos
-    .filter(p => p.ativo)
-    .reduce((sum, p) => {
-      const custoVariavel = p.custosVariaveisIds
-        .map(id => custosVariaveis.find(cv => cv.id === id && cv.ativo))
-        .filter((cv): cv is typeof cv & { valor: number; tipoCalculo: string } => !!cv)
-        .reduce((s, cv) => {
-          switch (cv.tipoCalculo) {
-            case 'fixo_por_venda': return s + cv.valor * p.quantidadeVendidaMes;
-            case 'percentual_preco': return s + (p.precoVendaAtual * cv.valor / 100) * p.quantidadeVendidaMes;
-            case 'percentual_faturamento': return s + (p.precoVendaAtual * cv.valor / 100) * p.quantidadeVendidaMes;
-            default: return s;
-          }
-        }, 0);
-      return sum + custoVariavel;
-    }, 0);
-
-  const lucroLiquido = faturamentoTotal - custosFixosTotais - custoVariavelTotal;
-  const margemLucro = faturamentoTotal > 0 ? (lucroLiquido / faturamentoTotal) * 100 : 0;
-
-  const pontoEquilibrio = empresa ? calcularPontoEquilibrio(
-    empresa,
-    custosFixos,
-    funcionarios,
-    produtos,
-    custosVariaveis,
-    config
-  ) : null;
-
-  const qtdMinimaVendas = pontoEquilibrio?.pontoEquilibrioUnidades ? Math.ceil(pontoEquilibrio.pontoEquilibrioUnidades) : 0;
-
-  // Dados para gráficos
-  const custosPorCategoria = gerarRelatorioCustosCategoria(custosFixos, funcionarios, config);
-  const lucratividadeProdutos = gerarRelatorioLucratividadeProduto(
-    produtos, custosVariaveis, custosFixos, funcionarios, config
-  );
-  const comparacaoMensal = gerarComparacaoMensal();
-  const comparacaoFiltrada = (() => {
-    if (periodo === 'atual') return comparacaoMensal.slice(mesAtual, mesAtual + 1);
-    if (periodo === '3meses') return comparacaoMensal.slice(Math.max(0, mesAtual - 2), mesAtual + 1);
-    const inicio = Number(mesInicial.split('-')[1]) - 1;
-    const fim = Number(mesFinal.split('-')[1]) - 1;
-    if (!Number.isInteger(inicio) || !Number.isInteger(fim) || inicio > fim) return comparacaoMensal;
-    return comparacaoMensal.slice(Math.max(0, inicio), Math.min(comparacaoMensal.length, fim + 1));
-  })();
-
-  if (loading) {
+  if (loadingEmpresa || loadingCustosFixos || loadingFuncionarios || loadingCustosVariaveis || loadingProdutos) {
     return (
       <Layout>
-        <div className="space-y-6">
-          {[...Array(4)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
-              <CardContent className="h-20" />
-            </Card>
-          ))}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Carregando">
+          {[...Array(4)].map((_, i) => <Card key={i} className="h-32 animate-pulse" />)}
         </div>
       </Layout>
     );
@@ -187,7 +151,6 @@ export default function DashboardPage() {
               variant="outline"
               onClick={() => {
                 inicializarDadosExemplo();
-                window.location.reload();
               }}
               className="min-h-[48px] touch-manipulation"
             >
@@ -202,347 +165,270 @@ export default function DashboardPage() {
     );
   }
 
-  // KPI Cards data
-  const kpiCards = [
-    {
-      label: 'Faturamento Estimado',
-      value: formatarMoeda(faturamentoTotal),
-      icon: TrendingUp,
-      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
-      trend: lucroLiquido >= 0 ? 'positive' : 'negative',
-    },
-    {
-      label: 'Custos Totais',
-      value: formatarMoeda(custosFixosTotais + custoVariavelTotal),
-      icon: TrendingDown,
-      color: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
-      trend: 'negative',
-    },
-    {
-      label: 'Lucro Líquido',
-      value: formatarMoeda(lucroLiquido),
-      icon: lucroLiquido >= 0 ? CheckCircle : AlertTriangle,
-      color: lucroLiquido >= 0
-        ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-        : 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
-      trend: lucroLiquido >= 0 ? 'positive' : 'negative',
-    },
-    {
-      label: 'Margem de Lucro',
-      value: formatarPercentual(margemLucro),
-      icon: Target,
-      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
-      trend: margemLucro >= 30 ? 'positive' : margemLucro >= 0 ? 'neutral' : 'negative',
-    },
-  ];
+  // Os indicadores vêm da camada central, a mesma dos Relatórios. Fórmulas em docs/regras-financeiras.md.
+  const resumo = calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, config);
+  const equilibrio = calcularPontoEquilibrio(empresa, custosFixos, funcionarios, produtos, custosVariaveis, config);
+  const custosPorCategoria = gerarRelatorioCustosCategoria(custosFixos, funcionarios, config);
 
-  const secondaryKpiCards = [
-    {
-      label: 'Ponto de Equilíbrio (R$)',
-      value: pontoEquilibrio ? formatarMoeda(pontoEquilibrio.pontoEquilibrioReais) : '—',
-      icon: Target,
-      color: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
-    },
-    {
-      label: 'Qtd. Mínima Vendas',
-      value: formatarNumero(qtdMinimaVendas),
-      icon: Target,
-      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
-    },
-    {
-      label: 'Meta de Lucro',
-      value: formatarMoeda(empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100)),
-      icon: Target,
-      color: 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400',
-    },
-    {
-      label: 'Faltando p/ Meta',
-      value: pontoEquilibrio ? formatarMoeda(pontoEquilibrio.faltandoParaMeta) : '—',
-      icon: pontoEquilibrio && pontoEquilibrio.faltandoParaMeta > 0 ? ArrowDownRight : ArrowUpRight,
-      color: pontoEquilibrio && pontoEquilibrio.faltandoParaMeta > 0
-        ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'
-        : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',
-    },
+  const faturamento = resumo.faturamentoBruto;
+  const custosTotais = resumo.cmv + resumo.custosVariaveis + resumo.custosOperacionais;
+  const lucro = resumo.resultadoOperacional;
+  const doFaturamento = (valor: number) => (faturamento > 0 ? (valor / faturamento) * 100 : 0);
+  const metaLucro = empresa.metaFaturamentoMensal * (empresa.margemLucroDesejada / 100);
+
+  const alertas = gerarAlertas(resumo, produtos, custosFixos, equilibrio.pontoEquilibrioReais, { insumos, saldos: estoque.saldos });
+  const pendente = historico.status === 'pronto' && faturamento > 0 ? mesPendente(historico.meses, produtos.map(p => p.createdAt), hoje) : null;
+
+  // Só compara quando o mês anterior foi salvo e tem base para o percentual.
+  const mesAnterior = historico.meses.find(item => item.mes === somarMeses(chaveMes(hoje), -1));
+  const sinal = (valor: number) => (valor > 0 ? '+' : '');
+  const comparar = (agora: number, antes?: number) => {
+    if (!mesAnterior || !antes || antes <= 0) return undefined;
+    const variacao = ((agora - antes) / antes) * 100;
+    return `${sinal(variacao)}${formatarPercentual(variacao)} vs. ${nomeMes(mesAnterior.mes, 'curto')}`;
+  };
+  const compararValor = (diferenca: string | undefined) => (mesAnterior ? `${diferenca} vs. ${nomeMes(mesAnterior.mes, 'curto')}` : undefined);
+
+  const destinos = [
+    { nome: 'Ingredientes e custo direto', valor: resumo.cmv },
+    { nome: 'Custos variáveis e taxas', valor: resumo.custosVariaveis },
+    { nome: 'Custos fixos', valor: resumo.custosFixos },
+    { nome: 'Folha de pagamento', valor: resumo.folha },
   ];
+  const porLucro = [...resumo.produtos].filter(p => p.faturamento > 0).sort((a, b) => b.lucro - a.lucro);
+  const maisLucrativos = porLucro.filter(p => p.lucro > 0).slice(0, 5);
+
+  // Sem margem de contribuição não existe volume de vendas que pague os custos.
+  const temEquilibrio = resumo.margemContribuicao > 0;
+  const atingido = !temEquilibrio ? 0 : equilibrio.pontoEquilibrioReais > 0 ? (faturamento / equilibrio.pontoEquilibrioReais) * 100 : 100;
+  const falta = equilibrio.pontoEquilibrioReais - faturamento;
+
+  const nome = (profile?.full_name || user?.user_metadata?.full_name || '').trim().split(' ')[0];
 
   return (
     <Layout>
-      <div className="space-y-8">
-        {/* Header do Dashboard */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="space-y-4 lg:space-y-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-              Painel
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-950 dark:text-stone-50 sm:text-3xl">
-              {empresa?.nome || 'Sua empresa'}
-            </h1>
-            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-              Visão geral da precificação e da saúde financeira do negócio
-            </p>
+            <h1 className="text-2xl font-bold tracking-tight text-stone-950 dark:text-stone-50 sm:text-3xl">Olá{nome && `, ${nome}`}!</h1>
+            <p className={`mt-1 text-sm ${TEXTO_FRACO}`}>Resumo de um mês de {empresa.nome}, com base nos seus cadastros.</p>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <label className="text-sm text-stone-600 dark:text-stone-400" htmlFor="periodo-dashboard">Período:</label>
-            <select
-              id="periodo-dashboard"
-              value={periodo}
-              onChange={(e) => setPeriodo(e.target.value as typeof periodo)}
-              className="px-3 py-2 border border-stone-200 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors appearance-none bg-no-repeat bg-right pr-8"
-              style={{
-                backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2378716C'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E\")",
-                backgroundSize: '1rem',
-              }}
-            >
-              <option value="atual">Mês Atual</option>
-              <option value="3meses">Últimos 3 Meses</option>
-              <option value="personalizado">Personalizado</option>
-            </select>
-            {periodo === 'personalizado' && <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
-              <label htmlFor="mes-inicial">De</label>
-              <input id="mes-inicial" type="month" value={mesInicial} onChange={(e) => setMesInicial(e.target.value)} className="rounded-lg border border-stone-200 bg-white px-2 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50" />
-              <label htmlFor="mes-final">até</label>
-              <input id="mes-final" type="month" value={mesFinal} min={mesInicial} onChange={(e) => setMesFinal(e.target.value)} className="rounded-lg border border-stone-200 bg-white px-2 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50" />
-            </div>}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Link href="/relatorios" className={LINK_SECUNDARIO}><FileText className="h-4 w-4" aria-hidden="true" />Relatórios</Link>
+            <Link href="/produtos" className={LINK_PRIMARIO}><Plus className="h-4 w-4" aria-hidden="true" />Produtos</Link>
           </div>
         </div>
 
-        {/* Primeiros passos para quem está começando do zero */}
-        {appZerado && (
-          <section
-            aria-label="Primeiros passos"
-            className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-white p-5 sm:p-6 dark:border-teal-900 dark:from-teal-950/40 dark:via-stone-900 dark:to-stone-900"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold text-stone-950 dark:text-stone-50">
-                  Vamos configurar o seu negócio
-                </h2>
-                <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-                  Seu app está zerado, sem dados de exemplo. Siga os três passos abaixo — leva cerca de 5 minutos.
-                </p>
-              </div>
-            </div>
+        <section aria-label="Indicadores principais" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <Indicador titulo="Faturamento" comparacao={comparar(faturamento, mesAnterior?.faturamento)} valor={formatarMoeda(faturamento)} icone={TrendingUp} tom="roxo"
+            detalhe={empresa.metaFaturamentoMensal > 0 ? `${formatarPercentual((faturamento / empresa.metaFaturamentoMensal) * 100)} da meta` : 'Sem meta cadastrada'} />
+          <Indicador titulo="Custos totais" comparacao={comparar(custosTotais, mesAnterior?.custosTotais)} valor={formatarMoeda(custosTotais)} icone={Wallet} tom="azul"
+            detalhe={faturamento > 0 ? `${formatarPercentual(doFaturamento(custosTotais))} do faturamento` : 'Sem vendas informadas'} />
+          <Indicador titulo="Lucro líquido estimado" comparacao={mesAnterior && compararValor(`${sinal(lucro - mesAnterior.lucro)}${formatarMoeda(lucro - mesAnterior.lucro)}`)} valor={formatarMoeda(lucro)} icone={CircleDollarSign} tom="rosa" negativo={lucro < 0}
+            detalhe={metaLucro > 0 ? `Meta: ${formatarMoeda(metaLucro)}` : 'Sem meta cadastrada'} />
+          <Indicador titulo="Margem de lucro" comparacao={mesAnterior && faturamento > 0 && mesAnterior.faturamento > 0 ? compararValor(`${sinal(resumo.margemPercentual - mesAnterior.margem)}${formatarPercentual(resumo.margemPercentual - mesAnterior.margem).replace('%', ' pontos')}`) : undefined} valor={faturamento > 0 ? formatarPercentual(resumo.margemPercentual) : '—'} icone={Percent} tom="ambar" negativo={lucro < 0}
+            detalhe={`Meta: ${formatarPercentual(empresa.margemLucroDesejada)}`} />
+        </section>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              {[
-                { href: '/empresa', titulo: 'Cadastre sua empresa', texto: 'Nome, regime tributário e metas.', icone: Building2, feito: !!empresa },
-                { href: '/custos-fixos', titulo: 'Informe seus custos', texto: 'Aluguel, folha, taxas e insumos.', icone: Wallet, feito: custosFixos.length > 0 || custosVariaveis.length > 0 },
-                { href: '/produtos', titulo: 'Adicione seus produtos', texto: 'Preço de venda e quanto você vende.', icone: Package, feito: produtos.length > 0 },
-              ].map((passo, indice) => (
-                <Link
-                  key={passo.href}
-                  href={passo.href}
-                  className="group flex flex-col rounded-xl border border-stone-200 bg-white p-4 transition-colors hover:border-teal-300 dark:border-stone-700 dark:bg-stone-800"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${passo.feito ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400' : 'bg-stone-100 text-stone-600 dark:bg-stone-700 dark:text-stone-300'}`}>
-                      {passo.feito ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : <passo.icone className="h-4 w-4" aria-hidden="true" />}
-                    </span>
-                    <span className="text-xs font-medium text-stone-400">Passo {indice + 1}</span>
-                  </div>
-                  <p className="mt-3 font-medium text-stone-950 dark:text-stone-50">{passo.titulo}</p>
-                  <p className="mt-1 flex-1 text-sm text-stone-500 dark:text-stone-400">{passo.texto}</p>
-                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-teal-700 dark:text-teal-400">
-                    {passo.feito ? 'Revisar' : 'Começar'}
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                  </span>
-                </Link>
-              ))}
+        {historico.status !== 'sem_acesso' && (
+          <Card>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2.5 text-base font-semibold text-stone-950 dark:text-stone-50">
+                <TrendingUp className="h-5 w-5 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                Evolução mensal
+              </h2>
+              {historico.status === 'pronto' && faturamento > 0 && (
+                <Button variant="outline" onClick={() => setSalvandoMes(true)}><CalendarCheck className="mr-2 h-4 w-4" aria-hidden="true" />Salvar mês</Button>
+              )}
             </div>
-
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Quer conhecer o app antes? Carregue dados de exemplo (você pode limpar depois em Configurações).
+            {pendente && (
+              <p className="mb-4 flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                O resultado de {nomeMes(pendente)} ainda não foi salvo. Salve antes de trocar as quantidades vendidas para o mês novo.
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  inicializarDadosExemplo();
-                  window.location.reload();
-                }}
-                className="min-h-[44px] touch-manipulation"
-              >
-                Usar dados de exemplo
-              </Button>
+            )}
+            {historico.status === 'erro' ? (
+              <p className={`text-sm ${TEXTO_FRACO}`}>Não foi possível carregar o histórico. Atualize a página para tentar de novo.</p>
+            ) : historico.status === 'carregando' ? (
+              <div className="h-24 animate-pulse rounded-xl bg-stone-100 dark:bg-stone-800" role="status" aria-label="Carregando o histórico" />
+            ) : historico.meses.length ? (
+              <EvolucaoMensalChart meses={historico.meses} />
+            ) : (
+              <p className={`text-sm ${TEXTO_FRACO}`}>{faturamento > 0
+                ? 'No fim de cada mês, confira as quantidades vendidas e clique em "Salvar mês". O gráfico começa com o primeiro mês salvo.'
+                : 'Informe o preço e a quantidade vendida dos produtos para salvar o resultado do mês.'}</p>
+            )}
+          </Card>
+        )}
+        {salvandoMes && <SalvarMes resumo={resumo} meses={historico.meses} salvar={historico.salvar} onClose={() => setSalvandoMes(false)} />}
+
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+          <Card className="lg:col-span-2">
+            <Titulo icone={BarChart3} texto="Para onde vai o faturamento" />
+            <ul className="space-y-4">
+              {destinos.map(item => (
+                <li key={item.nome}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="text-stone-700 dark:text-stone-200">{item.nome}</span>
+                    <span className="whitespace-nowrap font-semibold tabular-nums text-stone-950 dark:text-stone-50">
+                      {formatarMoeda(item.valor)}
+                      {faturamento > 0 && <span className={`ml-2 inline-block w-14 text-right font-normal ${TEXTO_FRACO}`}>{formatarPercentual(doFaturamento(item.valor))}</span>}
+                    </span>
+                  </div>
+                  <Barra percentual={doFaturamento(item.valor)} cor="bg-violet-500" />
+                </li>
+              ))}
+            </ul>
+            <div className={`mt-5 flex items-center justify-between gap-3 rounded-xl p-3 text-sm font-semibold ${lucro >= 0 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+              <span className="flex items-center gap-2">
+                {lucro >= 0 ? <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                {lucro >= 0 ? 'Sobra como lucro' : 'Falta para pagar tudo'}
+              </span>
+              <span className="tabular-nums">{formatarMoeda(Math.abs(lucro))}</span>
             </div>
-          </section>
+          </Card>
+
+          <Card>
+            <Titulo icone={Scale} texto="Ponto de equilíbrio" link={{ href: '/ponto-equilibrio', texto: 'Ver' }} />
+            {temEquilibrio ? (
+              <>
+                <div className="flex items-center gap-5">
+                  <svg viewBox="0 0 100 100" className="h-28 w-28 shrink-0" role="img" aria-label={`${formatarPercentual(atingido)} do ponto de equilíbrio atingido`}>
+                    <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-stone-200 dark:stroke-stone-800" />
+                    <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" pathLength="100" strokeLinecap="round" transform="rotate(-90 50 50)"
+                      strokeDasharray={`${Math.min(100, atingido)} 100`} className={atingido >= 100 ? 'stroke-emerald-500' : 'stroke-amber-500'} />
+                    <text x="50" y="50" textAnchor="middle" dominantBaseline="central" className="fill-stone-950 text-[19px] font-bold dark:fill-stone-50">{Math.floor(atingido)}%</text>
+                  </svg>
+                  <dl className="min-w-0 space-y-3 text-sm">
+                    <div>
+                      <dt className={TEXTO_FRACO}>Vendas necessárias</dt>
+                      <dd className="text-lg font-bold text-stone-950 dark:text-stone-50">{formatarMoeda(equilibrio.pontoEquilibrioReais)}</dd>
+                    </div>
+                    <div>
+                      <dt className={TEXTO_FRACO}>Equivale a</dt>
+                      <dd className="font-semibold text-stone-950 dark:text-stone-50">{formatarNumero(Math.ceil(equilibrio.pontoEquilibrioUnidades))} unid.</dd>
+                    </div>
+                  </dl>
+                </div>
+                <p className={`mt-5 flex items-start gap-2 rounded-xl p-3 text-sm ${falta <= 0 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-800 dark:text-amber-300'}`}>
+                  {falta <= 0 ? <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+                  {falta <= 0 ? 'Suas vendas pagam todos os custos do mês.' : `Faltam ${formatarMoeda(falta)} em vendas para pagar todos os custos.`}
+                </p>
+              </>
+            ) : (
+              <p className={`py-6 text-sm ${TEXTO_FRACO}`}>
+                {faturamento > 0
+                  ? 'Hoje os produtos não cobrem nem o próprio custo, então vender mais não paga as contas. Reveja preços e custos.'
+                  : 'Informe o preço e a quantidade vendida dos produtos para calcular.'}
+              </p>
+            )}
+          </Card>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+          <Card>
+            <Titulo icone={AlertTriangle} texto="Atenção necessária" />
+            {alertas.length ? (
+              <ul className="-mx-2 -my-1">
+                {alertas.map(alerta => (
+                  <li key={alerta.id}>
+                    <Link href={alerta.href} className="flex min-h-[44px] items-start gap-3 rounded-xl p-2 transition-colors hover:bg-stone-100 dark:hover:bg-stone-800">
+                      {alerta.nivel === 'critico'
+                        ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-label="Crítico" />
+                        : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-label="Atenção" />}
+                      <span className="min-w-0 text-sm">
+                        <span className="block font-medium text-stone-950 dark:text-stone-50">{alerta.titulo}</span>
+                        <span className={`block text-xs ${TEXTO_FRACO}`}>{alerta.detalhe}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />Nenhum problema encontrado.</p>
+            )}
+          </Card>
+
+          <Card>
+            <Titulo icone={Trophy} texto="Mais lucrativos" link={{ href: '/produtos', texto: 'Ver todos' }} />
+            {maisLucrativos.length ? (
+              <ul className="space-y-4">
+                {maisLucrativos.map(item => (
+                  <li key={item.id}>
+                    <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate text-stone-700 dark:text-stone-200">{item.nome}</span>
+                      <span className="whitespace-nowrap font-semibold tabular-nums text-stone-950 dark:text-stone-50">
+                        {formatarMoeda(item.lucro)}<span className={`ml-2 font-normal ${TEXTO_FRACO}`}>{formatarPercentual(item.margemPercentual)}</span>
+                      </span>
+                    </div>
+                    <Barra percentual={(item.lucro / maisLucrativos[0].lucro) * 100} />
+                  </li>
+                ))}
+              </ul>
+            ) : <p className={`text-sm ${TEXTO_FRACO}`}>{porLucro.length ? 'Nenhum item dá lucro depois de pagar todos os custos.' : 'Informe preço e quantidade vendida dos produtos.'}</p>}
+          </Card>
+
+          <Card>
+            <Titulo icone={Wallet} texto="Custos fixos e folha" link={{ href: '/custos-fixos', texto: 'Ver' }} />
+            <CustosPorCategoriaChart data={custosPorCategoria.map(c => ({ name: c.categoria, value: c.total }))} />
+          </Card>
+        </div>
+
+        {resumo.canais.some(c => c.id && c.faturamento > 0) && (
+          <Card>
+            <Titulo icone={Store} texto="Desempenho por canal" link={{ href: '/canais', texto: 'Ver' }} />
+            <ul className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+              {resumo.canais.filter(c => c.faturamento > 0).sort((a, b) => b.faturamento - a.faturamento).map(canal => (
+                <li key={canal.id ?? 'sem-canal'}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate text-stone-700 dark:text-stone-200">{canal.nome}</span>
+                    <span className="whitespace-nowrap font-semibold tabular-nums text-stone-950 dark:text-stone-50">{formatarMoeda(canal.faturamento)}</span>
+                  </div>
+                  <Barra percentual={doFaturamento(canal.faturamento)} cor="bg-violet-500" />
+                  <p className={`mt-1 text-xs ${canal.lucro < 0 ? 'text-red-600 dark:text-red-400' : TEXTO_FRACO}`}>
+                    {canal.lucro < 0 ? 'Prejuízo' : 'Lucro'} de {formatarMoeda(Math.abs(canal.lucro))}, margem de {formatarPercentual(canal.margemPercentual)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
 
-        {/* KPI Cards - Primary */}
-        <section aria-label="Indicadores Principais">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {kpiCards.map((kpi, index) => (
-              <Card key={index} className="transition-shadow hover:shadow-[0_8px_24px_-14px_rgba(28,25,23,0.35)]">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[10px] font-medium uppercase leading-snug tracking-wide text-stone-500 dark:text-stone-400 sm:text-[11px]">
-                      {kpi.label}
-                    </p>
-                    <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 sm:rounded-xl ${kpi.color}`}>
-                      <kpi.icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-                    </span>
-                  </div>
-                  <p className="mt-2 break-words text-lg font-semibold tabular-nums leading-tight tracking-tight text-stone-950 dark:text-stone-50 sm:mt-3 sm:text-2xl">
-                    {kpi.value}
-                  </p>
-                  <span
-                    className={`mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      kpi.trend === 'positive'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
-                        : kpi.trend === 'negative'
-                          ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400'
-                          : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
-                    }`}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                    {kpi.trend === 'positive' && 'Na meta'}
-                    {kpi.trend === 'negative' && 'Atenção'}
-                    {kpi.trend === 'neutral' && 'Quase lá'}
-                  </span>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* KPI Cards - Secondary */}
-        <section aria-label="Indicadores de Meta">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {secondaryKpiCards.map((kpi, index) => (
-              <Card key={index} variant="outlined" className="bg-stone-50/60 dark:bg-stone-900/60">
-                <CardContent className="flex items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium leading-snug text-stone-500 dark:text-stone-400 sm:truncate sm:text-xs">{kpi.label}</p>
-                    <p className="mt-1 break-words text-base font-semibold tabular-nums leading-tight tracking-tight text-stone-900 dark:text-stone-50 sm:text-lg">
-                      {kpi.value}
-                    </p>
-                  </div>
-                  <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${kpi.color}`}>
-                    <kpi.icon className="h-4 w-4" />
-                  </span>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* Gráficos - First Row */}
-        <section aria-label="Análise de Custos" className="grid gap-6 lg:grid-cols-2">
-          <Card className="border-stone-200 dark:border-stone-700">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Custos por Categoria</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CustosPorCategoriaChart data={custosPorCategoria.map(c => ({ name: formatarRotulo(c.categoria), value: c.total }))} />
-            </CardContent>
-          </Card>
-
-          <Card className="border-stone-200 dark:border-stone-700">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Distribuição dos Custos</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DistribuicaoCustosChart data={custosPorCategoria.map(c => ({ name: formatarRotulo(c.categoria), value: c.total }))} />
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Gráficos - Second Row */}
-        <section aria-label="Performance" className="grid gap-6 lg:grid-cols-2">
-          <Card className="border-stone-200 dark:border-stone-700">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Evolução do Faturamento</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <EvolucaoFaturamentoChart data={comparacaoFiltrada.map(m => ({
-                name: m.mes,
-                Faturamento: m.faturamento,
-                Lucro: m.lucro,
-              }))} />
-            </CardContent>
-          </Card>
-
-          <Card className="border-stone-200 dark:border-stone-700">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Lucratividade por Produto/Serviço</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <LucratividadeProdutosChart data={lucratividadeProdutos.map(p => ({
-                name: p.nome,
-                faturamento: p.faturamento,
-                lucro: p.lucroDireto ?? p.lucro,
-              }))} />
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Tabela de resumo dos produtos */}
-        <Card className="border-stone-200 dark:border-stone-700">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-stone-950 dark:text-stone-50">Resumo dos Produtos/Serviços</CardTitle>
-          </CardHeader>
-          <CardContent>
+        {porLucro.length > 0 && (
+          <Card>
+            <Titulo icone={Package} texto="Resultado por item" />
             <div className="overflow-x-auto">
-              <table className="w-full" role="table">
+              <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 dark:border-stone-700">
-                    <th className="text-left py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Produto</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Qtd.</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Preço</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Faturamento</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Custo Total</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Lucro</th>
-                    <th className="text-right py-3 px-4 text-xs font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">Margem</th>
+                  <tr className={`border-b border-stone-200 text-left text-xs dark:border-stone-700 ${TEXTO_FRACO}`}>
+                    <th className="py-2 pr-3 font-medium">Item</th>
+                    <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">Qtd.</th>
+                    <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">Faturamento</th>
+                    <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">Custo total</th>
+                    <th className="px-3 py-2 text-right font-medium">Lucro</th>
+                    <th className="py-2 pl-3 text-right font-medium">Margem</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
-                  {produtos.filter(p => p.ativo).map((produto) => {
-                    const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
-                    const custoVariavel = produto.custosVariaveisIds
-                      .map(id => custosVariaveis.find(cv => cv.id === id && cv.ativo))
-                      .filter((cv): cv is typeof cv & { valor: number; tipoCalculo: string } => !!cv)
-                      .reduce((s, cv) => {
-                        switch (cv.tipoCalculo) {
-                          case 'fixo_por_venda': return s + cv.valor * produto.quantidadeVendidaMes;
-                          case 'percentual_preco': return s + (produto.precoVendaAtual * cv.valor / 100) * produto.quantidadeVendidaMes;
-                          case 'percentual_faturamento': return s + (produto.precoVendaAtual * cv.valor / 100) * produto.quantidadeVendidaMes;
-                          default: return s;
-                        }
-                      }, 0);
-                    const custoDiretoTotal = produto.custoDireto * produto.quantidadeVendidaMes;
-                    const custoTotal = custoDiretoTotal + custoVariavel;
-                    const lucro = faturamento - custoTotal;
-                    const margem = faturamento > 0 ? (lucro / faturamento) * 100 : 0;
-
+                <tbody className="divide-y divide-stone-200 tabular-nums dark:divide-stone-700/70">
+                  {porLucro.map(item => {
+                    const cor = item.lucro >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
                     return (
-                      <tr key={produto.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors">
-                        <td className="py-3 px-4 font-medium text-stone-950 dark:text-stone-50">{produto.nome}</td>
-                        <td className="py-3 px-4 text-right text-stone-600 dark:text-stone-400">{formatarNumero(produto.quantidadeVendidaMes)}</td>
-                        <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(produto.precoVendaAtual)}</td>
-                        <td className="py-3 px-4 text-right text-stone-950 dark:text-stone-50">{formatarMoeda(faturamento)}</td>
-                        <td className="py-3 px-4 text-right text-stone-600 dark:text-stone-400">{formatarMoeda(custoTotal)}</td>
-                        <td className="py-3 px-4 text-right font-medium">
-                          <span className={lucro >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
-                            {formatarMoeda(lucro)}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right font-medium">
-                          <span className={margem >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
-                            {formatarPercentual(margem)}
-                          </span>
-                        </td>
+                      <tr key={item.id} className="text-stone-600 dark:text-stone-300">
+                        <td className="py-3 pr-3 font-medium text-stone-950 dark:text-stone-50">{item.nome}</td>
+                        <td className="hidden px-3 py-3 text-right sm:table-cell">{formatarNumero(item.quantidadeVendida)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-3 text-right sm:table-cell">{formatarMoeda(item.faturamento)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-3 text-right sm:table-cell">{formatarMoeda(item.faturamento - item.lucro)}</td>
+                        <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${cor}`}>{formatarMoeda(item.lucro)}</td>
+                        <td className={`whitespace-nowrap py-3 pl-3 text-right font-semibold ${cor}`}>{formatarPercentual(item.margemPercentual)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+            <p className={`mt-3 text-xs ${TEXTO_FRACO}`}>O custo total inclui a parte de cada item nos custos fixos e na folha, proporcional ao faturamento.</p>
+          </Card>
+        )}
       </div>
     </Layout>
   );

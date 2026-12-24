@@ -1,22 +1,46 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import type { ProdutoServico, CustoVariavel, CustoFixo, Funcionario, Configuracoes, Ingrediente, CanalVendaConfig } from '@/types';
-import { getProdutosServicos, saveProdutosServicos, gerarId } from '@/lib/utils';
+import { useCallback, useMemo } from 'react';
+import type { CategoriaCustoVariavel, ProdutoServico, CustoVariavel, CustoFixo, Funcionario, Configuracoes, Ingrediente, CanalVendaConfig } from '@/types';
+import { gerarId } from '@/lib/utils';
+import { useColecao } from './useDados';
 import {
   calcularCustoVariavelPorVenda,
+  calcularResumoFinanceiro,
   calcularPrecoSugerido,
   calcularMargemLucro,
   calcularRateioCustosFixosFolha,
   calcularTotalCustosFixos,
   calcularTotalFolha,
   calcularCustoTotalProduto,
-  calcularCMV,
+  calcularCMVIngredientes,
   calcularMargemContribuicao,
   calcularMargemContribuicaoPercentual,
   calcularLucroUnitario,
   validarCalculo,
 } from '@/lib/calculos';
+
+export type RascunhoProduto = Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>;
+
+/**
+ * Monta um rascunho a partir de um produto existente (para duplicar).
+ * Gera novos IDs para ingredientes e canais, mas não salva nada.
+ */
+export function montarCopiaProduto(origem: ProdutoServico, sufixo = ' (cópia)'): RascunhoProduto {
+  return {
+    nome: origem.nome + sufixo,
+    categoria: origem.categoria,
+    custoDireto: origem.custoDireto,
+    ingredientes: (origem.ingredientes || []).map(i => ({ ...i, id: gerarId() })),
+    custosVariaveisIds: [...(origem.custosVariaveisIds || [])],
+    precoVendaAtual: origem.precoVendaAtual,
+    margemLucroDesejada: origem.margemLucroDesejada,
+    quantidadeVendidaMes: origem.quantidadeVendidaMes,
+    canaisVenda: (origem.canaisVenda || []).map(c => ({ ...c, id: gerarId() })),
+    ...(origem.vendasPorCanal && { vendasPorCanal: origem.vendasPorCanal.map(v => ({ ...v })) }),
+    ativo: origem.ativo,
+  };
+}
 
 export function useProdutos(
   custosVariaveis: CustoVariavel[],
@@ -24,48 +48,7 @@ export function useProdutos(
   funcionarios: Funcionario[],
   configuracoes: Configuracoes
 ) {
-  const [produtos, setProdutos] = useState<ProdutoServico[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const data = getProdutosServicos();
-    // Migrar produtos antigos para ter ingredientes e canaisVenda
-    const migrados = data.map(p => ({
-      ...p,
-      ingredientes: p.ingredientes || [],
-      canaisVenda: p.canaisVenda || [],
-    }));
-    setProdutos(migrados);
-    setLoading(false);
-  }, []);
-
-  const adicionar = useCallback((produto: Omit<ProdutoServico, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const novo: ProdutoServico = {
-      ...produto,
-      ingredientes: produto.ingredientes || [],
-      canaisVenda: produto.canaisVenda || [],
-      id: gerarId(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const atualizados = [...produtos, novo];
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const editar = useCallback((id: string, dados: Partial<ProdutoServico>) => {
-    const atualizados = produtos.map(p =>
-      p.id === id ? { ...p, ...dados, updatedAt: new Date().toISOString() } : p
-    );
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
-
-  const remover = useCallback((id: string) => {
-    const atualizados = produtos.filter(p => p.id !== id);
-    setProdutos(atualizados);
-    saveProdutosServicos(atualizados);
-  }, [produtos]);
+  const { itens: produtos, loading, adicionar, adicionarVarios: importar, editar, remover } = useColecao<ProdutoServico>('produtosServicos');
 
   const alternarAtivo = useCallback((id: string) => {
     const produto = produtos.find(p => p.id === id);
@@ -75,14 +58,6 @@ export function useProdutos(
   }, [produtos, editar]);
 
   // ===== CÁLCULOS DE INGREDIENTES (FICHA TÉCNICA) =====
-  const calcularCMVIngredientes = useCallback((ingredientes: Ingrediente[]): number => {
-    return ingredientes.reduce((total, ing) => {
-      const perda = ing.custoUnitario * ing.quantidade * (ing.perdaPercentual / 100);
-      const custoIngrediente = ing.custoUnitario * ing.quantidade + perda;
-      return total + custoIngrediente;
-    }, 0);
-  }, []);
-
   const calcularCustoTotalIngredientes = useCallback((produto: ProdutoServico): number => {
     if (produto.ingredientes && produto.ingredientes.length > 0) {
       return calcularCMVIngredientes(produto.ingredientes);
@@ -148,6 +123,10 @@ export function useProdutos(
   }, [calcularCustosCanal]);
 
   // ===== CÁLCULOS PRINCIPAIS =====
+  const linhasCentrais = useMemo(() => new Map(
+    calcularResumoFinanceiro(produtos, custosVariaveis, custosFixos, funcionarios, configuracoes).produtos.map(l => [l.id, l])
+  ), [produtos, custosVariaveis, custosFixos, funcionarios, configuracoes]);
+
   const calcularCustoTotal = useCallback((produto: ProdutoServico) => {
     const custoDireto = calcularCustoTotalIngredientes(produto);
     return calcularCustoTotalProduto(
@@ -175,16 +154,25 @@ export function useProdutos(
     const custoTotal = calcularCustoTotal(produto);
     const precoSugerido = calcularPrecoSugerido(custoTotal, produto.margemLucroDesejada);
     const margemAtual = calcularMargemLucro(produto.precoVendaAtual, custoTotal);
-    const faturamento = produto.precoVendaAtual * produto.quantidadeVendidaMes;
+    // Totais do mês vêm da camada central, que considera o preço e as taxas de cada canal.
+    const linha = linhasCentrais.get(produto.id);
+    const faturamento = linha?.faturamento ?? produto.precoVendaAtual * produto.quantidadeVendidaMes;
     // Lucro por unidade e lucro mensal são coisas diferentes: antes o lucro
     // mensal era exibido como "Lucro/Unid." e multiplicado de novo pela quantidade.
     const lucroUnitario = produto.precoVendaAtual - custoTotal;
-    const lucro = lucroUnitario * produto.quantidadeVendidaMes;
+    const lucro = linha?.lucro ?? lucroUnitario * produto.quantidadeVendidaMes;
 
     // Calcular resultados por canal
-    const canaisComCalculos = produto.canaisVenda.map(canal =>
-      calcularResultadoCanal(canal, custoDireto, custoTotal - custoDireto)
-    );
+    const rateio = custoTotal - custoDireto - calcularCustoVariavelPorVenda(produto, custosVariaveis, produto.precoVendaAtual || 0);
+    const canaisComCalculos = produto.canaisVenda.map(canal => {
+      // O que o canal já cobra não é descontado de novo pelo custo variável do produto.
+      const jaCobrado = ([
+        ['taxa_delivery', canal.comissaoPlataforma], ['taxa_maquininha', canal.taxaMaquininha], ['taxa_pix', canal.taxaPix],
+        ['taxa_pagamento_online', canal.taxaPagamentoOnline], ['impostos_venda', canal.impostos], ['comissao_vendedor', canal.comissaoVendedor],
+        ['embalagem', canal.embalagem], ['frete', canal.custoEntrega + canal.custoMotoboy],
+      ] as [CategoriaCustoVariavel, number][]).filter(([, valor]) => valor > 0).map(([categoria]) => categoria);
+      return calcularResultadoCanal(canal, custoDireto, rateio + calcularCustoVariavelPorVenda(produto, custosVariaveis, canal.precoVenda || 0, jaCobrado));
+    });
 
     return {
       ...produto,
@@ -197,7 +185,7 @@ export function useProdutos(
       lucro: validarCalculo(lucro, 'lucro'),
       canaisVenda: canaisComCalculos,
     };
-  }, [calcularCustoTotal, calcularCustoTotalIngredientes, calcularResultadoCanal]);
+  }, [calcularCustoTotal, calcularCustoTotalIngredientes, calcularResultadoCanal, linhasCentrais, custosVariaveis]);
 
   // ===== INGREDIENTES =====
   const adicionarIngrediente = useCallback((produtoId: string, ingrediente: Omit<Ingrediente, 'id' | 'custoTotal'>) => {
@@ -271,7 +259,9 @@ export function useProdutos(
     editar,
     remover,
     alternarAtivo,
+    importar,
     calcularCustoTotal,
+    calcularCustoTotalIngredientes,
     calcularPrecoSugeridoProduto,
     calcularMargemAtual,
     getProdutoComCalculos,
